@@ -1,9 +1,11 @@
 import { DataArrayTexture, LinearFilter, LinearMipmapLinearFilter, RepeatWrapping } from 'three'
 
-/** Layers of the texture and the metres that one repeat covers. Bricks, stones and
- * tiles have the same size as on the landmarks, see src/kaiserswerth/fabric.ts. */
+/** Layers of the texture and the metres that one repeat covers. Stones and tiles have
+ * the same size as on the landmarks, see src/kaiserswerth/fabric.ts. */
 export const SHEETS = { brick: 0, stone: 1, plaster: 2, tile: 3 } as const
-export const REPEAT = [4.44, 4.76, 3, 3.45] as const
+export const REPEAT = [4, 4.76, 3, 3.45] as const
+/** 32 courses of German standard brick: 7.1 cm plus the bed joint, a stretcher is 25 cm. */
+export const BRICK_RISE = 32 * 0.078
 const SIZE = 512
 
 type Relief = (x: number, y: number) => { height: number; tone: number; joint: number }

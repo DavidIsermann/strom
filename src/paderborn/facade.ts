@@ -12,7 +12,7 @@ import {
 import { glass } from '../city/glass'
 import { riseVertex } from '../nordstadt/rise'
 import type { readTiles } from '../nordstadt/tiles'
-import { masonry, REPEAT } from './masonry'
+import { BRICK_RISE, masonry, REPEAT } from './masonry'
 
 /** Metres per screen pixel up to which single stones, reveals and stains are drawn. The
  * pair is start and end of the fade. A stronger picture quality can raise it. */
@@ -157,7 +157,7 @@ const fragment = /* glsl */ `
       (style==10. && !stony && quarry==6.) || (style==11. && mod(seed,3.)==1.));
     if(style==1. || style==2.) { sheet=3.; size=vec2(${REPEAT[3].toFixed(2)}); }
     else if(stony) { sheet=1.; size=vec2(${REPEAT[1].toFixed(2)}); }
-    else if(bricks) { sheet=0.; size=vec2(${REPEAT[0].toFixed(2)}); }
+    else if(bricks) { sheet=0.; size=vec2(${REPEAT[0].toFixed(2)},${BRICK_RISE.toFixed(2)}); }
 
     vec3 stone=vec3(.603,.546,.440);
     if(plinth) {
