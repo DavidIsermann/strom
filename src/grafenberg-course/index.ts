@@ -1,5 +1,5 @@
 import { Path, type XYZ } from '../world/path'
-import { water } from '../grafenberg/ponds.json' with { type: 'json' }
+import ponds from '../grafenberg/ponds.json' with { type: 'json' }
 import survey from './route.json' with { type: 'json' }
 
 // The JSON stores one absolute position followed by millimetre increments.
@@ -58,7 +58,7 @@ export const bridges = survey.decks.map(([a, b], i) => ({
 }))
 export const eastBank: XYZ[] = []
 export const westBank: XYZ[] = []
-export const basins = water.flatMap(({ rings, level }) =>
+export const basins = ponds.water.flatMap(({ rings, level }) =>
   rings.map((coords) => {
     const bank: XYZ[] = []
     for (let i = 0; i < coords.length; i += 2)

@@ -83,6 +83,7 @@ def shorelines(fields, relief, path):
             rings = [bank.exterior, *bank.interiors]
             sheets.append(
                 {
+                    **({"name": "Zooteich"} if geo.contains_xy(bank, 2435, -1310) else {}),
                     "level": round(float(y) * 10),
                     "rings": [quantize(r.coords[:-1]) for r in rings],
                 }
@@ -113,9 +114,10 @@ def heights(houses, imagery, relief):
     print(measured, "buildings with DOM1 heights")
 
 
-def obstacles(houses, streets, water, landmarks):
+def obstacles(houses, streets, water, landmarks, fields):
     return geo.STRtree(
         list(landmarks.values())
+        + [shape for shape, cover in fields if cover == 5]
         + [geo.Polygon(np.reshape(row[2:], (-1, 2)) / 10) for row in houses]
         + [geo.LineString(np.reshape(line[1:], (-1, 2)) / 10).buffer(line[0] / 2) for line in streets]
         + [
@@ -153,11 +155,12 @@ def wood(imagery, relief, track, trees, exclusions):
 LANDMARKS = {
     "w146536154",  # ARAG tower
     "w146786343",  # Eisstadion an der Brehmstraße
+    "w697461829",  # Rather Waldstadion, covered grandstand
     "w127958723", "w127958727", "w606149338",  # racecourse stands and canopy
     "w24659036", "w1499574042",  # St. Margareta with its crossing tower
 }
 ROADS = {
-    "cycleway": 3, "pedestrian": 3, "residential": 5, "living_street": 4,
+    "path": 2, "footway": 2, "cycleway": 3, "pedestrian": 3, "residential": 5, "living_street": 4,
     "unclassified": 5, "tertiary": 6, "secondary": 7, "primary": 8,
     "track": 3, "service": 3,
 }
@@ -167,6 +170,7 @@ def read(cache, track):
     """Use unsimplified shapes for exclusions. Never cut a facade to make a bend fit."""
     corridor = track.buffer(260)
     roads = track.buffer(102)
+    paths = track.buffer(54)
     close = track.buffer(4.0)
     for area in (corridor, roads, close):
         geo.prepare(area)
@@ -193,7 +197,10 @@ def read(cache, track):
                 continue
             if tags.get("bridge") or tags.get("tunnel") or tags.get("area") == "yes":
                 continue
-            for part in geo.get_parts(shape.intersection(roads)):
+            if width == 2 and (tags.get("access") in ("private", "no", "customers")
+                               or tags.get("footway") == "crossing"):
+                continue
+            for part in geo.get_parts(shape.intersection(paths if width == 2 else roads)):
                 if part.length > 6:
                     streets.append([width, *quantize(part.simplify(0.55).coords)])
             continue
@@ -236,6 +243,60 @@ def read(cache, track):
     return fields, houses, trees, streets, fixtures, landmarks
 
 
+def low_wood(path, fields, exclusions, plants):
+    """Estimate the shrub layer under closed canopy, only inside mapped woodland."""
+    trees = np.array(plants)
+    high = trees[trees[:, 2] > 110, :2] / 10
+    rng = np.random.default_rng(907)
+    q = np.repeat(high, 2, axis=0) + rng.normal(size=(2 * len(high), 2)) * 3.2
+    gap = cKDTree(path[:, :2]).query(q)[0]
+    q = q[(gap > 7.65) & (gap < 30)]
+    woods = geo.STRtree([shape for shape, cover in fields if cover == 6])
+    points = geo.points(q)
+    ids = np.unique(woods.query(points, predicate="within")[0])
+    space = exclusions.query_nearest(points[ids], return_distance=True, all_matches=False)[1]
+    near = cKDTree(trees[:, :2] / 10).query(q[ids])[0]
+    for x, z in q[ids[(space > 1.5) & (near > 1.6)]]:
+        plants.append([int(round(x * 10)), int(round(z * 10)), int(rng.integers(10, 25))])
+    print("Estimated understorey:", len(plants) - len(trees))
+
+
+def pedestrians(track, streets, obstacles, lamps, benches, stops, trunks, relief):
+    """Short, unobstructed sections of OSM footways. Pick a sparse set of
+    walks and keep their full swept paths separate, including the turns."""
+    footways = [geo.LineString(np.reshape(line[1:], (-1, 2)) / 10) for line in streets if line[0] == 2]
+    fixtures = geo.points(np.array([row[:2] for row in benches + stops]) / 10)
+    excluded = geo.STRtree([*fixtures, *lamps])
+    inner, outer = track.buffer(5.8), track.buffer(29)
+    band = outer.difference(inner)
+    candidates, chosen = [], []
+    tree = cKDTree(trunks)
+    for line in footways:
+        for part in geo.get_parts(line.intersection(band)):
+            if part.length < 20:
+                continue
+            steps = np.arange(2, part.length - 1, 1)
+            pts = geo.line_interpolate_point(part, steps)
+            close = obstacles.query_nearest(pts, return_distance=True, all_matches=False)[1] < 1.4
+            close |= excluded.query_nearest(pts, return_distance=True, all_matches=False)[1] < 1.75
+            close |= tree.query(geo.get_coordinates(pts))[0] < 1.35
+            cut = np.r_[True, close, True]
+            height = relief(geo.get_coordinates(pts))
+            cut[2:-1] |= abs(np.diff(height)) > 0.15
+            edges = np.flatnonzero(cut)
+            for i, j in zip(edges, edges[1:]):
+                if j - i > 17:
+                    segment = geo.LineString(pts[i:j-1]).simplify(0.18)
+                    candidates.append(segment)
+    walks = []
+    for segment in sorted(candidates, key=lambda g: -min(g.length, 56) + g.distance(track)):
+        if any(geo.dwithin(segment, other, 170) for other in chosen):
+            continue
+        chosen.append(segment)
+        walks.append(quantize(segment.coords))
+    return walks
+
+
 def grid(relief, fields, imagery, path):
     """Low-frequency terrain plus four-metre DGM samples in the road corridor."""
     west, north = np.maximum([800, -7168], np.floor((path.min(axis=0) - 800) / STEP) * STEP).astype(int)
@@ -258,6 +319,11 @@ def grid(relief, fields, imagery, path):
     grass = (g > r + 5) & (g > b + 8)
     cover[(cover == 4) & grass] = 1
     cover[(cover == 0) & (r > 120) & (b > 103) & ~grass] = 4
+    # Residential outlines include the leafy banks below the houses on
+    # Ernst-Poensgen-Allee and Bergische Landstraße. In deep shadow the
+    # April imagery alone reads as paving. The hill is too steep for it.
+    slope = np.hypot(*np.gradient(heights, STEP))
+    cover[(cover == 4) & (slope > 0.18)] = 1
     cover[(cover == 2) & (r > g)] = 3
     cover[(cover == 0) & grass & (g < 68)] = 6
     cells = np.rint(heights * 10).astype(int) * 10 + cover
@@ -322,7 +388,13 @@ def roadside(path, fixtures, exclusions):
         side = np.sign(v[1] * t[0] - v[0] * t[1])
         target = stops if tags.get("highway") == "bus_stop" else benches
         target.append([*quantize(p.coords), round(float(np.arctan2(-t[1], t[0]) + (side < 0) * np.pi), 3)])
-    return sorted(lamps), benches, stops, sorted(shelters)
+    # Several distinct fixtures in front of St. Margareta collapse onto
+    # almost the same foot when projected to the verge. Keep one luminaire.
+    lights = []
+    for s, r in sorted(lamps):
+        if all(abs(s - t) >= 4 or abs(r - q) >= 32 for t, q in lights):
+            lights.append([s, r])
+    return lights, benches, stops, sorted(shelters)
 
 
 def build(cache, check):
@@ -334,12 +406,22 @@ def build(cache, check):
     imagery = Imagery(cache, relief)
     heights(houses, imagery, relief)
     water = shorelines(fields, relief, path)
-    exclusions = obstacles(houses, streets, water, landmarks)
+    exclusions = obstacles(houses, streets, water, landmarks, fields)
     plants = wood(imagery, relief, track, trees, exclusions)
-    lamps, benches, stops, shelters = roadside(path, fixtures, exclusions)
-    sites = {"buildings": houses, "trees": plants, "streets": streets, "benches": benches, "stops": stops, "shelters": shelters}
+    low_wood(path, fields, exclusions, plants)
+    # Fixtures often belong on the mapped pavement itself.
+    fixed = obstacles(houses, [r for r in streets if r[0] > 2], water, landmarks, fields)
+    lamps, benches, stops, shelters = roadside(path, fixtures, fixed)
+    poles = [pt for tags, pt in fixtures if tags.get("highway") == "street_lamp" or
+             tags.get("shelter_type") == "public_transport"]
+    walks = pedestrians(track, streets, fixed, poles, benches, stops, np.array(plants)[:, :2] / 10, relief)
+    sites = {"buildings": houses, "walks": walks, "streets": streets, "benches": benches, "stops": stops, "shelters": shelters}
+    grid_data = grid(relief, fields, imagery, path[:, :2])
+    detail = grid_data.pop("detail")
     layers = [
-        ("relief", grid(relief, fields, imagery, path[:, :2])),
+        ("relief", grid_data),
+        ("shoulders", {"detail": detail}),
+        ("wood", {"trees": plants}),
         ("sites", sites),
         ("ponds", {"water": water}),
         ("lights", {"lamps": lamps}),
@@ -354,7 +436,7 @@ def build(cache, check):
         else:
             dest.write_text(text)
         print(name, dest.stat().st_size)
-    print("counts", {label: len(items) for label, items in sites.items()}, len(lamps), "lights,", len(water), "ponds")
+    print("counts", {label: len(items) for label, items in sites.items()}, len(plants), "trees,", len(lamps), "lights,", len(water), "ponds")
 
 
 if __name__ == "__main__":
