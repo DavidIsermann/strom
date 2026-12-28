@@ -1,0 +1,229 @@
+@font-face {
+  font-family: 'Strom Race';
+  src: url('@fontsource/barlow-semi-condensed/files/barlow-semi-condensed-latin-800-italic.woff2')
+    format('woff2');
+  font-weight: 800;
+  font-style: italic;
+  font-display: swap;
+}
+/* Parts shared by the menu pages. --u is one pixel of the 1600 x 900 design, see lanes.ts. */
+:is(.home, .route-page, .data-page) {
+  --ground: #0b100f;
+  --soft: #c6d1cb;
+  --slant: -14.574deg;
+  --text: max(13px, calc(var(--u) * 18));
+}
+@keyframes page-in {
+  from {
+    opacity: 0;
+  }
+}
+/* The slanted main button carries the three lanes at its end. */
+.lane-button {
+  position: relative;
+  isolation: isolate;
+  flex: none;
+  height: calc(var(--u) * 84);
+  min-height: 46px;
+  padding: 0 calc(var(--u) * 56) 0 calc(var(--u) * 46);
+  font:
+    italic 800 max(25px, calc(var(--u) * 46)) / 1 'Strom Race',
+    sans-serif;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--ground, #0b100f);
+}
+.lane-button::before,
+.lane-button::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  bottom: 0;
+  transform: skewX(-14.574deg);
+  transition: transform 0.3s var(--smooth);
+}
+.lane-button::before {
+  left: 0;
+  right: 0;
+  background: var(--lime);
+}
+.lane-button::after {
+  left: calc(100% + 6px);
+  width: calc(var(--u) * 34);
+  background: linear-gradient(90deg, #5fd070 0 42%, transparent 0 60%, #17857f 0);
+}
+.lane-button:hover:not(:disabled)::after {
+  transform: skewX(-14.574deg) translateX(9px);
+}
+.lane-button:disabled {
+  opacity: 0.55;
+}
+/* Header */
+.menu-bar {
+  /* Above the slanted edge of the next route, which reaches up into the header. */
+  z-index: 2;
+  left: calc(var(--u) * 64);
+  right: calc(var(--u) * 64);
+  top: calc(var(--u) * 28);
+  height: calc(var(--u) * 48);
+  display: flex;
+  align-items: center;
+  animation: page-in 0.4s 0.3s both;
+}
+.menu-bar .brand {
+  font-size: calc(var(--u) * 39);
+}
+.menu-bar nav {
+  display: flex;
+  gap: calc(var(--u) * 38);
+  margin-left: calc(var(--u) * 66);
+}
+.menu-bar nav > * {
+  position: relative;
+  padding: 0.5em 0;
+  font-weight: 560;
+  color: var(--soft);
+  white-space: nowrap;
+}
+.menu-bar nav [aria-current] {
+  color: #fff;
+}
+.menu-bar nav [aria-current]::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 36px;
+  height: 5px;
+  transform: skewX(var(--slant));
+  background: linear-gradient(
+    90deg,
+    var(--lime) 0 20px,
+    transparent 0 22px,
+    #5fd070 0 29px,
+    transparent 0 31px,
+    #2aa79f 0
+  );
+}
+.menu-tools {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 28);
+  font-weight: 560;
+}
+.menu-tools button {
+  min-height: 40px;
+}
+.menu-tools svg {
+  font-size: 1.3em;
+}
+.menu-bar .icon-button {
+  width: auto;
+  height: 40px;
+  padding: 0 2px;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+.menu-bar .icon-button:hover {
+  background: none;
+  color: var(--lime);
+}
+.route-shapes {
+  left: calc(var(--u) * 52);
+  top: calc(var(--u) * 100);
+  display: flex;
+  gap: calc(var(--u) * 10);
+  animation: page-in 0.4s 0.35s both;
+}
+.route-shapes button {
+  display: grid;
+  justify-items: center;
+  gap: calc(var(--u) * 4);
+  padding: calc(var(--u) * 6) calc(var(--u) * 12) calc(var(--u) * 9);
+  font-size: max(12px, calc(var(--u) * 15));
+  font-weight: 560;
+  white-space: nowrap;
+  color: #e6ece9;
+}
+.route-shapes button:hover,
+.route-shapes :is([aria-pressed='true'], [aria-checked='true']) {
+  color: #fff;
+}
+.route-shapes .route-line {
+  height: calc(var(--u) * 52);
+  width: calc(var(--u) * 76);
+}
+.route-shapes :is([aria-pressed='true'], [aria-checked='true']) .route-line {
+  color: var(--lime);
+}
+.route-shapes :is([aria-pressed='true'], [aria-checked='true']) .route-line path {
+  stroke-width: 3.4;
+}
+.quiet {
+  color: var(--soft);
+  border-bottom: 1.5px solid #ffffff66;
+}
+.quiet:hover {
+  color: #fff;
+}
+@media (max-width: 1180px) {
+  .menu-tools .light span {
+    display: none;
+  }
+}
+@media (max-width: 1000px) {
+  .menu-tools .hardware span,
+  .menu-bar:not(.ride-bar) .menu-tools > .icon-button:last-child {
+    display: none;
+  }
+}
+/* Phones and upright windows */
+[data-narrow] {
+  --gap: calc(var(--u) * 28);
+}
+[data-narrow] .menu-bar {
+  left: var(--gap);
+  right: var(--gap);
+  top: calc(var(--u) * 18);
+  height: auto;
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+[data-narrow] .menu-bar nav {
+  order: 3;
+  flex: 0 0 100%;
+  margin: calc(var(--u) * 4) 0 0;
+  justify-content: space-between;
+  gap: 10px;
+}
+[data-narrow] .menu-tools :is(.light, .hardware) span {
+  display: none;
+}
+[data-narrow] .menu-tools {
+  gap: 4px;
+}
+[data-narrow] .menu-tools button {
+  min-width: 40px;
+  justify-content: center;
+}
+[data-narrow] .route-shapes {
+  left: calc(var(--u) * 16);
+  right: calc(var(--u) * 16);
+  top: calc(var(--u) * 118);
+  justify-content: space-between;
+  gap: 0;
+}
+[data-narrow] .route-shapes button {
+  padding: 6px 2px;
+  min-width: 44px;
+}
+[data-narrow] .route-shapes span {
+  display: none;
+}
+[data-narrow] .lane-button {
+  height: calc(var(--u) * 72);
+}

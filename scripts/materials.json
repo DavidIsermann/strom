@@ -1,0 +1,38 @@
+{
+  "sky.hdr": {
+    "source": "kloofendal_38d_partly_cloudy_puresky",
+    "url": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/2k/kloofendal_38d_partly_cloudy_puresky_2k.hdr",
+    "size": 5294817,
+    "sha256": "a24bde75b46707fb51770626fad7dbd6986eb80754e4b05bc76739d4f3122cd7"
+  },
+  "sunset.hdr": {
+    "source": "grasslands_sunset",
+    "url": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/2k/grasslands_sunset_2k.hdr",
+    "size": 6585113,
+    "sha256": "27c00f7083e87280ce4ad84d87e0e55e2913f3c0495a316325156df5065a11ba"
+  },
+  "paving.jpg": {
+    "source": "concrete_pavement",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete_pavement/concrete_pavement_diff_1k.jpg",
+    "size": 926197,
+    "sha256": "70d3ff969a7421c7ae057b5d16386d11f5e59c6740db643352e1039413f419c4"
+  },
+  "lane.jpg": {
+    "source": "clean_asphalt",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/clean_asphalt/clean_asphalt_diff_1k.jpg",
+    "size": 697630,
+    "sha256": "ddf9224e9cfa3eb2998d9097e4cd34bd3630c85e0e6798e5a0a000415a684083"
+  },
+  "grass.jpg": {
+    "source": "grass_ground",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/grass_ground/grass_ground_diff_1k.jpg",
+    "size": 876584,
+    "sha256": "a79cc5ed65af0f80261b39a383b64a8c5272c5144d724deb43dbc29f0e4cd19b"
+  },
+  "stone.jpg": {
+    "source": "rock_wall_02",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rock_wall_02/rock_wall_02_diff_1k.jpg",
+    "size": 303985,
+    "sha256": "4f1d2f80c07e502f5a5ecb4e58388cbf7f4cb33f507e39d024a17ea6d24539b5"
+  }
+}

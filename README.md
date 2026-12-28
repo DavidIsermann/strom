@@ -2,8 +2,7 @@
 <h1 align="center">Strom</h1>
 <p align="center"><b>The urban cycling app for your indoor trainer.</b><br>Ride through Düsseldorf and Berlin in 3D, right on your Mac.</p>
 <p align="center"><i>Very early version 0.1</i></p>
-<p align="center"><a href="https://jwckr.github.io/strom/"><b>See it in motion</b></a></p>
-<p align="center"><b>Version 0.1 for Mac is on its way.</b> The download will appear under <a href="../../releases">Releases</a>.</p>
+<p align="center"><a href="https://github.com/jwckr/strom/releases/download/v0.1.0/Strom-0.1.0.dmg"><b>Download for Mac</b></a> · <a href="https://jwckr.github.io/strom/">See it in motion</a> · <a href="#build-it-yourself">Build it yourself</a></p>
 
 ![Riding into the evening sun on the Rhine promenade in Düsseldorf](medien/sonne.jpg)
 
@@ -32,11 +31,17 @@ Roads, elevation and buildings come from open map and survey data, rebuilt for t
 
 ## Install
 
-You need a Mac with Apple silicon, macOS 13 or later and Google Chrome. To train, add a Bluetooth trainer (FTMS). The demo ride works without one.
+You need a Mac with Apple silicon, macOS 13 or later and [Google Chrome](https://www.google.com/chrome/). To train, add a Bluetooth trainer (FTMS). The demo ride works without one.
 
-1. Download the `.dmg` from the [latest release](../../releases/latest), open it and drag Strom onto the folder next to it.
-2. Open Strom. macOS says it cannot verify the app. Click **Done**.
-3. In **System Settings > Privacy & Security**, choose **Open Anyway** next to Strom. You do this once, because Strom is not notarised by Apple yet.
+1. Download [Strom-0.1.0.dmg](https://github.com/jwckr/strom/releases/download/v0.1.0/Strom-0.1.0.dmg), about 390 MB, and open it.
+2. Drag **Strom** onto the folder next to it, which is your Applications folder.
+3. Open Strom. macOS says it cannot verify the app. Click **Done**.
+4. In **System Settings > Privacy & Security**, scroll down and choose **Open Anyway** next to Strom. You do this once, because Strom is not notarised by Apple yet.
+5. Strom opens in Chrome, with a bicycle in the menu bar. Choose **Demo ride** for a first look. To train, pedal briefly and choose **Connect hardware**.
+
+The app starts in German. For English, open **Einstellungen** (the gear), then **Bedienung**, and click **English**.
+
+To quit, save your ride first, then use the bicycle in the menu bar. To remove Strom, delete it from Applications. Your rides stay in your Chrome profile until you delete the website data for `localhost:5190`.
 
 ## This is a very early version
 
@@ -47,8 +52,53 @@ Strom 0.1 is a first look. Expect rough edges, and please [open an issue](../../
 - **No online multiplayer yet.** Two people can ride together only on the same local network. Riding with friends in other places is planned.
 - **Mac and Chrome only.** On smaller Macs the picture can stutter in large windows.
 
-## Data and licences
+## Build it yourself
 
-Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), available under the [ODbL](https://opendatacommons.org/licenses/odbl/1-0/). Terrain and buildings: Geobasis NRW, City of Düsseldorf and Geoportal Berlin. The data derived from OpenStreetMap and all licence texts ship with the app, under **Lizenzen und Kartendaten** in the menu bar.
+You need [Node.js](https://nodejs.org) 22.12 or later and Google Chrome.
+
+```sh
+git clone https://github.com/jwckr/strom.git
+cd strom
+npm ci
+npm run assets:sync   # terrain, city models and films, about 340 MB
+npm start             # builds Strom and opens http://localhost:5190
+```
+
+The app also runs without `assets:sync`, with a much simpler world. `npm test` runs the unit tests.
+
+To build `Strom.app` on a Mac with Apple silicon, install the Xcode command line tools (`xcode-select --install`), then:
+
+```sh
+npm run build
+bash native/mac-ble/build.sh
+node native/mac-app/runtime.mjs
+node native/mac-app/build.mjs
+```
+
+| Folder                                    | What is inside                                                                   |
+| ----------------------------------------- | -------------------------------------------------------------------------------- |
+| `src/world`, `src/city`, …                | The 3D world, one folder per place                                               |
+| `src/ui`                                  | The interface                                                                    |
+| `src/training`, `src/ride`, `src/sensors` | Goals, riding physics, Bluetooth                                                 |
+| `native`                                  | The Mac app and its Bluetooth helper                                             |
+| `tools`                                   | Scripts that turn open map and survey data into the world                        |
+| `docs`                                    | Developer notes, mostly in German. Start with [Entwicklung](docs/Entwicklung.md) |
+
+Bug reports and ideas are welcome as [issues](../../issues). This repository receives a snapshot with every release.
+
+## Licences
+
+The code of Strom is free software under the [GNU AGPL 3.0](LICENSE) or later. You may use, change and share it. If you pass on a changed version, or let others use it over a network, you have to share its source code under the same licence. There is no warranty. The name Strom and its logo are not covered, so please give your own version a different name.
+
+The AGPL does not apply to the data from other sources. It keeps its own licences:
+
+| Data                                                                                    | Source                                                                  | Licence                                                                  |
+| --------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| Maps and everything derived from them, such as the tables and coordinate lists in `src` | © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) | [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/)               |
+| Terrain, buildings and aerial images                                                    | Geobasis NRW, City of Düsseldorf, Geoportal Berlin                      | [Data licence Germany – Zero 2.0](https://www.govdata.de/dl-de/zero-2-0) |
+| Surfaces and skies                                                                      | [Poly Haven](https://polyhaven.com/)                                    | CC0                                                                      |
+| Faces, based on                                                                         | [MakeHuman](https://static.makehumancommunity.org/)                     | CC0                                                                      |
+
+The READMEs in the source folders name the source of each data set. Libraries and fonts keep their own licences too. In the app, you find all licence texts under **Licences and map data** in the menu bar.
 
 Strom is a game. Do not use its routes to navigate outside.

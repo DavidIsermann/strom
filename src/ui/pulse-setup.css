@@ -1,0 +1,42 @@
+/* Pulse sensor on the hardware page: WHOOP steps and the check for a live reading. */
+.hardware-page .whoop-setup > summary {
+  width: max-content;
+  color: var(--lime);
+}
+.whoop-setup ol {
+  max-width: 44em;
+  margin: 4px 0 8px;
+  padding-left: 1.5em;
+  font-size: max(13px, calc(var(--u) * 17));
+  line-height: 1.45;
+  color: var(--soft);
+}
+.whoop-setup li + li {
+  margin-top: 0.3em;
+}
+.whoop-setup li::marker {
+  font-weight: 620;
+  color: #fff;
+}
+.whoop-setup b {
+  font-weight: 620;
+  color: #fff;
+}
+.whoop-setup a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.3em;
+}
+.whoop-setup a:hover {
+  color: var(--lime);
+}
+/* The waiting text is longer than the space between the name and the button on phones. */
+.hardware-page[data-narrow] .device-lane[data-on] .device-value.pulse-value {
+  left: calc(var(--u) * 165);
+  width: calc(var(--u) * 195);
+}
+.hardware-page[data-narrow] .pulse-value > [role='status']:only-child {
+  font-size: max(11.5px, calc(var(--u) * 16));
+  line-height: 1.1;
+  white-space: normal;
+}

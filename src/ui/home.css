@@ -1,0 +1,1008 @@
+/* Start of the app and the ride page. lanes.ts and curtain.ts move the canvas and the pictures. */
+.home {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  color: #f4f8f5;
+  font-size: var(--text);
+  isolation: isolate;
+  user-select: none;
+}
+.home > * {
+  position: absolute;
+}
+.home :focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 4px;
+  border-radius: 0;
+}
+.app[data-view='home'] .lens {
+  opacity: 0.3;
+}
+.scenes,
+.veil,
+.lanes,
+.pull {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.scenes,
+.veil,
+.lanes {
+  pointer-events: none;
+}
+.scenes {
+  overflow: hidden;
+  isolation: isolate;
+}
+.scene {
+  position: absolute;
+  inset: 0 auto 0 0;
+  overflow: hidden;
+  transform-origin: 0 50%;
+  background: linear-gradient(200deg, #1d5a55, #0f2a28 60%, var(--ground));
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 0.7s,
+    visibility 0s 0.7s;
+}
+.scene[data-shown='true'] {
+  opacity: 1;
+  visibility: visible;
+  transition: none;
+}
+.scene:not(.pictured):not([data-current]) {
+  /* Keep the previous film visible while a distant course decodes its first image. */
+  background: transparent;
+}
+.scene > div {
+  position: absolute;
+  inset: 0;
+  transform: skewX(14.574deg);
+  transform-origin: 0 50%;
+}
+.scene .take {
+  position: absolute;
+  left: 0;
+  top: 0;
+  max-width: none;
+  transform-origin: 0 0;
+}
+.take :is(img, video) {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+}
+.scene.pictured img,
+.route-film[data-playing] {
+  opacity: 1;
+}
+/* Keep the current ride visible through the translucent settings and sensor screens. */
+.app[data-view='home']:has(.lane-page[open]) .home[data-backdrop] {
+  opacity: 1;
+}
+.home[data-backdrop] > :not(.scenes),
+.home[data-backdrop] .scene:not([data-current]) {
+  visibility: hidden;
+  opacity: 0;
+}
+.home[data-backdrop] .scenes {
+  translate: 10vw 0;
+}
+.scene i {
+  position: absolute;
+  inset: 0 -50%;
+  background: var(--ground);
+}
+.veil::before,
+.veil::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  transition: opacity 0.6s;
+}
+.veil::before {
+  background:
+    linear-gradient(90deg, #0b100fb8, #0b100f6b 28%, #0b100f00 52%),
+    linear-gradient(0deg, #0b100fd1, #0b100f80 18%, #0b100f00 40%);
+}
+.veil::after {
+  background:
+    linear-gradient(0deg, #0b100ff0 4%, #0b100f9e 22%, #0b100f00 38%),
+    linear-gradient(90deg, #0b100fd1, #0b100f85 30%, #0b100f00 56%),
+    linear-gradient(180deg, #0b100fe0 4%, #0b100f8c 13%, #0b100f00 25%);
+}
+.home[data-page='welcome'] .veil::after,
+.home[data-page='start'] .veil::before {
+  opacity: 0;
+}
+.lanes {
+  transition: opacity 0.35s;
+}
+.home[data-page='welcome'] .lanes {
+  opacity: 0;
+}
+/* Welcome page */
+.welcome-film {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 62% 50%;
+  background: var(--ground);
+  pointer-events: none;
+  transition:
+    opacity 0.7s,
+    visibility 0s;
+}
+.home[data-page='start'] .welcome-film {
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 0.7s,
+    visibility 0s 0.7s;
+}
+.welcome-map {
+  left: calc(var(--u) * 72);
+  pointer-events: none;
+  transition: opacity 0.35s;
+}
+.home[data-page='start'] .welcome-map {
+  opacity: 0;
+  visibility: hidden;
+}
+.city {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  white-space: nowrap;
+}
+.city svg {
+  display: block;
+  overflow: visible;
+  opacity: 0;
+  transition: opacity 0.4s;
+}
+.city[data-on] svg {
+  opacity: 1;
+  transition: opacity 0.3s 0.4s;
+}
+.city path {
+  fill: none;
+  stroke: var(--lime);
+  stroke-width: calc(var(--u) * 6);
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 9px #0b100f80);
+  stroke-dasharray: 1 1;
+  stroke-dashoffset: 1;
+}
+.city[data-on] path {
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset 3s 0.4s cubic-bezier(0.5, 0, 0.3, 1);
+}
+.city g {
+  transition: transform 0.8s cubic-bezier(0.65, 0, 0.2, 1);
+}
+.city circle {
+  fill: #ffffff4d;
+  transform: scale(0);
+}
+.city circle + circle {
+  fill: #fff;
+  stroke: var(--ground);
+  stroke-width: calc(var(--u) * 2.5);
+}
+.city[data-on] circle {
+  transform: none;
+  transition: transform 0.4s 2.6s var(--smooth);
+}
+.city .place {
+  position: absolute;
+  top: 0;
+  text-shadow: 0 0 calc(var(--u) * 20) #0b100fb3;
+  opacity: 0;
+  transition:
+    opacity 0.3s,
+    transform 0.8s cubic-bezier(0.65, 0, 0.2, 1);
+}
+.city[data-on] .place {
+  opacity: 1;
+  transition:
+    opacity 0.5s 0.5s,
+    transform 0.8s cubic-bezier(0.65, 0, 0.2, 1);
+}
+.place span {
+  position: absolute;
+  bottom: calc(var(--u) * 24);
+  font-size: max(14px, calc(var(--u) * 24));
+  font-weight: 560;
+  line-height: 1;
+}
+.place b {
+  position: absolute;
+  top: calc(var(--u) * -16);
+  width: max-content;
+  white-space: normal;
+  font: italic 800 calc(var(--u) * 46) / 1 'Strom Race';
+  text-transform: uppercase;
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+.place b[data-on] {
+  opacity: 1;
+  transition: opacity 0.5s 0.4s;
+}
+.welcome-mark {
+  left: calc(var(--u) * 64);
+  top: calc(var(--u) * 52);
+  display: flex;
+  align-items: flex-end;
+  gap: calc(var(--u) * 26);
+  transform-origin: 0 0;
+  transition:
+    transform 0.8s cubic-bezier(0.65, 0, 0.2, 1),
+    opacity 0.35s;
+  pointer-events: none;
+}
+.welcome-mark img {
+  display: block;
+  height: calc(var(--u) * 160);
+  width: auto;
+}
+.welcome-mark strong {
+  font: 850 calc(var(--u) * 100) / 1 Geist;
+  letter-spacing: -0.045em;
+  transform: skewX(-10deg);
+}
+.home[data-page='start'] .welcome-mark {
+  transform: translateY(calc(var(--u) * -26)) scale(0.24);
+  opacity: 0;
+}
+.welcome-row {
+  left: calc(var(--u) * 72);
+  right: calc(var(--u) * 40);
+  bottom: calc(var(--u) * 72);
+  display: grid;
+  gap: calc(var(--u) * 26);
+  justify-items: start;
+  animation: page-in 0.5s 0.1s both;
+}
+.welcome-row > div {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 52);
+}
+.welcome-row .lane-button {
+  height: calc(var(--u) * 96);
+  margin-right: calc(var(--u) * 34);
+  font-size: max(27px, calc(var(--u) * 52));
+}
+.welcome-row :is(.hardware, .trial) {
+  gap: calc(var(--u) * 12);
+  min-height: 46px;
+  font-size: max(15px, calc(var(--u) * 24));
+  font-weight: 560;
+  text-shadow: 0 0 14px #0b100fb3;
+}
+.welcome-row :is(.hardware, .trial) svg {
+  font-size: 1.3em;
+}
+.home :is(.hardware, .trial, .light, .open-workout) {
+  display: flex;
+  align-items: center;
+  gap: 0.45em;
+  white-space: nowrap;
+}
+.home .hardware[data-linked] {
+  color: var(--lime);
+}
+.home-pulse {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.32em;
+  min-width: 6.1em;
+  color: #e5e7ee;
+  font-variant-numeric: tabular-nums;
+  font-weight: 580;
+}
+.home .home-pulse svg {
+  font-size: 1.05em;
+}
+.home-pulse[data-live] {
+  color: #fff;
+}
+.home-pulse[data-live] svg {
+  color: #ff858f;
+}
+@media (min-width: 680px) and (max-width: 940px) {
+  .home:not([data-narrow]) .welcome-row > div {
+    gap: 1.65vw;
+  }
+  .home:not([data-narrow]) .welcome-row :is(.hardware, .trial) {
+    font-size: clamp(13px, 1.9vw, 16px);
+  }
+  .home:not([data-narrow]) .welcome-row .lane-button {
+    margin-right: calc(var(--u) * 54);
+  }
+}
+@media (min-width: 680px) and (max-width: 788px) {
+  .home:not([data-narrow]) .menu-bar nav {
+    margin-left: 26px;
+    gap: 16px;
+  }
+  .home:not([data-narrow]) .menu-tools {
+    gap: 12px;
+  }
+}
+@media (max-width: 730px) {
+  .home .menu-tools .home-pulse {
+    min-width: 0;
+    font-size: 12px;
+  }
+}
+.home button:disabled {
+  cursor: default;
+}
+.home .trial:disabled {
+  opacity: 0.5;
+}
+.home :is(.hardware, .trial, .light, .open-workout, .to-welcome, nav button):hover:not(:disabled) {
+  color: var(--lime);
+}
+/* Keeps the header readable where the lanes run through it. */
+.brow {
+  inset: 0 0 auto;
+  height: calc(var(--u) * 190);
+  background: linear-gradient(180deg, #0b100feb 36%, #0b100f6b 62%, #0b100f00);
+  pointer-events: none;
+  animation: page-in 0.5s both;
+}
+/* Ride page */
+.pull {
+  cursor: grab;
+  touch-action: pan-y;
+}
+.pull:active {
+  cursor: grabbing;
+}
+.start-copy {
+  left: calc(var(--u) * 64);
+  pointer-events: none;
+  animation: page-in 0.5s 0.3s backwards;
+}
+.start-copy :is(button, a) {
+  pointer-events: auto;
+}
+.start-copy h1 {
+  font-size: var(--route-size);
+  margin: 0 0 calc(var(--u) * 20) -0.02em;
+  font-family: 'Strom Race', sans-serif;
+  font-style: italic;
+  font-weight: 800;
+  line-height: 0.86;
+  letter-spacing: -0.012em;
+  text-transform: uppercase;
+  text-shadow: 0 0 calc(var(--u) * 50) #0b100f8c;
+}
+.start-copy h1 span {
+  display: block;
+}
+.facts {
+  display: flex;
+  align-items: baseline;
+  gap: calc(var(--u) * 34);
+  margin-bottom: calc(var(--u) * 34);
+  white-space: nowrap;
+}
+.facts p {
+  font-size: max(15px, calc(var(--u) * 22));
+  color: var(--soft);
+  line-height: 1;
+  letter-spacing: 0;
+}
+.facts b {
+  font: 600 max(24px, calc(var(--u) * 46)) / 1 Barlow;
+  color: #fff;
+  margin-left: 0.3em;
+}
+.facts button {
+  min-width: 0;
+  max-width: 100%;
+  position: relative;
+  font-weight: 560;
+  font-size: max(14px, calc(var(--u) * 20));
+  border-bottom: 2px solid var(--lime);
+  padding-bottom: 2px;
+}
+.facts button span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.home:not([data-narrow]) .facts {
+  max-width: 64vw;
+}
+.facts button::after {
+  content: '';
+  position: absolute;
+  inset: -14px -12px;
+}
+.facts button:hover {
+  color: var(--lime);
+}
+.go-row {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 40);
+}
+.go-row .lane-button {
+  margin-right: calc(var(--u) * 34);
+}
+.go-row .open-workout {
+  min-height: 46px;
+  font-weight: 560;
+  font-size: max(14px, calc(var(--u) * 21));
+}
+.next-route {
+  top: 0;
+  right: 0;
+  height: 100%;
+  animation: page-in 0.5s 0.8s both;
+}
+.next-route span {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+  display: flex;
+  align-items: baseline;
+  gap: calc(var(--u) * 16);
+  white-space: nowrap;
+  text-shadow: 0 0 18px #0b100fcc;
+}
+.next-route b {
+  font: italic 800 calc(var(--u) * 42) / 1 'Strom Race';
+  text-transform: uppercase;
+}
+.next-route i {
+  font: 600 calc(var(--u) * 24) / 1 Barlow;
+  color: var(--lime);
+}
+.next-route:hover b {
+  color: var(--lime);
+}
+.home .next-route:focus-visible {
+  outline-offset: -6px;
+}
+.goal-row {
+  left: calc(var(--u) * 64);
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 30);
+  height: calc(var(--u) * 44);
+  white-space: nowrap;
+  animation: page-in 0.4s 0.7s backwards;
+}
+.home-zone {
+  display: flex;
+  align-items: center;
+  gap: max(12px, calc(var(--u) * 18));
+}
+.home-zone .quiet {
+  font-size: max(14px, calc(var(--u) * 21));
+  font-weight: 720;
+  line-height: 1;
+  white-space: nowrap;
+}
+.home-zone .quiet span {
+  margin-left: 0.65em;
+  color: #fff;
+  opacity: 0.8;
+  font-weight: 530;
+  font-variant-numeric: tabular-nums;
+}
+.goal-lanes {
+  inset: 0;
+  pointer-events: none;
+  animation: page-in 0.4s 0.7s backwards;
+}
+.goal-lane {
+  position: absolute;
+  left: 0;
+  pointer-events: auto;
+  cursor: ew-resize;
+  touch-action: none;
+  color: var(--ground);
+  font: 600 1em Barlow;
+}
+.home .goal-lane:focus-visible {
+  outline-offset: -3px;
+}
+.goal-lane b {
+  position: absolute;
+  left: calc(var(--u) * 64);
+  font-size: calc(var(--u) * 29);
+  white-space: nowrap;
+}
+.goal-lane.set b {
+  font-size: calc(var(--u) * 38);
+}
+.goal-lane i {
+  position: absolute;
+  transform: translateX(-50%);
+  font-style: normal;
+  font-size: calc(var(--u) * 21);
+  white-space: nowrap;
+  opacity: 0.8;
+}
+.goal-lane i.ahead {
+  color: #fff;
+  opacity: 0.85;
+}
+.lane-laps {
+  color: #fff;
+}
+.goal-grip {
+  position: absolute;
+  left: calc(var(--u) * -5);
+  width: calc(var(--u) * 10);
+  background: #fff;
+}
+.goal-grip::before,
+.goal-grip::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  margin-top: calc(var(--u) * -7);
+  border: calc(var(--u) * 7) solid transparent;
+}
+.goal-grip::before {
+  right: 150%;
+  border-right-color: #fff;
+}
+.goal-grip::after {
+  left: 150%;
+  border-left-color: #fff;
+}
+.home[data-moving] :is(.goal-row, .goal-lanes, .next-route) {
+  /* Also while they are still fading in. */
+  opacity: 0 !important;
+  pointer-events: none;
+}
+.home :is(.goal-row, .next-route, .goal-lanes) {
+  transition: opacity 0.2s;
+}
+/* Back from another menu page, the page enters again around the returning lanes. The header stands
+ * still, because every page has it in the same place. `none` rearms the animations behind the page. */
+@media (prefers-reduced-motion: no-preference) {
+  .home[data-back] :is(.brow, .menu-bar, .route-shapes) {
+    animation: none;
+  }
+  /* Behind glass the film stayed in view. */
+  .home[data-back='page']:not([data-away]) {
+    background: var(--ground);
+  }
+  .home[data-back='page'] .scenes {
+    animation: page-in 0.35s both;
+  }
+  .home[data-back] .start-copy {
+    animation: page-in 0.35s backwards;
+  }
+  .home[data-back] :is(.goal-row, .goal-lanes, .next-route) {
+    animation: page-in 0.3s 0.4s backwards;
+  }
+  .home[data-away='page'] .scenes,
+  .home[data-away] :is(.menu-bar, .route-shapes, .start-copy, .goal-row, .goal-lanes, .next-route) {
+    animation: none;
+  }
+}
+/* Phones and upright windows: the rider above, everything else below. */
+.home[data-narrow] .veil::before,
+.home[data-narrow] .veil::after {
+  background: linear-gradient(
+    180deg,
+    #0b100fd9,
+    #0b100f99 14%,
+    #0b100f00 26%,
+    #0b100f14 40%,
+    #0b100fe6 66%,
+    var(--ground)
+  );
+}
+.home[data-narrow] .welcome-mark {
+  left: var(--gap);
+  top: var(--gap);
+}
+.home[data-narrow] .welcome-mark img {
+  height: calc(var(--u) * 130);
+}
+.home[data-narrow] .welcome-mark strong {
+  font-size: calc(var(--u) * 82);
+}
+.home[data-narrow] .welcome-film {
+  object-position: 73% 50%;
+}
+.home[data-narrow] .welcome-map {
+  left: calc(var(--gap) + var(--u) * 10);
+}
+.resume-short {
+  display: none;
+}
+@media (max-height: 445px) {
+  .home[data-narrow] .welcome-mark img {
+    height: calc(var(--u) * 94);
+  }
+  .home[data-narrow] .welcome-mark strong {
+    font-size: calc(var(--u) * 64);
+  }
+  .home[data-narrow] .welcome-row .open-workout {
+    height: 28px;
+  }
+  .home[data-narrow] .place b {
+    font-size: 20px;
+  }
+}
+.home[data-narrow] .route-shapes {
+  /* Header inset + row gap scale with --u. The controls and tabs keep their
+     minimum heights, with a little breathing room below the active tab. */
+  top: max(calc(80px + var(--u) * 22), calc(var(--u) * 118));
+}
+.home[data-narrow] .menu-bar .brand {
+  font-size: min(calc(var(--u) * 39), 6.1vw);
+}
+@media (max-width: 389px) {
+  /* Keep the pulse and the four touch targets in a single row. The mark
+     is still the home button, with the same accessible name. */
+  .home[data-narrow] .menu-bar:has(.home-pulse) .brand strong {
+    display: none;
+  }
+  .home[data-narrow] .to-welcome {
+    min-width: 40px;
+    min-height: 40px;
+  }
+}
+.home[data-narrow] .place b {
+  font-size: calc(var(--u) * 38);
+}
+.home[data-narrow] .welcome-row {
+  left: var(--gap);
+  right: var(--gap);
+  bottom: calc(var(--u) * 40);
+}
+.home[data-narrow] .welcome-row > div {
+  display: grid;
+  grid-template-columns: max-content max-content;
+  justify-items: start;
+  gap: calc(var(--u) * 10) calc(var(--u) * 20);
+}
+.home[data-narrow] .welcome-row :is(.hardware, .trial) {
+  font-size: clamp(12px, 3.7vw, 18px);
+}
+.home[data-narrow] .welcome-row .lane-button {
+  grid-column: 1 / -1;
+  margin-right: calc(var(--u) * 48);
+  font-size: calc(var(--u) * 46);
+  padding: 0 calc(var(--u) * 36) 0 calc(var(--u) * 30);
+}
+.home[data-narrow] .start-copy {
+  left: var(--gap);
+  right: var(--gap);
+}
+.home[data-narrow] .facts {
+  flex-wrap: wrap;
+  gap: 12px 22px;
+  margin-bottom: calc(var(--u) * 26);
+}
+.home[data-narrow] .go-row {
+  flex-wrap: wrap;
+  gap: 8px calc(var(--u) * 30);
+}
+.home[data-narrow] .goal-row {
+  left: var(--gap);
+  right: var(--gap);
+  gap: 14px;
+}
+.home[data-narrow] .goal-lane b {
+  left: var(--gap);
+}
+.home[data-narrow] .goal-lane.set b {
+  font-size: calc(var(--u) * 31);
+}
+@media (prefers-reduced-motion: reduce) {
+  .home,
+  .home *,
+  .home *::before,
+  .home *::after {
+    animation: none;
+    transition: none;
+  }
+  .home .welcome-map * {
+    transition-delay: 0s !important;
+  }
+}
+/* Leave room for the route and the resume action on short phones. */
+@media (max-height: 720px) {
+  .home[data-narrow] .go-row {
+    gap: 4px 16px;
+  }
+  .home[data-narrow] .go-row .lane-button {
+    padding: 0 16px 0 14px;
+    font-size: clamp(22px, 6.6vw, 27px);
+    margin-right: 26px;
+  }
+  .home[data-narrow] .facts {
+    gap: 7px 17px;
+    margin-bottom: 12px;
+  }
+  .home[data-narrow] .start-copy h1 {
+    margin-bottom: 9px;
+    font-size: min(8vh, 14vw);
+  }
+}
+@media (max-height: 556px) {
+  .home[data-narrow] .start-copy:has(.open-workout) h1 {
+    font-size: min(7.5vh, 8vw);
+  }
+  .home[data-narrow] .start-copy:has(.open-workout) h1 span {
+    display: inline;
+  }
+  .home[data-narrow] .go-row .open-workout {
+    min-height: 36px;
+  }
+  .home[data-narrow] .go-row:has(.open-workout) .lane-button {
+    height: 40px;
+    min-height: 40px;
+  }
+  .home[data-narrow] .start-copy:has(.open-workout) .facts {
+    gap: 4px 12px;
+    margin-bottom: 8px;
+  }
+}
+@media (max-height: 480px) {
+  .home[data-narrow] .menu-bar {
+    top: 2px;
+  }
+  .home[data-narrow] .route-shapes {
+    top: 82px;
+  }
+  .home[data-narrow] .start-copy h1 {
+    font-size: min(7.5vh, 8vw);
+  }
+  .home[data-narrow] .start-copy h1 span {
+    display: inline;
+  }
+  .home[data-narrow] .facts p {
+    font-size: 13px;
+  }
+  .home[data-narrow] .facts b {
+    font-size: 20px;
+  }
+}
+/* Put the four outlines next to the tabs and give the start its own column. */
+@media (max-height: 445px) {
+  .home[data-narrow][data-page='start'] .veil::after {
+    background: linear-gradient(0deg, #0b100f 0%, #080c11ba 37%, #080b0f40 66%, #080b0fec);
+  }
+  /* The transparent half of the wrapped header sits over the four routes. */
+  .home[data-narrow] .menu-bar {
+    pointer-events: none;
+  }
+  .home[data-narrow] .menu-bar > * {
+    pointer-events: auto;
+  }
+  .home[data-narrow] .menu-bar nav {
+    flex-basis: calc(100% - 194px);
+  }
+  .home[data-narrow] .route-shapes {
+    left: auto;
+    right: var(--gap);
+    top: 43px;
+    width: 180px;
+  }
+  .home[data-narrow] .route-shapes .route-line {
+    width: 38px;
+    height: 27px;
+  }
+  .home[data-narrow] .start-copy {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) max-content;
+    column-gap: 16px;
+    align-items: center;
+  }
+  .home[data-narrow] .start-copy h1 {
+    font-size: min(7.5vh, 5vw);
+    margin: 0;
+  }
+  .home[data-narrow] .facts {
+    margin: 0;
+    gap: 6px 12px;
+  }
+  .home[data-narrow] .go-row {
+    grid-column: 2;
+    grid-row: 1/3;
+    flex-direction: column;
+    justify-content: center;
+    align-items: flex-start;
+    gap: 0;
+  }
+  .home[data-narrow] .go-row :is(.lane-button, .open-workout) {
+    height: 40px;
+    min-height: 40px;
+  }
+  .home[data-narrow] .go-row:has(.open-workout) {
+    display: grid;
+    grid-template-columns: auto auto;
+    align-items: center;
+    column-gap: 15px;
+  }
+  .home[data-narrow] .go-row:has(.open-workout) .lane-button {
+    padding-inline: 8px;
+    font-size: 21px;
+  }
+  .home[data-narrow] .go-row .open-workout {
+    grid-column: 1/-1;
+    justify-self: start;
+    font-size: 13px;
+  }
+  .home[data-narrow] .start-copy:has(.open-workout) h1 {
+    font-size: min(7.5vh, 4.35vw);
+  }
+  .home[data-narrow] .start-copy:has(.open-workout) .facts p {
+    font-size: 12px;
+  }
+  @media (max-width: 525px) {
+    .home[data-narrow] .start-copy:has(.open-workout) .facts p span {
+      display: none;
+    }
+  }
+}
+
+/* Keep the tabs and quick routes as separate rows down to 365 px.
+   Below that they share the space, just as on wider landscape screens. */
+@media (max-height: 445px) and (max-width: 469px) {
+  .home[data-narrow] .start-copy {
+    column-gap: 12px;
+    row-gap: 5px;
+  }
+  .home[data-narrow] .start-copy h1,
+  .home[data-narrow] .start-copy:has(.open-workout) h1 {
+    font-size: min(6.6vw, 6.7vh);
+    line-height: 0.96;
+    align-self: end;
+  }
+  .home[data-narrow] .facts,
+  .home[data-narrow] .start-copy:has(.open-workout) .facts {
+    gap: 3px 8px;
+    align-self: start;
+    margin: 0;
+  }
+  .home[data-narrow] .facts p span {
+    display: none;
+  }
+  .home[data-narrow] .facts p {
+    font-size: 12px;
+  }
+  .home[data-narrow] .facts b {
+    font-size: 18px;
+  }
+  .home[data-narrow] .go-row:has(.open-workout) {
+    display: flex;
+  }
+  .home[data-narrow] .go-row :is(.lane-button, .open-workout),
+  .home[data-narrow] .go-row:has(.open-workout) .lane-button {
+    height: clamp(29px, calc(33.333vh - 90px), 39px);
+    min-height: 0;
+  }
+  .home[data-narrow] .go-row .lane-button,
+  .home[data-narrow] .go-row:has(.open-workout) .lane-button {
+    padding-inline: 8px;
+    font-size: min(5.8vw, 21px);
+    margin-right: 32px;
+  }
+  .home[data-narrow] .go-row .open-workout {
+    font-size: 12px;
+  }
+  .home[data-narrow] .go-row .resume-full {
+    display: none;
+  }
+  .home[data-narrow] .go-row .resume-short {
+    display: inline;
+  }
+  .home[data-narrow] .go-row .open-workout svg:last-child {
+    display: none;
+  }
+  @media (min-height: 365px) {
+    .home[data-narrow] .menu-bar nav {
+      flex-basis: 100%;
+    }
+    .home[data-narrow] .route-shapes {
+      top: 79px;
+      left: var(--gap);
+      width: auto;
+    }
+  }
+  @media (max-height: 364px) {
+    .home[data-narrow] {
+      --gap: 12px;
+    }
+    .home[data-narrow] .menu-bar nav {
+      flex-basis: calc(100% - 43vw);
+      gap: 5px;
+      font-size: min(3.55vw, 14px);
+    }
+    .home[data-narrow] .menu-bar nav [aria-current] {
+      display: none;
+    }
+    .home[data-narrow] .route-shapes {
+      width: 40vw;
+    }
+    .home[data-narrow] .route-shapes button {
+      min-width: 0;
+      width: 10vw;
+    }
+    .home[data-narrow] .route-shapes .route-line {
+      width: 100%;
+    }
+  }
+}
+
+/* The standalone ride view offers only the trainer before a session. */
+.start-ride {
+  --start-size: clamp(50px, 6.6vh, 68px);
+  display: flex;
+  align-items: center;
+  gap: clamp(24px, 2.45vw, 48px);
+}
+/* Keep the resume action clear of the curved goal lanes. */
+@media (max-width: 1010px) {
+  .home:not([data-narrow]) .go-row:has(.open-workout) .open-workout {
+    min-height: 34px;
+    font-size: clamp(13px, 1.65vw, 14px);
+  }
+}
+/* On a low landscape screen keep the route, controls and target lanes in separate rows. */
+@media (max-height: 635px) and (min-width: 680px) {
+  .home:not([data-narrow]) .menu-bar {
+    top: 6px;
+  }
+  .home:not([data-narrow]) .route-shapes {
+    top: 45px;
+  }
+  .home:not([data-narrow]) .route-shapes .route-line {
+    height: 28px;
+  }
+  .home:not([data-narrow]) .route-shapes span {
+    display: none;
+  }
+  .home:not([data-narrow]) .start-copy h1 {
+    font-size: clamp(24px, 8.8vh, 44px);
+    margin: 0 0 7px;
+  }
+  .home:not([data-narrow]) .start-copy h1 span {
+    display: inline;
+  }
+  .home:not([data-narrow]) .facts {
+    gap: 14px;
+    margin-bottom: 12px;
+  }
+  .home:not([data-narrow]) .facts p {
+    font-size: 13px;
+  }
+  .home:not([data-narrow]) .facts b {
+    font-size: 19px;
+  }
+  .home:not([data-narrow]) .go-row .lane-button {
+    height: 42px;
+    min-height: 40px;
+    font-size: 26px;
+  }
+  .home:not([data-narrow]) .goal-row {
+    gap: 12px;
+  }
+}

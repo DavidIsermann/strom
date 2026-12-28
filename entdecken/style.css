@@ -1,0 +1,588 @@
+@font-face {
+  font-family: Geist;
+  src: url('@fontsource-variable/geist/files/geist-latin-wght-normal.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Strom Race';
+  src: url('@fontsource/barlow-semi-condensed/files/barlow-semi-condensed-latin-800-italic.woff2')
+    format('woff2');
+  font-weight: 800;
+  font-style: italic;
+  font-display: swap;
+}
+* {
+  box-sizing: border-box;
+}
+:root {
+  color-scheme: dark;
+  font-family: Geist, system-ui, sans-serif;
+  color: #fafcf9;
+  background: #0b100f;
+  --lime: #c0fb5e;
+  --pad: 5vw;
+  --top: 5.6svh;
+  --unit: min(1vw, 1.9svh);
+  --control: clamp(44px, 3.35vw, 62px);
+  --small: clamp(15px, 1.1vw, 23px);
+  -webkit-font-smoothing: antialiased;
+  font-synthesis: none;
+}
+body,
+h1,
+h2,
+p {
+  margin: 0;
+}
+main {
+  --changes: 3;
+  /* Fix the scroll range until resize() has read it. On a shorter screen a
+     viewport-relative step would clamp the old position before the event. */
+  height: calc(var(--changes) * var(--step, 100vh) + 100vh);
+  height: calc(var(--changes) * var(--step, 100svh) + 100dvh);
+}
+.stage {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  isolation: isolate;
+}
+.world,
+.plates,
+.plate,
+.veil,
+.lanes,
+.cyclist,
+.cyclist > *,
+.wipe {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.world {
+  z-index: -1;
+  /* Browser chrome can recede while scrolling. The camera must not zoom with it. */
+  height: 100svh;
+}
+.plates {
+  background: linear-gradient(160deg, #598885, #253831 50%, #101918);
+}
+.plate {
+  overflow: hidden;
+}
+.plate img {
+  position: absolute;
+}
+.cyclist > *,
+.lanes {
+  width: 100%;
+  height: 100%;
+}
+/* Tyre contact in the transparent crop, from frameRider at z = ±0.502 m.
+ * This small dark core stays under the tyres even as the wipe crosses them. */
+.cyclist {
+  background:
+    radial-gradient(ellipse 5% 1.2% at 34.11% 82.24%, #040607c9, #04060761 40%, transparent),
+    radial-gradient(ellipse 6.5% 1.5% at 73.08% 92.42%, #040607d6, #04060761 40%, transparent);
+}
+.cyclist:not(.live, .still),
+.cyclist:not(.live) canvas,
+.cyclist.live img {
+  visibility: hidden;
+}
+.veil {
+  background:
+    linear-gradient(90deg, rgba(7, 15, 14, 0.82), rgba(7, 15, 14, 0.57) 29%, transparent 58%),
+    linear-gradient(0deg, #0b100f, #070e0d88 15%, transparent 34%),
+    linear-gradient(180deg, #070e0d8c, transparent 22%);
+}
+.wipe {
+  left: auto;
+  right: auto;
+  width: var(--stripe);
+  transform-origin: top left;
+  background: var(--lime);
+  box-shadow:
+    calc(1.35 * var(--stripe)) 0 #5fd070,
+    calc(2.7 * var(--stripe)) 0 #17857f;
+}
+header,
+footer {
+  position: absolute;
+  left: max(var(--pad), env(safe-area-inset-left));
+  right: max(var(--pad), env(safe-area-inset-right));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+header {
+  top: max(var(--top), env(safe-area-inset-top));
+}
+h1 {
+  display: flex;
+  align-items: center;
+  gap: 0.32em;
+  font-size: clamp(29px, 2.65vw, 64px);
+  line-height: 1;
+}
+h1 img {
+  height: 1.28em;
+}
+h1 strong {
+  font-weight: 850;
+  letter-spacing: -0.05em;
+  transform: skewX(-10deg);
+}
+h1 span {
+  font-size: var(--small);
+  font-weight: 480;
+  letter-spacing: -0.01em;
+  margin-left: 1.35em;
+  position: relative;
+}
+h1 span::before {
+  content: '';
+  position: absolute;
+  left: -1.1em;
+  top: -0.16em;
+  height: 1.35em;
+  width: 1px;
+  background: #ffffff75;
+  transform: skewX(-14.574deg);
+}
+a {
+  color: inherit;
+  text-decoration: none;
+}
+button {
+  border: none;
+  background: none;
+  padding: 0;
+  cursor: pointer;
+  font: inherit;
+  color: inherit;
+}
+button,
+a {
+  touch-action: manipulation;
+}
+:focus-visible {
+  outline: 3px solid white;
+  outline-offset: 5px;
+}
+button svg,
+.open svg,
+.place svg {
+  display: block;
+  width: 1.4em;
+  height: 1.4em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.open {
+  display: flex;
+  align-items: center;
+  gap: 1.25em;
+  position: relative;
+  height: var(--control);
+  padding: 0 1.65em;
+  font-size: var(--small);
+  color: #0d1913;
+  font-weight: 680;
+  letter-spacing: -0.02em;
+}
+.open::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  transform: skewX(-14.574deg);
+  background: var(--lime);
+  z-index: -1;
+}
+.open svg {
+  width: 1.22em;
+  stroke-width: 2.4;
+}
+.open:hover::before {
+  background: #d6ff96;
+}
+.caption {
+  position: absolute;
+  left: var(--pad);
+  top: 49%;
+  transform: translateY(-50%);
+}
+.place,
+.route {
+  display: flex;
+  align-items: center;
+}
+.place {
+  gap: 0.52em;
+  font-weight: 550;
+  font-size: clamp(17px, 1.45vw, 32px);
+  letter-spacing: -0.015em;
+}
+.place svg {
+  color: var(--lime);
+  width: 1.2em;
+  height: 1.2em;
+}
+h2 {
+  width: max-content;
+  text-transform: uppercase;
+  font:
+    italic 800 calc(9 * var(--unit)) / 1 'Strom Race',
+    sans-serif;
+  margin: 0.16em 0 0.11em -0.035em;
+  letter-spacing: -0.016em;
+}
+.route {
+  gap: 0.93em;
+  font-size: clamp(15px, 1.25vw, 28px);
+  font-weight: 460;
+  letter-spacing: -0.012em;
+}
+.route i {
+  width: 1px;
+  height: 0.9em;
+  background: #ffffff8c;
+  transform: skewX(-14.574deg);
+}
+.route :first-child {
+  font-weight: 610;
+  color: var(--lime);
+}
+footer {
+  bottom: max(9.5svh, env(safe-area-inset-bottom));
+  font-size: var(--small);
+  font-weight: 540;
+}
+.next,
+.disc,
+nav,
+nav div {
+  display: flex;
+  align-items: center;
+}
+.next {
+  gap: 1em;
+  letter-spacing: -0.01em;
+}
+.disc {
+  justify-content: center;
+  border-radius: 50%;
+  width: var(--control);
+  height: var(--control);
+  background: #17251f61;
+  border: 1px solid #ffffff73;
+  backdrop-filter: blur(14px);
+}
+[hidden] {
+  display: none !important;
+}
+.next:hover .disc,
+.motion:hover {
+  color: #121e17;
+  background: var(--lime);
+  border-color: transparent;
+}
+.motion svg {
+  fill: currentColor;
+  stroke: none;
+  width: 1.16em;
+  height: 1.16em;
+}
+nav {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  gap: 1em;
+  font-variant-numeric: tabular-nums;
+}
+nav span {
+  color: #ecf0edb8;
+}
+nav button {
+  width: clamp(38px, 3.25vw, 80px);
+  height: 44px;
+  display: grid;
+  align-items: center;
+}
+nav button::before {
+  content: '';
+  display: block;
+  margin: 0 3px;
+  height: 0.36em;
+  background: #ffffff59;
+  transform: skewX(-14.574deg);
+}
+nav button:hover::before {
+  background: white;
+}
+nav [aria-current]::before {
+  background: var(--lime);
+}
+.credit {
+  position: absolute;
+  bottom: max(1.55svh, env(safe-area-inset-bottom));
+  left: var(--pad);
+  font-size: 11px;
+  color: #ffffffad;
+}
+.credit:hover {
+  text-decoration: underline;
+}
+@media (max-aspect-ratio: 28/25) {
+  :root {
+    --pad: 6vw;
+    --unit: min(1.69vw, 1.28svh);
+    --top: 4.3svh;
+  }
+  .veil {
+    background: linear-gradient(#07110ef0, #07110ec2 28%, transparent 43%, transparent 66%, #0b100f 98%);
+  }
+  .caption {
+    top: 21.75svh;
+    left: 0;
+    width: 100%;
+    display: grid;
+    justify-items: center;
+  }
+  h2 {
+    margin-left: 0;
+    font-size: calc(10.2 * var(--unit));
+  }
+  .route,
+  .place {
+    font-size: clamp(13px, 3.6vw, 22px);
+  }
+  .route {
+    gap: 0.8em;
+    text-shadow: 0 1px 5px #0b100f80;
+  }
+  footer {
+    bottom: max(8svh, calc(env(safe-area-inset-bottom) + 32px));
+  }
+  nav {
+    bottom: calc(100% + 0.1em);
+  }
+  .credit {
+    bottom: max(2svh, env(safe-area-inset-bottom));
+  }
+}
+@media (max-width: 680px), (max-height: 490px) {
+  :root {
+    --small: 14px;
+  }
+  h1 span {
+    display: none;
+  }
+  .open {
+    padding: 0 1em;
+    gap: 0.65em;
+  }
+}
+@media (max-height: 540px) and (aspect-ratio > 28/25) {
+  :root {
+    --top: 4svh;
+    --pad: 4vw;
+  }
+  .place,
+  .route {
+    font-size: 14px;
+  }
+  footer {
+    bottom: 8svh;
+  }
+  .credit {
+    font-size: 10px;
+  }
+  .route {
+    gap: 0.6em;
+  }
+  nav {
+    left: 60%;
+  }
+}
+.lanes {
+  mask-image: linear-gradient(90deg, transparent 25%, #000 85%);
+  opacity: 0.85;
+}
+@media (max-aspect-ratio: 28/25) {
+  .lanes {
+    display: none;
+  }
+}
+
+@media (aspect-ratio > 28/25) and (max-width: 800px) {
+  nav {
+    left: 60%;
+  }
+  nav button {
+    width: 32px;
+  }
+  .next {
+    gap: 0.6em;
+  }
+}
+@media (max-width: 580px) and (aspect-ratio > 28/25), (max-height: 440px) and (max-aspect-ratio: 28/25) {
+  .label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  nav {
+    left: 50%;
+    bottom: 0;
+  }
+  .route,
+  .place {
+    font-size: 12px;
+  }
+  .lanes {
+    display: none;
+  }
+}
+@media (max-height: 800px) and (max-aspect-ratio: 28/25) {
+  :root {
+    --top: 2.5svh;
+    --unit: min(1.62vw, 1.04svh);
+  }
+  .place,
+  .route {
+    font-size: clamp(13px, min(3.6vw, 2.4svh), 18px);
+  }
+  footer {
+    bottom: 6.25svh;
+  }
+  .credit {
+    font-size: 10px;
+  }
+}
+@media (440px < height <= 680px) and (max-aspect-ratio: 28/25) {
+  nav {
+    bottom: 90%;
+  }
+}
+@media (max-height: 540px) and (max-aspect-ratio: 28/25) {
+  .caption {
+    top: calc(max(var(--top), env(safe-area-inset-top)) + var(--control) + 10px);
+    transform: none;
+  }
+  h2 {
+    margin-block: 0.14em 0.08em;
+    font-size: 9.5svh;
+  }
+}
+@media (max-height: 440px) and (max-aspect-ratio: 28/25) {
+  .route {
+    display: none;
+  }
+  footer {
+    bottom: max(24px, env(safe-area-inset-bottom));
+  }
+}
+@media (max-width: 390px) and (max-height: 440px) {
+  nav b,
+  nav span {
+    display: none;
+  }
+}
+@media (min-aspect-ratio: 29/10) {
+  .plate img {
+    mask-image: linear-gradient(to right, transparent, #000 20%, #000 90%, transparent);
+  }
+}
+@media (max-aspect-ratio: 41/100) {
+  .plate img {
+    mask-image: linear-gradient(transparent, #000 18%, #000 88%, transparent);
+  }
+}
+
+@media (max-width: 365px) {
+  h1 {
+    font-size: 24px;
+  }
+  .open {
+    padding: 0 0.9em;
+    gap: 0.4em;
+  }
+}
+@media (max-height: 540px), (min-aspect-ratio: 22/10) {
+  .lanes {
+    mask-image:
+      linear-gradient(90deg, transparent 25%, #000 85%), linear-gradient(transparent 8%, #000 38%);
+    mask-composite: intersect;
+  }
+}
+
+/* In a shallow landscape crop, the helmet is in the header and the front
+ * wheel is level with the route. Keep the link's hit area and name. */
+@media (aspect-ratio > 28/25) and (max-width: 720px) and (max-height: 460px) {
+  .open {
+    width: var(--control);
+    justify-content: center;
+    padding: 0;
+  }
+  .open span {
+    position: absolute;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+@media (aspect-ratio > 28/25) and (max-width: 460px) {
+  .route {
+    display: grid;
+    grid-template-columns: max-content 1px max-content;
+    row-gap: 0.3em;
+  }
+  .route span:first-child {
+    grid-column: 1 / -1;
+  }
+  .route i:first-of-type {
+    display: none;
+  }
+}
+
+/* A title screen made entirely from the local wordmark and the app link.
+ * Keep the world measurable so another orientation can restore the ride. */
+.empty {
+  background: radial-gradient(ellipse at 50% 35%, #193c32, #0b1715 54%, #080e0d);
+}
+.empty .world {
+  visibility: hidden;
+}
+.empty .caption,
+.empty footer,
+.empty .credit,
+.empty h1 span::before {
+  display: none;
+}
+.empty header {
+  bottom: max(var(--top), env(safe-area-inset-bottom));
+  flex-direction: column;
+  justify-content: center;
+  gap: clamp(24px, 6svh, 64px);
+}
+.empty h1 {
+  flex-direction: column;
+  gap: 0.18em;
+  font-size: min(17vw, 11svh, 120px);
+}
+.empty h1 img {
+  height: 2em;
+}
+.empty h1 span {
+  display: block;
+  margin: 0;
+  font-size: clamp(15px, 0.26em, 24px);
+  color: #c9ded6;
+}

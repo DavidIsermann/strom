@@ -1,0 +1,101 @@
+# Architektur von Strom
+
+## Was läuft wo?
+
+Die komplette laufende App bleibt auf dem Mac. Chrome zeichnet die 3D-Szene per WebGL 2, empfängt Bluetooth-Daten, berechnet Bewegung und Kennzahlen und speichert das Training im eigenen Profil. Der Node-Prozess liefert die App über die Loopback-Adresse aus. Eine Internetverbindung oder ein zweiter Rechner ist für eine vorbereitete Fahrt unnötig.
+
+Höhenraster, Bäume, Fassaden und Körpermodelle entstehen vor der Fahrt mit den Werkzeugen unter `tools`. Für Geometrie, Geodaten und Kompression eignen sich parallele CPU-Jobs. Die Werkzeuge für [Materialien](../tools/materials/) und [Porträts](../tools/portraits/) verwenden zusätzlich OpenGL über EGL. Vor Zeitvergleichen immer den tatsächlichen Renderer prüfen. Ein Mesa-Softwarekontext ist keine Messung der Grafikkarte. Das Rendern auf dem Mac bleibt ausschlaggebend für die Bildrate beim Fahren.
+
+Für [Grafiktests unter Linux](../tools/rides/README.md) startet Chrome mit ANGLE und Vulkan. Die erste Probe prüft den tatsächlichen WebGL-Renderer. [Der Linux-Helfer](../tools/rides/gpu_job.py) teilt Grafikkarte, Grafikspeicher und Arbeitsspeicher mit anderen Aufträgen. Er prüft die verfügbare RAM-Reserve und den Speicherstillstand des Systems bereits vor dem Start eines Browsers. Auf dem Mac hat die laufende Fahrt Vorrang vor eigenen Tests.
+
+## Von der Rolle zum Cockpit
+
+1. [Sensoren](../src/sensors/) abonnieren die GATT-Mitteilungen von FTMS, Cycling Power, einem Pulsmesser oder einem separaten Trittfrequenzsensor. Optional liest der [lokale Mac-Helfer](../native/mac-ble/) die Rolle über CoreBluetooth. Der [lokale Server](../scripts/start.mjs) stellt diese Alternative auf Port 5190 bereit. Der Entwicklungsserver ist ein eigener Ursprung.
+2. [Workout](../src/training/session.ts) verwaltet die Zustandsübergänge und [Telemetry](../src/training/telemetry.ts) die Messintervalle. Ein gültiger Nullwert und eine ausgebliebene Nachricht werden getrennt behandelt. Eine unterbrochene Trainerverbindung pausiert die Fahrt. Bei einem fehlenden Zusatzsensor entfällt dessen Wert.
+3. [RideEngine](../src/ride/) integriert die Leistung mit virtueller Steigung, Masse und Fahrwiderständen. Der Streckenversatz betrifft Weg, Karte und Höhenprofil. Eine Fahrt kann mehrere Runden umfassen. Die aktive Zeit steuert die Aufzeichnung. Kamerafahrten, die Trinkbewegung und Ton ergänzen die Darstellung.
+4. [Journal](../src/storage/journal.ts) legt im Browser nur neu hinzugekommene Messsekunden und den dazugehörenden Zwischenstand in einer Transaktion ab. Eine erwartete Revision verhindert stilles Überschreiben durch einen zweiten Tab. Bei einer Wiederaufnahme zählt die Unterbrechung zur Pause. Einstellungen und Messreihen liegen getrennt. Das [Dashboard](../src/ui/Dashboard.tsx) trennt echte Trainings, Probefahrten und seine Ansichtsbeispiele.
+   Die [Fenstersperre](../src/storage/ownership.ts) reserviert die Aufzeichnung in Chrome mit einem Web Lock pro Fahrt-ID. Nur die ID liegt als Hinweis in `sessionStorage`. Sie kann beim Duplizieren eines Tabs mitkopiert werden. Deshalb muss auch ein sichtbarer Eintrag beim Fortsetzen und Löschen erneut reserviert werden. Erst danach liest Strom den aktuellen Zwischenstand. Pause und Fensterwechsel halten die Sperre, Speichern, Verwerfen oder Schließen geben sie frei. Der Revisionsvergleich im Journal schützt weiterhin vor älteren Fenstern ohne Sperre.
+5. [Exporte](../src/exports/) werden lokal erstellt. Für Distanz und TCX ist die berechnete Geschwindigkeit in m/s maßgeblich. Das gemessene Rollentempo in km/h bleibt separat in Journal, Archiv v2 und optional ganz rechts im CSV erhalten. In der Tempoansicht lassen sich beide Verläufe vergleichen. Eine aus Übersetzung und Rollengeschwindigkeit geschätzte Kurbelbewegung dient allein der Animation.
+6. [Fahrtensicherung](../src/storage/archive/) liest fertig gespeicherte Fahrten über das Journal. Die lokale Dateivorschau prüft Formate und Messreihen und erhält getrennte Metadaten zur Darstellung. Erst die Bestätigung in der [Sicherungsansicht](../src/ui/Backup.tsx) schreibt neue IDs und Messblöcke in einer gemeinsamen Transaktion.
+
+## Rendering
+
+[Die Kurse](../src/world/course.ts) teilen sich eine metrische Darstellung mit X nach Osten, Z nach Süden und Y nach oben. Die Wasserfläche der jeweiligen Welt liegt bei Y = 0. Die Ordner [course](../src/course/), [long-course](../src/long-course/) und [havel-course](../src/havel-course/) beschreiben ihre Kartenbezüge. Die internen Kennungen sind dauerhaft mit Messreihen und Exporten verknüpft. Die Stadt ergibt sich aus der Strecke, auch bei historischen Fahrten und im Rückblick.
+
+| Kennung | Fahrgebiet                        | Szenenaufbau |
+| ------- | --------------------------------- | ------------ |
+| `city`  | Rheinrunde                        | `urban`      |
+| `north` | Löricker Runde                    | `urban`      |
+| `long`  | Große Rheinschleife bis Uerdingen | `country`    |
+| `havel` | Berliner Havelrunde               | `havel`      |
+
+[createWorld](../src/world/renderer.ts) verwaltet Kamera, Himmel, Wasser, Licht, Fahrer, Ausgabe und Freigabe. Die [Stadtszene](../src/world/urban.ts), die [Nordschleife](../src/world/country.ts) und die [Berliner Szene](../src/world/havel.ts) werden nach Bedarf geladen. Jedes Szenenmodul liefert eine Gruppe, eine Aktualisierung nach Fahrerposition und Weltzeit sowie eine Aufräumfunktion. Bei einem Wechsel von Fahrer oder Licht muss die Geographie nicht neu entstehen. Die beiden HDR-Himmel fragt das Fenster an, [Threes HDRLoader dekodiert sie in einem Worker](../src/world/skyPanorama.ts). Jede Welt öffnet ihre eigene Antwort. Andernfalls kann Three beim schnellen Wechsel die gleiche Datei für zwei Welten zusammenfassen und der erste Transfer entzieht der zweiten Welt ihren Puffer. Startet kein Worker, läuft derselbe Loader im Fenster.
+
+Die Streckenkarte verwendet [lokale Kartendaten pro Region](../src/ui/mapData.ts). In der geöffneten Karte merkt sie sich die zuletzt betrachtete Runde und den gewählten Einstieg pro Strecke. Beim Schließen mit Escape werden die vorläufigen Änderungen verworfen. Bestätigte Startpunkte bleiben beim Wechsel auf der Startseite in diesem Fenster erhalten. Eine beendete Fahrt setzt den Einstieg ihrer Runde zurück. Im Journal steht stets die beim Start gewählte Distanz der Aufnahme.
+
+Die [Berliner Ausgangsdaten](../tools/berlin/README.md) werden vorab aufbereitet. Die Höhe der befahrenen Linie ist Teil des Quellstands. Der Mac nutzt das [Geländemodell](../src/havel-terrain/README.md) für die Umgebung. Die Höhendaten und die [Gebäudeteile](../tools/havelstadt/README.md) können einzeln auf die im Quellstand enthaltenen kleineren Varianten zurückfallen. Beide Varianten verwenden dieselbe Fahrtphysik. [Platzierung und Freihaltungen](../src/world/havelSites.ts) koordinieren die Lichtmasten, Gehwege, den Baumbestand und die niedrige Vegetation an der Strecke.
+
+Die Startseite spielt [vorbereitete Streckenfilme](../tools/welcome/README.md) mit einem passenden ersten Bild ab. Die Auswahl lädt keine 3D-Stadt und hält keinen WebGL-Kontext dafür offen. Im Normalfall läuft genau ein stummer Film, beim Wechsel dürfen sich zwei kurz überlappen. Verdeckte oder inaktive Ansichten pausieren. Bei reduzierter Bewegung bleibt das erste Bild stehen. Die Umkleide braucht zunächst nur ihren eigenen kleinen Renderer. Erst die Vorschau auf der Strecke fordert die ganze Welt an.
+
+**Losfahren** und **Probefahrt** stoßen den Aufbau der gewählten Strecke an. Die [Aufbauphasen](../src/world/assembly.ts) geben den Hauptthread zwischen größeren Modellgruppen für Eingaben und Sensordaten frei. Bis zum ersten fertigen Bild zeigt die App [den gewählten Kurs und Startpunkt](../src/ui/assemblyPlan.ts). Die Linie folgt den tatsächlichen Arbeitsschritten. Eine Zeitprognose gibt es dabei nicht. Esc bricht den Aufbau ab. Ein `AbortSignal` stoppt Datenabrufe. Die Szene gibt auch bereits erstellte Gruppen und noch ungenutzte Porträts wieder frei. Erst wenn die Szene oder die Ersatzansicht bereit ist, beginnt das Training. Eine Fahrt mit der Rolle wartet auf positive Leistung.
+
+Auf der Rheinrunde ergänzt ein [zweites Geländeraster](../tools/hafenferne/README.md) den Rheinbogen westlich des Hafens. Es überlappt den Rand des hochaufgelösten Modells. Die Baumkronen und Baukörper der Lausward stammen aus den georeferenzierten Höhen- und Luftbilddaten. Ihre Silhouette folgt der bestehenden Licht- und Nebelberechnung der Stadt.
+
+Chrome reiht den nächsten Aufbauschritt als Hintergrundaufgabe ein. So können Eingaben und Sensordaten zwischen zwei Modellgruppen ankommen. Wird die Aufgabe zurückgestellt, darf ein normaler Timer sie nach 50 ms fortsetzen. Jeder Schritt kann länger dauern, wenn der Browser gerade beschäftigt ist. Bei den Stadtrunden gibt die Verfeinerung des Geländes nach ungefähr 45 ms an den Browser zurück. Dieselben Puffer entstehen auch ohne diese Pausen. Auf Rechnern ohne ASTC dekodiert der Browser die sechs WebP-Karten der Promenade als ImageBitmaps schon beim Aufbau. Fehlt diese Funktion, übernimmt der normale Bildlader.
+
+[Die gemeinsame Kameraführung](../src/world/rideCamera.ts) hält die Blickrichtung in Kurven ruhig und zieht die Seitenkamera an Engstellen heran. Ihre Bewegungsräume gehen in die [Geometrieprüfung](../tools/clearance/) ein. Den Sichtbereich von Blickschwenks, Brückenunterführungen und Stadtmöbeln bei neuen Objekten mitprüfen. Für bewegte Objekte gibt es zusätzliche [Begegnungstests](../tools/encounters/).
+
+[TrackingShot](../src/world/trackingShot.ts) verschiebt Auge und Blickziel um die Bewegung des Rads und federt nur die Änderung des Bildausschnitts ab. Das hält das Rad auch bei vierfacher Geschwindigkeit im Rückblick auf seiner Spur im Bild. In der Außenansicht bleibt oberhalb der Bedienung Platz für den hinteren Reifen. Kommen Radfahrer oder die Linie 218 entgegen, kann die Seitenkamera auf einem Bogen hinter den Fahrer schwenken. Die freie Fotokamera nutzt separat die je Streckenabschnitt gemessenen Abstände auf beiden Seiten.
+
+Das [Sonnenlicht](../src/world/sky.ts) folgt der Fahrt. Für ruhige Schatten verschiebt sich der Ausschnitt der Schattenkarte in ganzen Texeln entlang der beiden Bildachsen der Lichtkamera. Der Abstand in Lichtrichtung bleibt kontinuierlich. Beim Tageszeitwechsel werden die beiden Bildachsen neu berechnet. Die Auflösung bleibt je Qualitätsstufe gleich.
+
+Das [Laternenlicht](../src/world/lamplight.ts) in der blauen Stunde liegt ortsfest in einem Raster mit 16 m Kantenlänge. Zwei kleine Texturen je Kurs nennen für jede Zelle die Lampen, deren Licht sie erreicht. Ein Bildpunkt liest nur diese, auf der Fahrlinie im Mittel höchstens zwei. Es gibt keine Auswahl nach Abstand zum Fahrer. Neue Lampen kommen über `lamps`, `pendants` oder `lampPositions` einer Stage hinzu und dürfen sich während der Fahrt nicht bewegen. Die [Fahrprüfung](../tools/lampenfeld/) misst alle vier Kurse.
+
+Die Qualitätsstufe bestimmt Schatten und Ausgabeauflösung. Auf unterstützter Hardware verwendet [die Bildbearbeitung](../src/world/film/) einen linearen Zwischenpuffer. Die sparsame Stufe erlaubt einen einfacheren Bildpfad. Bäume und wiederholte Details nutzen Instanzen und verschiedene Detailstufen. Große statische Daten werden nach der GPU-Übertragung soweit möglich freigegeben. Das Höhenmodell behält die für Platzierung und Bodenabfragen nötigen Daten.
+
+Für Basalt, Kaimauer und Pflaster gibt es optional [native ASTC-Karten](../tools/materials/README.md). Der Mac wählt das Format pro WebGL-Kontext. Andere Geräte können dieselben Materialien als WebP laden. Beim Streckenwechsel werden ausstehende Anfragen und der Höhenfeld-Worker abgebrochen. Die neue Szene wartet auf ihre eigenen Materialkarten und bereitet die Shader für den aktiven Bildpfad vor.
+
+Bei Verlust des Grafikkontexts baut [Scene](../src/ui/Scene.tsx) die Ansicht einmal mit einem neuen Canvas und den ursprünglichen Daten auf. Wiederholte Ausfälle lassen die Fahrt mit Messwerten weiterlaufen und bieten einen manuellen Neustart der Ansicht. Ein [Chrome-Test](../tests/world.e2e.ts) löst beide Situationen einschließlich einer Pause aus.
+
+### Rückblick und Streckenfotos
+
+Aufzeichnung und Anzeige bleiben getrennt. Der [Rückblick](../src/training/replay.ts) verwendet die vorhandenen Sekundenwerte auf einer eigenen Zeitachse. Die Darstellung greift auf dieselbe WebGL-Szene wie die Fahrt zu. Wechselt die Strecke, räumt `Scene` zuerst den alten Renderer auf. Ein Wechsel innerhalb derselben Strecke verwendet weiter den bestehenden Kontext. Der Rückblick braucht weder eine Videodatei noch ein zusätzliches Datenpaket. Private Trainingsdaten bleiben lokal.
+
+Jeder automatische oder manuelle Griff zur Flasche erhält nur einen Zeitpunkt in der aktiven Fahrzeit. Die optionalen `bottleMovesMs` im Sitzungskopf werden beim Zwischenspeichern, Wiederherstellen und Sichern übernommen. Die Momentaufnahme einer älteren Sitzung bleibt gültig. Ohne diese Angaben bleibt die Flasche im Halter. Die [Animationsuhr](../src/rider/timing.ts) kann vorwärts und rückwärts springen. Diese Szenen sind von den Messwerten, Auswertungen und Trainingsexporten getrennt.
+
+Für ein Streckenfoto wird der nächste fertig gerenderte Frame direkt im Zeichenzyklus per `canvas.toBlob` in ein PNG überführt. Die HTML-Anzeigen mit Messwerten werden dabei ausgelassen. Es gibt keinen permanenten Bildpuffer für Screenshots. Wenn der Tab unsichtbar oder der Kontext verloren geht, kann der Benutzer nach der Rückkehr bzw. Wiederherstellung ein neues Bild anfordern.
+
+## Datenpaket zwischen Arbeitsverzeichnissen
+
+Die vollständige Fassung baut auf den im Repository enthaltenen 3D-Generatoren auf. In einem separaten, lokalen Datenpaket liegen die größeren Ergebnisse und Ausgangsmaterialien. Dazu gehören die gerasterten Geländeoberflächen, die Stadtmodelle, Licht- und Materialkarten, Porträts und Umgebungston. Ohne Paket greifen je nach Modul geometrische Ersatzmodelle, einfachere Materialien und prozeduraler Ton. Quellen und Lizenzen sind bei den jeweiligen Modulen dokumentiert, zum Beispiel [Gelände](../src/terrain/), [Karte](../src/cartography/README.md), [Uferfassaden](../src/twin/) und [Geräusche](../src/ambience/README.md).
+
+- Der Standardabruf lädt das Datenpaket der letzten Version, dessen Adresse und Prüfsumme in [assets.json](../scripts/assets.json) stehen. `STROM_ASSETS` wählt stattdessen ein lokales Verzeichnis mit gleicher Struktur oder eine rsync-Adresse. Das wird für Dateien gebraucht, die noch in keiner Version stecken.
+- Im frischen Worktree erst `npm ci`, dann `npm run assets:sync` und `npm run assets:check` ausführen. Unter Linux lautet der Aufruf `STROM_ASSETS="$HOME/.cache/strom-assets" npm run assets:sync`. Die Verzeichnisnamen wie `terrain` liegen direkt im Datenpaket.
+- [Das Importwerkzeug](../scripts/assets.mjs) holt nur fehlende und abweichende Einträge aus [der Prüfliste](../scripts/assets.sha256). Vor der Übernahme in `public` prüft es sämtliche geladenen Dateien in einem separaten Verzeichnis. Fremde Dateien bleiben unberührt. Danach lokal neu bauen.
+- Bei einer neuen Paketversion die Herkunft, Erzeugungsparameter und Nutzungsbedingungen des Moduls festhalten und die Prüfsummen der bewusst geänderten Dateien aktualisieren. Den Import in einem leeren Testordner prüfen. Die Prüfliste ist Teil des Quellstands. Abweichende Versionen im Cache können deshalb bei alten Branches einen Prüfungsfehler verursachen.
+- Private Trainings, echte Gerätekennungen, private Startpunkte, Schlüssel, Screenshots und Renderergebnisse bleiben außerhalb von Git. Unabhängige Aufgaben bekommen eigene Worktrees und Branches. Die Projektleitung integriert konkrete Commits und prüft das Zusammenspiel auf dem Mac.
+
+## Prüfreihenfolge
+
+```sh
+npm run assets:check
+npm run build
+npm run test:full -- --maxWorkers=2
+npm run test:e2e
+bash native/mac-ble/test.sh
+npm run test:rides
+DROP=1 npm run test:app-rides
+```
+
+Der native Test gilt für macOS. Die erweiterten Tests prüfen die reale Geometrie mit und ohne Höhenmodell, simulieren Leistungsdaten und messen die Szene im Browser. [Die Renderer-Messung](../tools/rides/README.md) und die [Aufzeichnungsprüfung](../tools/endurance/README.md) beantworten verschiedene Fragen. Funkempfang, Kurbelgeber, Batterielaufzeit und dauerhaftes Fahren mit dem realen Widerstand brauchen zusätzlich eine praktische Fahrt.
+
+Für einen Abnahmetest lässt sich ein eigener Ausgabeordner verwenden. Die Browser-Tests verwenden denselben HTTP-Server wie der Mac-Start unter einer getrennten Adresse auf Port 5189. Der native Bluetooth-Helfer ist dort deaktiviert. Der bereits geöffnete Port 5190, das Profil und persönliche Fahrten bleiben unberührt.
+
+Verschiedene Browserprofile teilen sich den Grafikchip. Die [Testwerkzeuge](../tools/rides/README.md) prüfen auf dem Mac die Grafiklast anderer Browser, bevor sie Chrome mit Hardwarebeschleunigung starten. Während einer echten Fahrt gehören aufwendige Bildprüfungen auf einen anderen Rechner. Nach Änderungen des Grafiktreibers erst mit einem kleinen Testfenster die tatsächlich aktive GPU verifizieren. Für reine UI-Funktionstests steht unter Linux der CPU-Pfad über `SOFTWARE=1` zur Verfügung. Die Hardwaremessung auf dem Mac erfordert einen freien Grafikchip ohne zweite Fahrt.
+
+Die [Bildratenanzeige](../src/ui/rideTiming.ts) der laufenden App nutzt ausschließlich die vorhandenen Animationszeitstempel nach einem Zeichenaufruf. Sie führt unabhängig von der automatischen Auflösungswahl eine Minute vollständiger Sekunden und einige Summen im Speicher. Eine Pause, ein Tabwechsel, ein Rückblick oder der Neuaufbau der Welt unterbricht die Messung. Die Werte werden weder mit der Fahrt gespeichert noch an den Server geschickt.
+
+```sh
+npm run build -- --outDir .cache/abnahme
+STROM_DIST=.cache/abnahme npm run test:e2e
+```

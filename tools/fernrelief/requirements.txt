@@ -1,0 +1,2 @@
+-r ../terrain/requirements.txt
+pillow==13.0.0

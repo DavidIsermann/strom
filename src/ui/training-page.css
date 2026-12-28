@@ -1,0 +1,686 @@
+/* A short route into the editor, without adding a panel over the road. */
+.home .plan-opener,
+.target-link > span,
+.cut-drive,
+.plan-text,
+.plan-eyebrow,
+.plan-actions,
+.plan-entry,
+.phase-sequence header,
+.plan-links,
+.phase-main > p {
+  display: flex;
+  align-items: center;
+  gap: 0.55em;
+}
+.home .plan-opener {
+  color: var(--lime);
+  font-size: max(14px, calc(var(--u) * 21));
+  font-weight: 690;
+  min-height: 36px;
+  white-space: nowrap;
+}
+.plan-opener svg,
+.target-link svg {
+  font-size: 1.13em;
+}
+.home .plan-opener:hover {
+  color: white;
+}
+/* The interval belongs to the identity column. Soften the scenery behind the
+   full column with a wash that runs to the edge of the screen and fades out. */
+.identity:has(.ride-target[data-active]) {
+  position: relative;
+  isolation: isolate;
+  min-width: 0;
+  row-gap: clamp(5px, 0.7vw, 13px);
+}
+.identity:has(.ride-target[data-active])::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  inset: calc(-1 * var(--top)) -5vw -9vh calc(-1 * var(--margin));
+  background: radial-gradient(ellipse 96% 76% at 0% 40%, #0b1019bd 0%, #0b101980 49%, #0b101900 100%);
+}
+.identity:has(.ride-target[data-active]) .connection {
+  padding: 0;
+  color: #fbfcff;
+  height: max(29px, 1.8vw);
+  background: none;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  backdrop-filter: none;
+  text-shadow: 0 1px 5px #090a0d99;
+}
+.ride-target {
+  display: grid;
+  justify-items: start;
+  font-size: clamp(12px, 1vw, 18px);
+  text-shadow:
+    0 1px 5px #080a0ea8,
+    0 1px 15px #080a0e98;
+  row-gap: 2px;
+  line-height: 1.25;
+}
+.ride-target[data-active] {
+  margin-top: clamp(4px, 0.8vw, 17px);
+  width: min(100%, clamp(106px, 11.6vw, 216px));
+}
+.target-link {
+  display: grid;
+  width: 100%;
+  justify-items: start;
+  gap: 0.35em;
+  color: white;
+  text-shadow: inherit;
+  text-align: left;
+  font-weight: 630;
+  padding: 3px 0;
+  min-height: 32px;
+}
+.target-link:is(:hover, :focus-visible) .target-caption {
+  color: white;
+}
+.target-link:focus-visible {
+  outline: none;
+}
+.target-link:focus-visible .target-caption {
+  text-decoration: underline 2px var(--lime);
+  text-underline-offset: 0.3em;
+}
+.ride-target[data-active] .target-caption {
+  font-size: max(0.88em, 11px);
+  text-transform: uppercase;
+  font-weight: 730;
+  letter-spacing: 0.095em;
+  color: var(--lime);
+  gap: 0.8em;
+}
+.ride-target[data-active] .target-caption svg {
+  color: white;
+  opacity: 0.8;
+}
+.ride-target[data-active] .target-link:is(:hover, :focus-visible) .target-caption svg {
+  opacity: 1;
+  color: var(--lime);
+}
+.target-link > .interval-time {
+  display: block;
+  letter-spacing: -0.025em;
+  font:
+    italic 800 2.85em/0.98 'Strom Race',
+    var(--number);
+  font-variant-numeric: tabular-nums;
+}
+.target-link > .interval-line {
+  width: 100%;
+  height: 3px;
+  display: block;
+  margin-block: 0.1em 0.22em;
+  background: #eaf3ff63;
+  box-shadow: 0 1px 4px #0a0a1045;
+  transform: skewX(-15deg);
+}
+.interval-line > span {
+  display: block;
+  height: 100%;
+  background: var(--lime);
+  transform-origin: left center;
+}
+.target-link .target-prescription,
+.target-link .target-state {
+  min-height: 1.2em;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.018em;
+  font-weight: 590;
+  gap: 0.42em;
+}
+.target-link .target-prescription,
+.target-state b {
+  font-weight: 700;
+  font-size: 1.13em;
+}
+.target-link small {
+  font-size: max(11px, 0.88em);
+  font-weight: 530;
+  letter-spacing: 0;
+}
+.ride-target .cut-drive {
+  font-size: max(11px, 0.91em);
+  gap: 0.5em;
+  min-height: 34px;
+  margin-left: -0.1em;
+  border: none;
+  white-space: nowrap;
+}
+.ride-target .cut-drive svg {
+  font-size: 1.13em;
+}
+.cut-drive {
+  font-weight: 680;
+  font-size: inherit;
+  color: #fff;
+  text-shadow: inherit;
+  border-bottom: 2px solid #ff978a;
+  min-height: 34px;
+  flex: none;
+}
+.cut-drive svg {
+  color: #ff978a;
+}
+.cut-drive:hover {
+  color: #ffc1b5;
+}
+:where(dialog[open], body) > .motor-alert {
+  position: fixed;
+  z-index: 12;
+  left: 50%;
+  top: 13px;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  max-width: min(620px, 80vw);
+  width: max-content;
+  color: white;
+  background: #151922f5;
+  padding: 7px 18px;
+  font: 620 clamp(12px, 1vw, 17px)/1.4 Geist;
+  border-bottom: 2px solid #d5fbbc;
+}
+.data-page[open] > .motor-alert {
+  position: fixed;
+}
+.motor-alert[data-urgent] {
+  border-color: #ff978a;
+}
+.motor-alert:not([data-urgent]):has(> .cut-drive:only-child) {
+  padding: 0;
+  border: 0;
+  background: none;
+  text-shadow:
+    0 1px 5px #090a0d,
+    0 1px 13px #090a0d;
+}
+.motor-alert svg {
+  color: #ff978a;
+  vertical-align: middle;
+}
+.motor-alert p svg {
+  margin-right: 0.45em;
+}
+body > :where(dialog[open], body) > .motor-alert {
+  top: unset;
+  bottom: clamp(130px, 22%, 238px);
+}
+/* The page shares the title lettering, three painted lanes and live backdrop of the start. */
+.training-page {
+  --side: max(25px, calc(var(--u) * 64));
+  --labels: clamp(13px, calc(18 * var(--u)), 22px);
+  font-size: var(--labels);
+}
+/* The shifted stage and menu film end within the text column. Fade their
+   left edge into the lighting so the background does not end at a seam. */
+.app:has(.training-page[open]) :is(.world, .home[data-backdrop] .scenes) {
+  mask-image: linear-gradient(90deg, transparent, #000 21%);
+}
+.app[data-view] .lane-page.training-page .lane-veil {
+  background:
+    linear-gradient(
+      90deg,
+      rgba(14, 17, 24, 0.94) 0%,
+      rgba(16, 19, 25, 0.8) 29%,
+      rgba(14, 17, 23, 0.6) 49%,
+      rgba(19, 22, 28, 0.12) 79%
+    ),
+    linear-gradient(
+      180deg,
+      rgba(12, 16, 24, 0.64),
+      transparent 25%,
+      transparent 65%,
+      rgba(15, 18, 26, 0.66)
+    );
+}
+.training-page .plan-scroll {
+  inset: max(69px, calc(var(--u) * 104)) 0 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 0 var(--side);
+  display: flex;
+  flex-direction: column;
+  scrollbar-width: thin;
+}
+.training-page .plan-sheet {
+  margin-block: auto;
+  padding-block: max(8px, calc(var(--u) * 16)) max(42px, calc(var(--u) * 68));
+  display: grid;
+  justify-items: start;
+  gap: clamp(13px, calc(var(--u) * 21), 32px);
+  width: min(100%, max(500px, calc(var(--u) * 749)));
+}
+.plan-eyebrow {
+  text-transform: uppercase;
+  color: var(--lime);
+  font-size: 0.86em;
+  font-weight: 740;
+  letter-spacing: 0.1em;
+}
+.plan-eyebrow svg {
+  font-size: 1.41em;
+}
+.plan-eyebrow span {
+  color: white;
+  font-weight: 600;
+  letter-spacing: 0.025em;
+  margin-left: 0.6em;
+}
+.mode-tabs {
+  display: flex;
+  align-items: baseline;
+  gap: 1.8em;
+  padding-right: 10px;
+}
+.mode-tabs button,
+.plan-sheet h2 {
+  font: italic 800 clamp(34px, calc(var(--u) * 58), 87px)/0.93 'Strom Race';
+  letter-spacing: -0.012em;
+  color: #d5d8e1c4;
+  text-transform: uppercase;
+  transition: color 0.18s ease;
+}
+.mode-tabs button:is(:hover, :focus-visible) {
+  color: var(--lime);
+}
+.mode-tabs button[aria-pressed='true'],
+.plan-sheet h2 {
+  color: white;
+  font-size: clamp(60px, calc(var(--u) * 108), 148px);
+  text-shadow: 0 2px 32px #0e111a60;
+}
+.plan-sheet h3 {
+  font-weight: 670;
+  font-size: 1.3em;
+  letter-spacing: -0.032em;
+}
+.training-page .training-note {
+  max-width: 42em;
+  color: #e1e4eb;
+  font-size: 1em;
+  line-height: 1.46;
+  text-wrap: pretty;
+  font-weight: 450;
+}
+.training-note > svg {
+  font-size: 1.4em;
+  margin-right: 0.45em;
+  color: #ff9c98;
+  vertical-align: middle;
+  display: inline-block;
+}
+.plan-freedom,
+.power-panel,
+.phase-body {
+  display: grid;
+  justify-items: start;
+  gap: 1em;
+}
+.plan-freedom {
+  max-width: 31em;
+  padding-block: 1.2em;
+}
+.plan-entry {
+  gap: clamp(16px, 2.1vw, 42px);
+  flex-wrap: wrap;
+}
+.plan-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3em;
+  max-width: 100%;
+  min-width: 0;
+  color: #e1e4ec;
+  font-weight: 570;
+  cursor: text;
+}
+.plan-number {
+  display: flex;
+  align-items: baseline;
+  width: fit-content;
+  max-width: 100%;
+  gap: 0.2em;
+  border-bottom: 1px solid #ffffff73;
+  padding-bottom: 0.11em;
+}
+.plan-number input {
+  background: none;
+  color: white;
+  padding: 0;
+  border-radius: 0;
+  border: 0;
+  width: 3.1ch;
+  min-width: 0;
+  font: 600 2.45em/1 Barlow;
+  letter-spacing: -0.018em;
+  font-variant-numeric: tabular-nums;
+}
+.plan-number input::placeholder {
+  color: #c8ced9;
+  opacity: 0.72;
+}
+.plan-number:focus-within {
+  border-color: var(--lime);
+  box-shadow: 0 1px 0 var(--lime);
+}
+.plan-number input:focus-visible {
+  outline: none;
+}
+.plan-number:has([aria-invalid]) {
+  border-color: #ff978a;
+}
+.plan-number small {
+  font-size: 0.98em;
+  font-weight: 500;
+  color: #d8dee8;
+}
+.plan-number input::selection {
+  background: var(--lime);
+  color: var(--ink);
+}
+.plan-field[data-disabled] {
+  opacity: 0.36;
+  cursor: default;
+}
+.goal-fields {
+  align-items: baseline;
+  gap: clamp(16px, 3vw, 75px);
+}
+.goal-fields .plan-number input {
+  font-size: 2.86em;
+}
+.phase-sequence {
+  width: 100%;
+  display: grid;
+  gap: 0.8em;
+  margin-top: 0.4em;
+}
+.phase-sequence header {
+  justify-content: space-between;
+  font-size: 0.95em;
+}
+.phase-sequence header span {
+  font-weight: 550;
+  color: #dae1ec;
+}
+.phase-track {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+  font-size: 0.96em;
+}
+.phase-track > div {
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: 0.78em;
+  padding-top: 0.88em;
+}
+.phase-track > div::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 5px;
+  background: #62d585;
+  transform: skewX(var(--slant));
+}
+.phase-track .phase-main::before {
+  background: var(--lime);
+}
+.phase-track .phase-cooldown::before {
+  background: #35b9bb;
+}
+.phase-track .plan-field {
+  flex-direction: row;
+  align-items: baseline;
+  flex-wrap: wrap;
+  column-gap: 0.6em;
+  row-gap: 0.2em;
+  font-weight: 580;
+}
+.phase-track .plan-field + .plan-field > span:first-child {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  overflow: hidden;
+}
+.phase-track .plan-number input {
+  font-size: 1.5em;
+  width: 4.2ch;
+}
+.phase-track .plan-number input::placeholder {
+  font-size: 0.76em;
+  font-weight: 560;
+}
+.phase-track .plan-number small {
+  font-size: 0.9em;
+}
+.phase-main p {
+  font-size: 1em;
+  min-height: 1.8em;
+  color: var(--lime);
+  font-weight: 620;
+}
+.phase-sequence .training-note {
+  font-size: 0.93em;
+}
+.plan-problem {
+  color: #ffb5a8;
+  font-weight: 620;
+}
+.plan-actions,
+.plan-links {
+  flex-wrap: wrap;
+  gap: 1em 2em;
+}
+.plan-actions {
+  margin-top: 0.65em;
+  padding-left: 0.5em;
+  gap: 1.5em 3.8em;
+}
+.plan-text {
+  font-weight: 625;
+  color: white;
+  padding: 0.48em 0;
+  line-height: 1.28;
+  text-align: left;
+}
+.plan-text :is(svg) {
+  color: var(--lime);
+  font-size: 1.2em;
+}
+.plan-text:hover {
+  color: var(--lime);
+}
+.plan-sheet .lane-button {
+  font-size: clamp(23px, calc(var(--u) * 36), 52px);
+  height: calc(var(--u) * 68);
+  padding-inline: calc(var(--u) * 35);
+  display: flex;
+  align-items: center;
+  gap: 0.42em;
+}
+.plan-sheet .lane-button svg {
+  font-size: 0.72em;
+}
+.phase-body {
+  gap: 0.65em;
+  width: 100%;
+}
+.phase-body h2 {
+  margin-block: calc(var(--u) * 9) 0;
+  font-size: clamp(46px, calc(var(--u) * 98), 134px);
+}
+.plan-links {
+  color: #f3f5f8;
+}
+.phase-body .training-note {
+  line-height: 1.27;
+}
+.phase-body .leave-plan {
+  color: #e1e4eb;
+  font-size: 0.9em;
+  text-decoration: underline;
+  text-underline-offset: 0.32em;
+}
+.power-panel {
+  border-top: 1px solid #ffffff63;
+  padding-top: 1.12em;
+  width: 100%;
+  gap: 0.85em;
+}
+.power-panel .plan-entry {
+  gap: 1.7em;
+}
+.power-panel .plan-adjustment {
+  color: #e4e6eb;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.94em;
+}
+.power-panel .training-note {
+  font-size: 0.96em;
+}
+.power-panel .lane-button {
+  margin: 0.28em 0 0.1em 0.5em;
+}
+.regulator-line b {
+  color: var(--lime);
+}
+@media (max-width: 980px) {
+  .app[data-view] .lane-page.training-page .lane-veil {
+    background: linear-gradient(95deg, #0d1018ec 5%, #141925d6 58%, #11162285);
+  }
+  .ride-target {
+    font-size: 12px;
+  }
+  .ride-target .cut-drive {
+    gap: 0.33em;
+  }
+  .home .goal-row {
+    gap: max(12px, calc(var(--u) * 18));
+  }
+  .home .goal-row[data-aim] p {
+    display: none;
+  }
+}
+@media (max-width: 719px) and (min-height: 521px), (max-width: 559px) {
+  .ride-target[data-active] {
+    width: min(42vw, 156px);
+  }
+  :where(dialog[open], body) > .motor-alert {
+    max-width: 95vw;
+  }
+}
+@media (max-width: 620px) {
+  .training-page {
+    --side: 20px;
+  }
+  .app[data-view] .lane-page.training-page .lane-veil {
+    background: linear-gradient(180deg, #0d1018cb 0%, #11141ec4 50%, #0c0f18e6);
+  }
+  .training-page .plan-sheet {
+    width: 100%;
+    gap: 15px;
+  }
+  .mode-tabs {
+    gap: 4vw;
+  }
+  .mode-tabs button {
+    font-size: clamp(25px, 6.9vw, 38px);
+  }
+  .mode-tabs button[aria-pressed='true'] {
+    font-size: clamp(48px, 12.5vw, 68px);
+  }
+  .plan-sheet .lane-button {
+    font-size: 22px;
+  }
+  .plan-actions {
+    gap: 14px 40px;
+  }
+  .plan-entry {
+    gap: 12px;
+  }
+  .plan-number input,
+  .goal-fields .plan-number input {
+    font-size: 2em;
+  }
+  .phase-track .plan-field {
+    flex-direction: column;
+  }
+  .phase-sequence header {
+    gap: 8px;
+    align-items: baseline;
+    flex-wrap: wrap;
+  }
+  .phase-track .plan-number input {
+    font-size: 1.48em;
+    width: 3.9ch;
+  }
+  .phase-track .plan-field small {
+    font-size: 0.84em;
+  }
+  .phase-track .phase-main > p svg {
+    display: none;
+  }
+  .phase-track .phase-main > p {
+    font-size: 0.95em;
+  }
+  .phase-body h2 {
+    font-size: clamp(38px, 12vw, 62px);
+  }
+  .home .goal-row p {
+    display: none;
+  }
+  .home .goal-row {
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .home .goal-row .plan-opener {
+    font-size: 13px;
+  }
+}
+@media (max-height: 520px) {
+  .training-page .plan-scroll {
+    top: 55px;
+  }
+  .training-page .plan-sheet {
+    margin: 0 auto 0 0;
+  }
+  .ride-target {
+    font-size: 11px;
+    gap: 2px;
+  }
+  .target-link {
+    gap: 1px;
+  }
+  .ride-target .cut-drive {
+    min-height: 29px;
+  }
+  .ride-target[data-active] {
+    margin: 0;
+    width: min(100%, 120px);
+  }
+  .target-link > .interval-time {
+    font-size: 2em;
+  }
+  .ride-target .cut-drive {
+    font-size: 10px;
+  }
+  .identity:has(.ride-target[data-active]) {
+    row-gap: 2px;
+  }
+  .identity:has(.ride-target[data-active]) .connection {
+    height: 24px;
+  }
+}

@@ -1,0 +1,68 @@
+h1,
+h2,
+h3 {
+  font-weight: 620;
+  letter-spacing: -0.03em;
+  line-height: 1.18;
+}
+h1 {
+  font-size: 29px;
+  letter-spacing: -0.045em;
+}
+h2 {
+  font-size: 18px;
+}
+h3 {
+  font-size: 14px;
+  letter-spacing: -0.015em;
+  font-weight: 590;
+  line-height: 1.35;
+}
+p {
+  font-size: 13px;
+  font-weight: 410;
+  line-height: 1.57;
+  color: #cbd2de;
+  letter-spacing: 0.001em;
+}
+small {
+  font-size: 12px;
+}
+/* Frame rate of the ride and the signal of the trainer */
+.trace-caption {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 3px 8px;
+  line-height: 1.45;
+  color: var(--soft);
+}
+.trace-caption b,
+.ride-performance strong {
+  font-weight: 580;
+  color: #fff;
+}
+.trace-live {
+  margin-top: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.trace-live svg,
+.ride-performance svg {
+  display: block;
+  width: 100%;
+  margin: 8px 0;
+  color: #d8e3f3;
+}
+.ride-performance {
+  width: 100%;
+  max-width: 460px;
+  font-variant-numeric: tabular-nums;
+}
+.ride-performance svg {
+  height: 50px;
+  color: var(--lime);
+}
+.ride-performance summary + .trace-caption {
+  margin-top: 8px;
+}

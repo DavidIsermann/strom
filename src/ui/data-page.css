@@ -1,0 +1,875 @@
+/* Dashboard and ride report: three lanes that carry the data over a view of the ride. */
+.data-page {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  color: #f4f8f5;
+  background: #0b100f;
+  font-size: var(--text);
+  letter-spacing: -0.012em;
+  user-select: none;
+  animation: page-in 0.3s both;
+}
+.data-page::backdrop {
+  background: none;
+}
+.data-page > *,
+.report-sheet > * {
+  position: absolute;
+}
+.data-page.report {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.data-page > .report-sheet {
+  position: relative;
+  width: 100%;
+  overflow: clip;
+}
+:is(.report, .live-ride) .data-lanes ~ :is(.dash-lanes, .live-lanes, .lane-marks, .lane-legend) {
+  transition: opacity 150ms ease-out;
+}
+:is(.report, .live-ride)
+  .data-lanes[data-morphing]
+  ~ :is(.dash-lanes, .live-lanes, .lane-marks, .lane-legend) {
+  opacity: 0;
+  transition: none;
+}
+.data-page :focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 4px;
+  border-radius: 0;
+}
+.data-page .hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.data-ground,
+.data-veil,
+.data-lanes {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.data-ground {
+  object-fit: cover;
+}
+.data-veil {
+  background:
+    linear-gradient(180deg, #0b100fe6 0, #0b100f8c 26%, #0b100f00 60%),
+    linear-gradient(90deg, #0b100fe0 0, #0b100fa8 34%, #0b100f7a 100%);
+}
+.data-page h1,
+.data-page h2 {
+  margin: 0;
+  font-family: 'Strom Race', sans-serif;
+  font-style: italic;
+  font-weight: 800;
+  line-height: 0.95;
+  letter-spacing: -0.012em;
+  text-transform: uppercase;
+}
+.data-page .menu-bar {
+  z-index: 3;
+}
+.data-page .menu-tools button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45em;
+  color: inherit;
+  font-size: inherit;
+}
+.data-page .menu-tools button:hover:not(:disabled) {
+  color: var(--lime);
+}
+.data-back {
+  color: var(--lime) !important;
+}
+.data-tools {
+  right: calc(var(--u) * 64);
+  top: calc(var(--u) * 106);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: calc(var(--u) * 4);
+}
+.data-choice {
+  display: flex;
+  gap: calc(var(--u) * 28);
+}
+.data-choice button,
+.demo-exit {
+  position: relative;
+  min-height: 34px;
+  padding: 0.3em 0;
+  font-weight: 560;
+  white-space: nowrap;
+  color: var(--soft);
+}
+.data-choice button:hover,
+.data-choice [aria-pressed='true'] {
+  color: #fff;
+}
+.data-choice [aria-pressed='true']::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 4px;
+  transform: skewX(var(--slant));
+  background: var(--lime);
+}
+.demo-exit {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  color: var(--lime);
+}
+.data-notes {
+  z-index: 4;
+  left: calc(var(--u) * 64);
+  right: calc(var(--u) * 64);
+  bottom: calc(var(--u) * 210);
+  pointer-events: none;
+}
+.data-page .dash-warning {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  width: fit-content;
+  margin: 0 0 6px;
+  padding: 0.5em 0.9em;
+  background: #0b100fe6;
+  color: #ffcbcb;
+}
+.data-page .dash-warning svg {
+  flex: none;
+  font-size: 1.4em;
+}
+/* Values at the left end of the lanes */
+.dash-lanes,
+.dash .dash-metrics {
+  z-index: 1;
+  inset: 0;
+  pointer-events: none;
+}
+.dash-lanes button,
+.dash .dash-metrics button {
+  pointer-events: auto;
+}
+.lane-value {
+  position: absolute;
+  left: calc(var(--u) * 64);
+  width: calc(var(--u) * 340);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  text-align: left;
+  white-space: nowrap;
+}
+.lane-value > span {
+  font-weight: 560;
+  color: var(--soft);
+}
+.lane-value strong {
+  font: 600 calc(var(--u) * 44) / 1 Barlow;
+  letter-spacing: -0.01em;
+  white-space: pre;
+  font-variant-numeric: tabular-nums;
+}
+.lane-value small {
+  font-size: 0.42em;
+  letter-spacing: 0;
+  color: var(--soft);
+}
+.lane-value em {
+  margin-top: 0.3em;
+  font-style: normal;
+  font-size: max(12px, calc(var(--u) * 17));
+  color: var(--soft);
+}
+.lane-value em b {
+  font-weight: 650;
+  color: #fff;
+}
+.lane-value[aria-pressed='true'] strong {
+  margin-left: -0.03em;
+  font-size: calc(var(--u) * 112);
+  line-height: 0.95;
+  letter-spacing: -0.03em;
+}
+.lane-value[aria-pressed='true'] small {
+  font-size: 0.3em;
+}
+.lane-value[aria-pressed='false']:hover > span {
+  color: var(--lime);
+}
+.lane-others {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 28);
+}
+.dash .lane-others {
+  position: absolute;
+  right: calc(var(--u) * 64);
+}
+.lane-others > button {
+  min-height: 34px;
+  color: var(--soft);
+  white-space: nowrap;
+}
+.lane-others > button:hover {
+  color: var(--lime);
+}
+.lane-others b {
+  font: 600 1.18em Barlow;
+  color: #fff;
+}
+.dash .lane-others .data-choice {
+  margin-left: calc(var(--u) * 12);
+}
+/* Marks on the lanes */
+.lane-marks {
+  inset: 0;
+  pointer-events: none;
+}
+.lane-marks > * {
+  position: absolute;
+}
+.lane-marks svg,
+.lane-trace {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+.lane-marks svg path,
+.lane-trace path {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.lane-marks svg,
+.lane-trace {
+  filter: drop-shadow(0 0 1.5px #0b100f) drop-shadow(0 0 1px #0b100f);
+}
+.lane-marks svg path {
+  stroke-dasharray: 6 6;
+}
+.lane-marks > b {
+  transform: translate(-50%, -100%);
+  font: 600 max(12px, calc(var(--u) * 21)) / 1 Barlow;
+  text-shadow: 0 0 6px #0b100f;
+  transition: opacity 0.2s;
+}
+.lane-marks > [data-dim] {
+  opacity: 0.35;
+}
+.lane-marks > span {
+  transform: translateX(-50%);
+  font-size: max(12px, calc(var(--u) * 15));
+  color: var(--soft);
+  white-space: nowrap;
+}
+.lane-grid {
+  height: 1px;
+  background: #ffffff2e;
+}
+.lane-grid b {
+  position: absolute;
+  left: 100%;
+  top: -0.65em;
+  margin-left: 10px;
+  font:
+    500 max(12px, calc(var(--u) * 14)) / 1.3 'Geist Variable',
+    Geist,
+    sans-serif;
+  color: var(--soft);
+}
+.lane-band {
+  transform: skewX(var(--slant));
+  border-block: 1.5px solid #ffffffb3;
+  background: #ffffff24;
+}
+.lane-gap {
+  transform: skewX(var(--slant));
+  transform-origin: 0 100%;
+  background: #0b100fc7;
+}
+.lane-pause {
+  transform: skewX(var(--slant));
+  transform-origin: 0 100%;
+  border-left: 2px dotted #ffffffb3;
+}
+.lane-cursor {
+  z-index: 2;
+  width: 3px;
+  margin-left: -1.5px;
+  background: #fff;
+  transform: skewX(var(--slant));
+  transform-origin: 50% 100%;
+  pointer-events: none;
+}
+.lane-cursor b {
+  position: absolute;
+  left: 50%;
+  bottom: 100%;
+  transform: translateX(-50%) skewX(14.574deg);
+  font: 600 max(14px, calc(var(--u) * 24)) / 1.3 Barlow;
+  text-shadow: 0 0 8px #0b100f;
+}
+.lane-slider {
+  touch-action: pan-y;
+  cursor: crosshair;
+}
+.dash .lane-slider {
+  cursor: default;
+}
+.dash .lane-slider[data-clickable] {
+  cursor: pointer;
+}
+.dashed::before {
+  content: '';
+  display: inline-block;
+  width: 1.6em;
+  margin-right: 0.5em;
+  border-top: 2px dashed #fff;
+  vertical-align: middle;
+}
+/* Dashboard */
+.dash .menu-tools .backup-link {
+  min-height: 40px;
+  margin: 0;
+}
+.dash-empty {
+  left: calc(var(--u) * 64);
+}
+.dash-empty h2 {
+  font-size: calc(var(--u) * 92);
+}
+.dash-empty p {
+  max-width: 34em;
+  margin: calc(var(--u) * 14) 0 calc(var(--u) * 28);
+  font-size: max(14px, calc(var(--u) * 21));
+  line-height: 1.35;
+  color: var(--soft);
+}
+.data-hint {
+  left: calc(var(--u) * 64);
+  min-height: 34px;
+  display: flex;
+  align-items: center;
+  margin: 0;
+  color: var(--soft);
+  white-space: nowrap;
+  pointer-events: none;
+}
+.dash-film {
+  left: 0;
+  right: 0;
+  bottom: 0;
+  /* Newest first in the document, and at the right end on the screen like in the lanes above. */
+  display: flex;
+  flex-direction: row-reverse;
+  overflow: auto hidden;
+  scrollbar-width: none;
+  --cut: calc(var(--u) * 51);
+}
+.dash-film section {
+  display: contents;
+}
+.dash-row {
+  position: relative;
+  flex: 1 0 calc(var(--u) * 214);
+  max-width: calc(var(--u) * 420);
+  height: 100%;
+  overflow: hidden;
+  margin-left: calc(var(--cut) * -1);
+  clip-path: polygon(var(--cut) 0, 100% 0, calc(100% - var(--cut)) 100%, 0 100%);
+  color: #e4ebe7;
+}
+.dash-film > section:first-child > .dash-row:first-child {
+  clip-path: polygon(var(--cut) 0, 100% 0, 100% 100%, 0 100%);
+}
+.dash-row > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: brightness(0.62);
+  transition:
+    filter 0.25s,
+    transform 0.5s var(--smooth);
+}
+.dash-row::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(0deg, #0b100fdb, #0b100f00 70%);
+}
+.dash-row:is([data-lit], :hover) > img {
+  filter: none;
+  transform: scale(1.05);
+}
+.dash-row .route-line {
+  position: absolute;
+  z-index: 1;
+  left: 50%;
+  top: calc(var(--u) * 22);
+  width: calc(var(--u) * 84);
+  height: calc(var(--u) * 62);
+  transform: translateX(calc(-50% + var(--u) * 8));
+  filter: drop-shadow(0 0 5px #0b100fcc);
+}
+.dash-row:is([data-lit], :hover) .route-line {
+  color: var(--lime);
+}
+.row-text {
+  position: absolute;
+  z-index: 1;
+  left: 50%;
+  bottom: calc(var(--u) * 20);
+  transform: translateX(calc(-50% - var(--u) * 18));
+  text-align: center;
+  white-space: nowrap;
+}
+.row-text strong {
+  display: block;
+  font: 600 calc(var(--u) * 32) / 1.1 Barlow;
+  color: #fff;
+}
+.row-text small {
+  font-size: max(11px, calc(var(--u) * 15));
+}
+.row-text em {
+  display: inline-block;
+  padding: 0.15em 0.6em;
+  font: italic 800 max(12px, calc(var(--u) * 18)) / 1.1 'Strom Race';
+  text-transform: uppercase;
+  color: var(--ground);
+  background: var(--lime);
+}
+.data-page .dash-row:focus-visible {
+  outline-offset: -5px;
+}
+.film-more {
+  flex: none;
+  padding: 0 calc(var(--u) * 60);
+  color: var(--lime);
+  white-space: nowrap;
+}
+/* Ride report */
+.report-head {
+  z-index: 2;
+  left: calc(var(--u) * 64);
+  top: calc(var(--u) * 84);
+}
+.report-head,
+.ride-sections {
+  pointer-events: none;
+}
+.report-head :is(button, ol, .section-facts) {
+  pointer-events: auto;
+}
+.report-up {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  min-height: 32px;
+  color: var(--soft);
+}
+.report-up:hover {
+  color: var(--lime);
+}
+.report-head h1 {
+  margin-top: calc(var(--u) * 18);
+  font-size: calc(var(--u) * 80);
+  white-space: nowrap;
+}
+.report-status {
+  margin: calc(var(--u) * 8) 0 0;
+  color: var(--soft);
+}
+.report-status b {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35em;
+  margin-left: 1em;
+  font-weight: 620;
+  color: var(--lime);
+}
+.report .dash-metrics {
+  display: flex;
+  gap: calc(var(--u) * 34);
+  margin: calc(var(--u) * 18) 0 0;
+}
+.report .dash-metrics div {
+  display: flex;
+  flex-direction: column-reverse;
+}
+.report .dash-metrics dt {
+  font-size: max(12px, calc(var(--u) * 16));
+  color: var(--soft);
+}
+.report .dash-metrics dd {
+  margin: 0;
+  font: 600 max(20px, calc(var(--u) * 38)) / 1.05 Barlow;
+  white-space: nowrap;
+}
+.ride-sections {
+  width: calc(var(--u) * 830);
+  margin-top: calc(var(--u) * 16);
+}
+.section-kinds {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 44);
+}
+.section-kinds small {
+  font: 600 1em Barlow;
+}
+/* With this button the line is full and must still end before the place and the 3D button. */
+.section-kinds:has(.section-workout) {
+  gap: calc(var(--u) * 30);
+}
+.section-workout {
+  min-height: 34px;
+  font-weight: 560;
+  white-space: nowrap;
+  color: var(--lime);
+}
+.section-workout:hover {
+  color: #fff;
+}
+.section-steps {
+  display: flex;
+  gap: calc(var(--u) * 18);
+}
+.section-steps button {
+  min-height: 34px;
+  font-size: 0.92em;
+  white-space: nowrap;
+  color: var(--soft);
+}
+.section-steps :is([aria-pressed='true'], button:hover) {
+  color: var(--lime);
+}
+.section-row {
+  position: relative;
+  display: flex;
+  gap: calc(var(--u) * 30);
+  margin: calc(var(--u) * 6) 0 0;
+  padding: 0 calc(var(--u) * 60) 0 0;
+  overflow: auto hidden;
+  scrollbar-width: none;
+  scroll-behavior: smooth;
+  list-style: none;
+  --fade: 0px;
+  mask-image: linear-gradient(90deg, #0000, #000 var(--fade), #000 calc(100% - var(--u) * 60), #0000);
+}
+.section-row[data-scrolled] {
+  --fade: calc(var(--u) * 60);
+}
+.section-row button {
+  min-height: 36px;
+  color: var(--soft);
+  white-space: nowrap;
+}
+.section-row b {
+  margin-left: 0.15em;
+  font: 600 max(18px, calc(var(--u) * 27)) / 1 Barlow;
+  font-variant-numeric: tabular-nums;
+  color: #fff;
+}
+.data-page .section-row button:focus-visible {
+  outline-offset: -3px;
+}
+.section-row [aria-pressed='true'] {
+  color: #fff;
+}
+.section-row :is(button:hover, [aria-pressed='true']) b {
+  color: var(--lime);
+}
+.section-facts {
+  max-width: calc(var(--u) * 520);
+  color: var(--soft);
+}
+.section-facts p {
+  margin: 0;
+  font-size: max(12px, calc(var(--u) * 16));
+  line-height: 1.6;
+}
+.section-facts b {
+  margin-left: 0.4em;
+  font-weight: 620;
+  color: #fff;
+}
+.section-facts .quicker {
+  color: var(--lime);
+}
+/* One line while there is no room for more above the large value, see reportLayout.ts. */
+.report[data-flat] .section-facts {
+  display: flex;
+  gap: 1.6em;
+  max-width: none;
+  overflow-x: auto;
+  scrollbar-width: none;
+  white-space: nowrap;
+}
+.report-map {
+  right: calc(var(--u) * 64);
+  top: calc(var(--u) * 92);
+  width: calc(var(--u) * 312);
+  height: calc(var(--u) * 312);
+}
+.report-map > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: #0f1a17;
+  box-shadow:
+    0 0 0 1.5px #ffffff59,
+    0 20px 60px #00000073;
+}
+.report-map path[fill='#444e60'] {
+  fill: #1a2925;
+}
+.report-map path[fill='#364051'] {
+  fill: #163b2a;
+}
+.report-map path[fill='#333b4c'] {
+  fill: #123f2c;
+}
+.report-map path:is([fill='#32658d'], [fill='#386f9b']) {
+  fill: #136a69;
+  stroke: #5fd0aa80;
+}
+.report-map path:is([stroke='#606e82'], [stroke='#6a7a90'], [stroke='#718099']) {
+  stroke: #bee1d242;
+}
+.report-map path[stroke='#8794a9'] {
+  stroke: #d7f0e480;
+}
+.report-map .osm {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 3px);
+}
+.report-place {
+  z-index: 1;
+  right: calc(var(--u) * 410);
+  top: calc(var(--u) * 262);
+  height: calc(var(--u) * 142);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: flex-end;
+  gap: calc(var(--u) * 14);
+}
+.report-place p {
+  margin: 0;
+  text-align: right;
+  white-space: nowrap;
+  color: var(--soft);
+}
+.report-place p b {
+  display: block;
+  font: 600 calc(var(--u) * 30) / 1.1 Barlow;
+  color: #fff;
+}
+.report-place .lane-button {
+  height: calc(var(--u) * 62);
+  min-height: 42px;
+  margin-right: calc(var(--u) * 34);
+  padding: 0 calc(var(--u) * 34) 0 calc(var(--u) * 30);
+  font-size: max(20px, calc(var(--u) * 34));
+}
+.report-tools {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 28);
+}
+.report-confirm {
+  z-index: 5;
+  right: calc(var(--u) * 64);
+  top: calc(var(--u) * 84);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 26px;
+  padding: calc(var(--u) * 22) calc(var(--u) * 28) calc(var(--u) * 30) calc(var(--u) * 110);
+  background: linear-gradient(90deg, #0b100f00, #0b100ff2 calc(var(--u) * 110));
+}
+.report-confirm h2 {
+  width: 100%;
+  font-size: max(20px, calc(var(--u) * 32));
+}
+.report-confirm button {
+  min-height: 40px;
+}
+.report-confirm .negative {
+  font-weight: 620;
+  color: #ffa9b1;
+}
+.lane-legend {
+  z-index: 1;
+  right: calc(var(--u) * 64);
+  display: flex;
+  align-items: center;
+  /* The sections of the ride reach below this line on the left. */
+  justify-content: flex-end;
+  gap: calc(var(--u) * 26);
+  min-height: 30px;
+  color: var(--soft);
+  white-space: nowrap;
+}
+.lane-legend .lane-others {
+  margin-left: auto;
+}
+.trace-pause::before {
+  content: '';
+  display: inline-block;
+  height: 1em;
+  margin-right: 0.5em;
+  border-left: 2px dotted #fff;
+  vertical-align: -0.15em;
+}
+/* Phones and upright windows */
+.data-page[data-narrow] .data-veil {
+  background: linear-gradient(180deg, #0b100ff0 0, #0b100fc2 60%, #0b100f99 100%);
+}
+.data-page[data-narrow] .data-tools {
+  left: var(--gap);
+  right: var(--gap);
+  top: calc(var(--u) * 182);
+  align-items: stretch;
+  gap: 0;
+}
+.data-page[data-narrow] .data-tools .data-choice {
+  justify-content: space-between;
+  gap: 8px;
+}
+.data-page[data-narrow] .data-tools [aria-label='Fahrttyp'] {
+  justify-content: flex-start;
+  gap: calc(var(--u) * 28);
+}
+.data-page[data-narrow] :is(.data-hint, .lane-value, .data-notes, .dash-empty) {
+  left: var(--gap);
+}
+.data-page[data-narrow] .data-hint {
+  display: none;
+}
+.data-page[data-narrow] .lane-others {
+  gap: calc(var(--u) * 20);
+}
+.dash[data-narrow] .lane-others {
+  left: var(--gap);
+  right: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.data-page[data-narrow] .lane-value {
+  width: auto;
+}
+.data-page[data-narrow] .lane-value[aria-pressed='false'] {
+  flex-direction: row;
+  align-items: baseline;
+  justify-content: flex-start;
+  gap: 0.6em;
+}
+.data-page[data-narrow] .lane-value[aria-pressed='false'] strong {
+  font-size: calc(var(--u) * 30);
+}
+.data-page[data-narrow] .lane-value[aria-pressed='true'] strong {
+  font-size: calc(var(--u) * 62);
+}
+.dash-empty:is([data-narrow] *) {
+  right: var(--gap);
+}
+.dash-empty:is([data-narrow] *) h2 {
+  font-size: calc(var(--u) * 56);
+}
+.report[data-narrow] .report-head {
+  left: var(--gap);
+  right: var(--gap);
+  top: calc(var(--u) * 116);
+}
+.report[data-narrow] h1 {
+  margin-top: calc(var(--u) * 12);
+  font-size: calc(var(--u) * 46);
+}
+.report[data-narrow] .lane-value[aria-pressed='true'] strong {
+  font-size: calc(var(--u) * 50);
+}
+.report[data-narrow] .report-map {
+  display: none;
+}
+.report[data-narrow] .dash-metrics {
+  justify-content: space-between;
+  margin-top: calc(var(--u) * 12);
+  gap: 10px;
+}
+.report[data-narrow] .dash-metrics dd {
+  font-size: calc(var(--u) * 30);
+}
+.report[data-narrow] .ride-sections {
+  width: auto;
+  margin-top: calc(var(--u) * 4);
+}
+.report[data-narrow] .section-kinds {
+  flex-wrap: wrap;
+  gap: 0 calc(var(--u) * 28);
+}
+.report[data-narrow] .section-kinds .data-choice {
+  gap: calc(var(--u) * 26);
+}
+.report[data-narrow] .section-row {
+  gap: calc(var(--u) * 22);
+  margin-top: 0;
+}
+.report[data-narrow] .report-pulse small,
+.report[data-narrow] .report-place p {
+  display: none;
+}
+.report[data-narrow] .report-place {
+  right: calc(var(--gap) + var(--u) * 30);
+  top: auto;
+  bottom: calc(100% - var(--u) * 388);
+  height: auto;
+}
+.report[data-narrow] .report-place .lane-button {
+  margin-right: 0;
+}
+.report[data-narrow] .lane-legend {
+  left: var(--gap);
+  right: var(--gap);
+  justify-content: flex-start;
+  font-size: 12px;
+}
+.report[data-narrow] .report-tools {
+  gap: 4px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .data-page,
+  .data-page * {
+    animation: none;
+    transition: none;
+  }
+}

@@ -1,0 +1,893 @@
+/* Pages whose lanes are the controls: fitting room, settings and hardware. */
+.app:has(.lane-page[open]) :is(.home, .cockpit, .lens) {
+  opacity: 0;
+}
+/* The rider moves aside for the text. At the start they already stand on the right. */
+.app[data-view='home']:has(.lane-page[open]) .world {
+  translate: 11vw 0;
+}
+.app[data-view='ride']:has(.lane-page[open]) .world {
+  translate: 21vw 0;
+}
+.app[data-view='home'] .lane-page:is(.preferences, .hardware-page, .together-page) .lane-veil {
+  background:
+    linear-gradient(0deg, #0b100ff0 4%, #0b100fa8 24%, #0b100f00 46%),
+    linear-gradient(90deg, #0b100f 11.5%, #0b100fc7 46%, #0b100f00 72%),
+    linear-gradient(180deg, #0b100fcc 0, #0b100f00 22%);
+}
+.app[data-view='ride'] .lane-veil {
+  background:
+    linear-gradient(0deg, #0b100ff0 4%, #0b100fa8 24%, #0b100f00 46%),
+    linear-gradient(90deg, #0b100f 21%, #0b100fb8 40%, #0b100f00 66%),
+    linear-gradient(180deg, #0b100fcc 0, #0b100f00 22%);
+}
+.lane-page {
+  background: none;
+}
+.lane-page .data-lanes {
+  z-index: 0;
+}
+.lane-veil {
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(0deg, #0b100ff0 4%, #0b100fa8 24%, #0b100f00 46%),
+    linear-gradient(90deg, #0b100fe6, #0b100fb8 34%, #0b100f00 66%),
+    linear-gradient(180deg, #0b100fcc 0, #0b100f00 22%);
+}
+/* The headline holds all sections. The current one is large, the others wait beside it. */
+.lane-title {
+  display: flex;
+  align-items: baseline;
+  gap: calc(var(--u) * 34);
+  width: max-content;
+  height: calc(var(--u) * 92);
+  flex: none;
+}
+.lane-title button {
+  flex: none;
+  padding: 0;
+  font: italic 800 calc(var(--u) * 46) / 0.9 'Strom Race';
+  letter-spacing: -0.012em;
+  text-transform: uppercase;
+  color: #ffffffbd;
+  text-shadow: 0 0 calc(var(--u) * 26) #0b100fb8;
+  transition:
+    font-size 0.38s var(--smooth),
+    color 0.2s;
+}
+.lane-title button:hover {
+  color: var(--lime);
+}
+.lane-title [aria-pressed='true'] {
+  font-size: calc(var(--u) * 100);
+  color: #fff;
+  cursor: default;
+}
+.lane-title [aria-pressed='true']:hover {
+  color: #fff;
+}
+.lane-copy {
+  left: calc(var(--u) * 64);
+  width: calc(var(--u) * 800);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-end;
+  gap: calc(var(--u) * 22);
+  pointer-events: none;
+}
+.lane-copy > * {
+  pointer-events: auto;
+}
+/* The headline and the button stay where they are, whatever the section holds. */
+.lane-copy.steady {
+  justify-content: flex-start;
+}
+.lane-copy.steady > .lane-actions {
+  margin-top: auto;
+}
+.lane-copy.steady > .lane-body {
+  flex: 0 1 auto;
+  min-height: 0;
+  max-height: none;
+}
+.lane-note b {
+  margin-right: 0.35em;
+  font-weight: 620;
+  color: #fff;
+}
+.lane-copy h1 {
+  margin-left: -0.02em;
+  font-size: calc(var(--u) * 96);
+  line-height: 0.88;
+  text-shadow: 0 0 calc(var(--u) * 50) #0b100f8c;
+}
+.lane-copy p {
+  margin: 0;
+  max-width: 40em;
+  font-size: max(13px, calc(var(--u) * 18));
+  line-height: 1.45;
+  color: var(--soft);
+}
+.lane-copy .lane-note {
+  margin-top: calc(var(--u) * -10);
+  font-size: max(14px, calc(var(--u) * 22));
+}
+.lane-copy .error {
+  color: #ffc0b4;
+}
+.lane-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px calc(var(--u) * 34);
+}
+.lane-actions .lane-button {
+  margin-right: calc(var(--u) * 34);
+}
+.lane-actions > :not(.lane-button) {
+  min-height: 42px;
+  font-size: max(14px, calc(var(--u) * 20));
+  font-weight: 560;
+}
+.lane-actions > :not(.lane-button):hover {
+  color: var(--lime);
+}
+.lane-actions > .negative,
+.lane-actions > .negative:hover {
+  color: #ffb3a4;
+}
+.lane-button.danger::before {
+  background: #ff9a86;
+}
+.lane-button.danger::after {
+  background: linear-gradient(90deg, #c9604f 0 42%, transparent 0 60%, #6d332c 0);
+}
+.lane-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5em;
+  min-height: 34px;
+  font-weight: 560;
+  color: var(--lime);
+}
+/* Rows on the lanes */
+.lane-rows {
+  inset: 0;
+  pointer-events: none;
+}
+.lane-row {
+  position: absolute;
+  pointer-events: auto;
+  left: 0;
+  right: 0;
+  font: 600 calc(var(--u) * 21) / 1 Barlow;
+  color: #fff;
+  --lit: #c0fb5e;
+}
+.lane-row.lane-1 {
+  --lit: #5fd070;
+}
+.lane-row.lane-2 {
+  --lit: #1f9d93;
+}
+.lane-row > * {
+  position: absolute;
+}
+.lane-name {
+  left: calc(var(--u) * 64);
+  top: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  font: 600 calc(var(--u) * 27) / 1 Barlow;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.lane-options {
+  right: 0;
+  bottom: 0;
+  display: flex;
+  align-items: flex-end;
+  overflow: auto hidden;
+  scrollbar-width: none;
+  padding-right: calc(var(--u) * 60);
+  pointer-events: none;
+}
+.lane-options[data-before],
+.lane-options[data-after] {
+  --before: 0px;
+  --after: 0px;
+  pointer-events: auto;
+  mask-image: linear-gradient(90deg, #0000, #000 var(--before), #000 calc(100% - var(--after)), #0000);
+}
+.lane-options[data-before] {
+  --before: calc(var(--u) * 50);
+}
+.lane-options[data-after] {
+  --after: calc(var(--u) * 90);
+}
+ul.lane-options {
+  margin: 0;
+  padding-left: 0;
+  list-style: none;
+}
+.lane-options li {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+}
+.lane-options kbd {
+  position: relative;
+  isolation: isolate;
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  padding: 0 0.7em;
+  font: 600 1.1em / 1 Barlow;
+  color: var(--ground);
+}
+.lane-options kbd::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--lit);
+  transform: skewX(var(--slant));
+}
+.lane-options > * {
+  pointer-events: auto;
+  position: relative;
+  isolation: isolate;
+  flex: none;
+  height: var(--lane);
+  padding: 0 calc(var(--u) * 24);
+  color: #e6ece9;
+  white-space: nowrap;
+}
+.lane-options > *::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  transform: skewX(var(--slant));
+  transition: background 0.2s;
+}
+.lane-options button:not([aria-pressed='true']):hover:not(:disabled) {
+  color: #fff;
+}
+.lane-options button:not(.tone, [aria-pressed='true']):hover:not(:disabled)::before {
+  background: #ffffff1f;
+}
+.lane-options button:not(.tone)[aria-pressed='true'] {
+  color: var(--ground);
+}
+.lane-options button:not(.tone)[aria-pressed='true']::before {
+  background: var(--lit);
+}
+.lane-options button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.lane-options .tone {
+  width: calc(var(--u) * 56);
+  padding: 0;
+}
+.lane-options .tone::before {
+  background: var(--tone);
+}
+/* The same white bar as on the goals marks the chosen colour. */
+.lane-options .tone[aria-pressed='true']::before,
+.lane-options .tone[data-picked]::before {
+  box-shadow:
+    inset 0 0 0 calc(var(--u) * 5) #fff,
+    inset 0 0 0 calc(var(--u) * 8) var(--ground);
+}
+.lane-options .tone:hover::before {
+  filter: brightness(1.15);
+}
+.tone.free::before {
+  background: linear-gradient(100deg, #ff6a5e, #ffd35c, #7be08a, #5cc4ff, #b78cff);
+}
+.tone.free[data-picked]::before {
+  background: var(--tone);
+}
+.tone.free input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.tone.free:focus-within::before {
+  outline: 3px solid #fff;
+}
+.data-page .lane-options button:focus-visible {
+  outline-offset: -4px;
+}
+.lane-lit {
+  left: calc(var(--u) * -120);
+  top: 0;
+  bottom: 0;
+  background: var(--lit);
+  transform: skewX(var(--slant));
+  transition: width 0.25s var(--smooth);
+}
+.lane-grip {
+  top: calc(var(--u) * -8);
+  bottom: calc(var(--u) * -8);
+  width: calc(var(--u) * 9);
+  margin-left: calc(var(--u) * -4.5);
+  background: #fff;
+  transform: skewX(var(--slant));
+  transition: left 0.25s var(--smooth);
+  pointer-events: none;
+}
+.lane-scale:has(input:active) :is(.lane-lit, .lane-grip) {
+  transition: none;
+}
+.lane-scale:has(input[type='range']:focus-visible) .lane-grip {
+  outline: 3px solid #fff;
+  outline-offset: 4px;
+}
+.lane-scale .lane-name,
+.lane-scale .lane-reading,
+.lane-switch[aria-checked='true'] :is(.lane-name, .lane-state) {
+  color: var(--ground);
+}
+.lane-scale[data-off] {
+  opacity: 0.55;
+}
+/* Values that are only read */
+.lane-fact .lane-name {
+  color: var(--ground);
+}
+.lane-fact .lane-reading {
+  color: #fff;
+  white-space: nowrap;
+}
+.lane-fact .lane-reading[data-lit] {
+  color: var(--ground);
+}
+.lane-up {
+  left: calc(var(--u) * 64);
+  top: calc(var(--u) * 92);
+}
+.backup-copy {
+  max-height: none;
+}
+.backup-damaged {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  line-height: 1.7;
+}
+.backup-status:empty {
+  display: none;
+}
+.lane-copy .backup-status {
+  color: var(--lime);
+}
+.lane-copy h1:focus {
+  outline: 0;
+}
+.lane-reading {
+  left: calc(var(--u) * 250);
+  top: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.25em;
+  font-size: calc(var(--u) * 27);
+}
+.lane-reading input {
+  width: 2.7em;
+  padding: 0;
+  font: inherit;
+  text-align: right;
+  color: inherit;
+  background: none;
+  border: 0;
+  border-bottom: 2px solid #0b100f66;
+  appearance: textfield;
+}
+.lane-reading input:focus {
+  outline: 0;
+  border-color: var(--ground);
+}
+.lane-page input::-webkit-inner-spin-button {
+  display: none;
+}
+.lane-scale em {
+  top: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  transform: translateX(-50%);
+  font-style: normal;
+  white-space: nowrap;
+  color: #ffffffd9;
+  pointer-events: none;
+}
+.lane-scale em[data-lit] {
+  color: #0b100fc7;
+}
+.lane-scale input[type='range'] {
+  top: 0;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: ew-resize;
+}
+.lane-scale input[type='range']::-webkit-slider-thumb {
+  appearance: none;
+  width: 1px;
+  height: 100%;
+}
+.lane-switch {
+  width: 100%;
+  text-align: left;
+}
+.lane-state {
+  top: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  font-size: calc(var(--u) * 27);
+}
+/* Fields without boxes */
+.lane-fields {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: calc(var(--u) * 12) calc(var(--u) * 34);
+}
+.lane-fields label,
+.lane-fields > span {
+  display: flex;
+  align-items: baseline;
+  gap: 0.45em;
+  color: var(--soft);
+  white-space: nowrap;
+}
+.lane-fields input {
+  padding: 0;
+  color: #fff;
+  background: none;
+  border: 0;
+  border-bottom: 2px solid #ffffff59;
+  font: 600 max(20px, calc(var(--u) * 34)) / 1.15 Barlow;
+  appearance: textfield;
+}
+.lane-fields input[type='number'] {
+  width: 2.6em;
+  text-align: center;
+}
+.lane-fields input:focus {
+  outline: 0;
+  border-color: var(--lime);
+}
+.lane-fields input:disabled {
+  opacity: 0.6;
+}
+.lane-fields [aria-invalid='true'] {
+  border-color: #ff9f90;
+}
+/* Switches are short lanes. */
+:is(.lane-page, .home-zone) .switch {
+  position: relative;
+  flex: none;
+  width: calc(var(--u) * 62);
+  min-width: 46px;
+  height: max(20px, calc(var(--u) * 24));
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: #49632c;
+  transform: skewX(var(--slant));
+  transition: background 0.2s;
+}
+:is(.lane-page, .home-zone) .switch[aria-checked='true'] {
+  background: var(--lime);
+}
+:is(.lane-page, .home-zone) .switch i {
+  position: absolute;
+  inset: -4px auto -4px 0;
+  width: 7px;
+  height: auto;
+  border-radius: 0;
+  background: #fff;
+  transform: none;
+  transition: left 0.2s var(--smooth);
+}
+:is(.lane-page, .home-zone) .switch[aria-checked='true'] i {
+  left: calc(100% - 7px);
+}
+:is(.lane-page, .home-zone) .switch svg {
+  display: none;
+}
+/* Longer names than in the fitting room, and the same rider beside them */
+.preferences .lane-title {
+  height: calc(var(--u) * 82);
+}
+.preferences .lane-title button {
+  font-size: calc(var(--u) * 40);
+}
+.preferences .lane-title [aria-pressed='true'] {
+  font-size: calc(var(--u) * 88);
+}
+
+/* Phones and upright windows */
+.lane-page[data-narrow] .lane-veil {
+  background: linear-gradient(180deg, #0b100fd9, #0b100f66 18%, #0b100f33 34%, #0b100fe6 56%, #0b100f);
+}
+.lane-page[data-narrow] .lane-title {
+  width: 100%;
+  height: calc(var(--u) * 58);
+  gap: calc(var(--u) * 14);
+}
+.lane-page[data-narrow] .lane-title button {
+  min-height: 34px;
+  font-size: calc(var(--u) * 32);
+}
+.lane-page[data-narrow] .lane-title [aria-pressed='true'] {
+  font-size: calc(var(--u) * 58);
+}
+.preferences[data-narrow] .lane-title {
+  gap: calc(var(--u) * 12);
+}
+.preferences[data-narrow] .lane-title button {
+  font-size: calc(var(--u) * 24);
+}
+.preferences[data-narrow] .lane-title [aria-pressed='true'] {
+  font-size: calc(var(--u) * 40);
+}
+.lane-page[data-narrow] .lane-copy {
+  left: var(--gap);
+  width: auto;
+  right: var(--gap);
+  gap: calc(var(--u) * 16);
+}
+.lane-page[data-narrow] .lane-copy h1 {
+  font-size: calc(var(--u) * 62);
+}
+.lane-page[data-narrow] .lane-name {
+  left: var(--gap);
+  font-size: calc(var(--u) * 23);
+}
+.lane-page[data-narrow] .lane-options .tone {
+  width: calc(var(--u) * 60);
+}
+.lane-page[data-narrow] .lane-reading {
+  left: calc(var(--u) * 176);
+  font-size: calc(var(--u) * 24);
+}
+.lane-page[data-narrow] .lane-actions .lane-button {
+  height: calc(var(--u) * 66);
+  font-size: calc(var(--u) * 38);
+}
+/* Header over the start or a ride */
+.ride-bar > strong {
+  margin-left: calc(var(--u) * 40);
+  font-weight: 560;
+  color: #fff;
+}
+.ride-live {
+  margin: 0;
+  color: var(--soft);
+}
+.ride-live b {
+  margin-right: 0.4em;
+  font: 600 1.35em Barlow;
+  color: #fff;
+}
+.menu-bar.ride-bar .icon-button {
+  font-size: calc(var(--u) * 24);
+}
+/* Settings */
+.lane-form {
+  inset: 0;
+  pointer-events: none;
+}
+.lane-form > * {
+  position: absolute;
+}
+.lane-body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: calc(var(--u) * 16);
+  max-height: calc(100dvh - var(--u) * 640);
+  max-width: 100%;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #ffffff55 transparent;
+}
+.lane-body .lane-note {
+  margin: 0;
+}
+.lane-toggle {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 24);
+  min-height: calc(var(--u) * 46);
+  padding-left: 6px;
+  font-size: max(13px, calc(var(--u) * 18));
+  color: var(--soft);
+}
+.lane-toggle b {
+  margin-right: 0.7em;
+  font-size: 1.12em;
+  font-weight: 600;
+  color: #fff;
+}
+.preferences .lane-zone {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--u) * 8);
+  max-width: 100%;
+}
+.preferences .lane-guide {
+  align-items: center;
+  gap: 0.8em;
+  padding-left: 6px;
+}
+.preferences .lane-guide b {
+  font-weight: 600;
+  color: #fff;
+}
+.lane-page summary {
+  min-height: 32px;
+  cursor: pointer;
+  font-weight: 560;
+  list-style: none;
+  text-decoration: underline;
+  text-decoration-color: #ffffff66;
+  text-underline-offset: 0.3em;
+}
+.lane-page summary::-webkit-details-marker {
+  display: none;
+}
+.lane-page summary:hover {
+  color: var(--lime);
+}
+.lane-page[data-narrow] .lane-body {
+  max-height: calc(100dvh - var(--u) * 520);
+}
+.lane-page[data-narrow] .ride-live {
+  display: none;
+}
+[data-narrow] .ride-bar > strong {
+  display: none;
+}
+/* Hardware: one lane per device. It lights up as soon as the device is connected. */
+.hardware-page .lane-veil {
+  background:
+    linear-gradient(90deg, #0b100ff0, #0b100fcc 44%, #0b100f00 74%),
+    linear-gradient(180deg, #0b100fcc 0, #0b100f00 22%);
+}
+.hardware-scroll {
+  left: 0;
+  width: calc(var(--u) * 940);
+  top: calc(var(--u) * 96);
+  bottom: calc(var(--u) * 156);
+  display: flex;
+  overflow: hidden auto;
+  scrollbar-width: none;
+}
+.hardware-scroll > div {
+  width: 100%;
+  margin: auto 0;
+}
+.hardware-scroll > div > :not(.device) {
+  margin-left: calc(var(--u) * 64);
+}
+.hardware-page h1 {
+  font-size: calc(var(--u) * 104);
+  line-height: 0.88;
+}
+.hardware-page p {
+  max-width: 44em;
+  margin-top: 0;
+  margin-bottom: 0;
+  font-size: max(13px, calc(var(--u) * 17));
+  line-height: 1.45;
+  color: var(--soft);
+}
+.hardware-page .lane-note {
+  margin: calc(var(--u) * 16) 0 calc(var(--u) * 34);
+  font-size: max(14px, calc(var(--u) * 21));
+}
+.hardware-page .error,
+.hardware-page .error p {
+  color: #ffc0b4;
+}
+.device {
+  position: relative;
+  margin-bottom: calc(var(--u) * 26);
+}
+.device-lane.lane-row {
+  position: relative;
+  height: calc(var(--u) * 46);
+}
+.device-lane .lane-lit {
+  width: 0;
+}
+.device-lane[data-on] .lane-lit {
+  width: calc(var(--u) * 1020);
+  transition-duration: 0.6s;
+}
+.device-lane[data-on] {
+  color: var(--ground);
+}
+.device-lane .lane-name {
+  transition: color 0.3s;
+}
+.device-value {
+  left: calc(var(--u) * 290);
+  top: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.8em;
+  font-size: calc(var(--u) * 21);
+  color: #ffffffc7;
+  white-space: nowrap;
+}
+.device-value b {
+  font-size: calc(var(--u) * 29);
+}
+.device-lane[data-on] .device-value {
+  color: inherit;
+}
+.device-link {
+  right: calc(var(--u) * 40);
+  top: 0;
+  bottom: 0;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
+  padding: 0 calc(var(--u) * 32);
+  font: 600 calc(var(--u) * 23) / 1 Barlow;
+  color: var(--ground);
+}
+.device-link::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--lit);
+  transform: skewX(var(--slant));
+  transition: filter 0.2s;
+}
+.device-link:hover:not(:disabled)::before {
+  filter: brightness(1.18);
+}
+.device-lane[data-on] .device-link::before {
+  background: #0b100f1f;
+}
+.device > :not(.device-lane) {
+  margin: calc(var(--u) * 9) 0 0 calc(var(--u) * 64);
+}
+.device .scan-options {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px calc(var(--u) * 30);
+}
+.hardware-page :is(.scan-all, summary) {
+  min-height: 30px;
+  font-size: max(13px, calc(var(--u) * 18));
+  font-weight: 560;
+  color: #e6ece9;
+}
+.hardware-page .scan-all {
+  text-decoration: underline;
+  text-decoration-color: #ffffff66;
+  text-underline-offset: 0.3em;
+}
+.hardware-page .scan-all:hover {
+  color: var(--lime);
+}
+.hardware-page .recent-device {
+  color: var(--lime);
+}
+.hardware-page details[open] {
+  flex-basis: 100%;
+}
+.hardware-page details p {
+  margin: 4px 0 6px;
+}
+.hardware-page .scan-choice {
+  display: flex;
+  gap: 1em;
+  min-height: 40px;
+  align-items: center;
+}
+.hardware-page .scan-choice b {
+  color: var(--lime);
+}
+.hardware-page .callout {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5em;
+  color: #ffc0b4;
+}
+.hardware-page .callout svg {
+  flex: none;
+  margin-top: 0.15em;
+  font-size: 1.25em;
+}
+.hardware-page .trace-live {
+  max-width: calc(var(--u) * 560);
+}
+.device-more {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px calc(var(--u) * 40);
+  margin-bottom: calc(var(--u) * 10);
+}
+.hardware-page > .lane-actions {
+  left: calc(var(--u) * 64);
+  bottom: calc(var(--u) * 44);
+}
+.hardware-page[data-narrow] .hardware-scroll {
+  width: 100%;
+  top: calc(var(--u) * 84);
+  bottom: calc(var(--u) * 126);
+}
+.hardware-page[data-narrow] h1 {
+  font-size: calc(var(--u) * 62);
+}
+.hardware-page[data-narrow] :is(.hardware-scroll > div > :not(.device), .device > :not(.device-lane)) {
+  margin-left: var(--gap);
+  margin-right: var(--gap);
+}
+.hardware-page[data-narrow] .device-lane {
+  height: calc(var(--u) * 48);
+}
+.hardware-page[data-narrow] .device-lane:not([data-on]) .device-value {
+  display: none;
+}
+.hardware-page[data-narrow] .device-lane[data-on] .device-value {
+  left: calc(var(--u) * 210);
+}
+.hardware-page[data-narrow] .device-link {
+  right: var(--gap);
+}
+.hardware-page[data-narrow] > .lane-actions {
+  left: var(--gap);
+}
+.hardware-page[data-narrow] .lane-veil {
+  background: #0b100fd9;
+}
+
+.lane-page[data-narrow] .lane-fields {
+  gap: calc(var(--u) * 8) calc(var(--u) * 18);
+}
+.lane-page[data-narrow] .lane-fields input {
+  font-size: 20px;
+}
+.lane-page[data-narrow] .lane-fields input[type='text'] {
+  max-width: 6.6em;
+}
+.lane-page[data-narrow] .lane-actions .lane-button {
+  margin-right: calc(var(--u) * 40);
+}
+.lane-page[data-narrow] .lane-actions {
+  gap: 4px calc(var(--u) * 24);
+}
+.app:has(.lane-page[data-narrow][open]) .world {
+  translate: none !important;
+}
+
+.fitting[data-narrow] .lane-fields {
+  flex-wrap: nowrap;
+  max-width: 100%;
+}
+.fitting[data-narrow] .lane-fields :is(label, input) {
+  min-width: 0;
+}

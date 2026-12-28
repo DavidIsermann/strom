@@ -1,0 +1,229 @@
+/* Pulse, cadence and target below the main readings of the ride.
+ * The strip is always centred on the watts. Three cells repeat the watts column exactly, so
+ * their dividers continue the ones above; two cells meet on its axis; one sits right below it. */
+.target-announcer {
+  display: contents;
+}
+.instruments {
+  position: relative;
+}
+.ride-sensors,
+.target-change {
+  position: relative;
+  isolation: isolate;
+  width: fit-content;
+  max-width: 100%;
+  white-space: nowrap;
+  color: #e4e6ea;
+  font-size: clamp(12px, 1.7cqi, 18px);
+  font-weight: 540;
+  line-height: 1;
+  letter-spacing: -0.01em;
+  text-shadow: 0 1px 4px #08091066;
+}
+.ride-sensors {
+  /* Column of the watts in .primary-metrics */
+  --column: 28cqi;
+  /* Room beside the reading in an outer cell, up to the slanted end */
+  --room: 1.95em;
+  --cell: 10.9em;
+  --lanes: 1em;
+  /* How far the slanted ends lean at the height of a line, none on the middle of the strip */
+  --lean: 0em;
+  display: grid;
+  align-items: center;
+  margin: clamp(4px, 0.7cqi, 10px) auto 0;
+  padding: 0;
+  min-height: 2.9em;
+}
+.ride-sensors[data-cells='1'] {
+  --room: 3.1em;
+  --cell: 13.2em;
+}
+.ride-sensors[data-cells='2'] {
+  grid-template-columns: 1fr 1fr;
+}
+.ride-sensors[data-cells='3'] {
+  grid-template-columns: 1fr var(--column) 1fr;
+}
+.ride-sensors::before,
+.target-change::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  transform: skewX(-14.574deg);
+  background: linear-gradient(100deg, #1b1f26b8, #171a21a3);
+  backdrop-filter: blur(14px);
+  transition: background 0.18s;
+}
+.ride-sensors:hover::before {
+  background: #30343dd9;
+}
+/* The three lanes close the strip, as on the main button of the menu. */
+.ride-sensors::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 0;
+  width: var(--lanes);
+  transform: skewX(-14.574deg);
+  background: linear-gradient(
+    90deg,
+    var(--lime) 0 22%,
+    transparent 0 39%,
+    #5fd070 0 61%,
+    transparent 0 78%,
+    #17857f 0
+  );
+}
+.ride-sensors > span {
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  /* Three digits fit without moving the dividers. */
+  min-width: var(--cell);
+  padding: 0 0.8em;
+}
+/* The outer cells reach to the ends of the strip. Each reading is centred on the glass that is
+ * visible around it: from the slanted edge to the divider, from the divider to the lanes. */
+.ride-sensors > span:first-child {
+  padding-inline: calc(var(--room) + var(--lean)) calc(var(--room) - var(--lean));
+}
+.ride-sensors > span:last-child {
+  padding-inline: calc(var(--room) - var(--lanes) / 2 + var(--lean))
+    calc(var(--room) + var(--lanes) / 2 - var(--lean));
+}
+.ride-sensors > span + span::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 50%;
+  height: 1.9em;
+  translate: 0 -50%;
+  width: 1px;
+  background: linear-gradient(transparent, #ffffff52 20%, #ffffff52 80%, transparent);
+}
+:is(.ride-sensors, .target-change) b {
+  font:
+    italic 800 1.9em/1 'Strom Race',
+    var(--number);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+  color: #fff;
+}
+/* Trims the line above the digits, so that their middle is the axis of icon and strip. */
+.ride-sensors b {
+  margin-top: -0.1em;
+}
+:is(.ride-sensors, .target-change) small {
+  margin-left: 0.16em;
+  font-size: max(11px, 0.86em);
+  font-weight: 560;
+}
+:is(.ride-sensors, .target-change) :is(svg, [role='img']) {
+  align-self: center;
+}
+.ride-sensors svg {
+  margin-right: 0.34em;
+  font-size: 1.15em;
+  color: #fafafa;
+}
+.ride-sensors > .pulse-target {
+  flex-direction: column;
+  align-items: center;
+  gap: 0.3em;
+}
+.pulse-target > span {
+  font-size: max(11px, 0.8em);
+}
+.pulse-target strong {
+  font-weight: 640;
+  color: #fff;
+}
+.pulse-target > strong {
+  display: flex;
+  align-items: center;
+  font-size: 1.04em;
+}
+.pulse-target > .in-range,
+.pulse-target .in-range svg {
+  color: var(--lime);
+}
+
+/* A rare hint, not a second reading: smaller than the watts and named as the target. */
+.target-change {
+  display: flex;
+  align-items: baseline;
+  margin: 6px auto 0;
+  padding: 0.3em 1.2em;
+  gap: 0.35em;
+  animation: arrival 0.34s var(--smooth);
+}
+.target-change b {
+  font-size: 1.6em;
+}
+.target-change small {
+  margin-left: 0;
+}
+.target-change svg {
+  font-size: 1.3em;
+  color: var(--lime);
+}
+.target-change.lowered svg {
+  transform: rotate(90deg);
+}
+
+@container (max-width: 564px) {
+  .ride-sensors {
+    --column: 32cqi;
+    --room: 1.35em;
+    --cell: 8.7em;
+    min-height: 34px;
+  }
+  .ride-sensors[data-cells='1'] {
+    --room: 2.2em;
+    --cell: 11.4em;
+  }
+  .ride-sensors > span {
+    padding: 0 0.5em;
+  }
+}
+/* Too narrow for three cells: the range gets the second line, the dividers stay on the axis. */
+@container (max-width: 450px) {
+  .ride-sensors[data-cells='3'] {
+    --lean: 0.15em;
+    grid-template-columns: 1fr 1fr;
+    padding-block: 3px 5px;
+  }
+  /* The pulse now ends the first line at the lanes. */
+  .ride-sensors[data-cells='3'] > .pulse {
+    padding-inline: calc(var(--room) - var(--lanes) / 2 + var(--lean))
+      calc(var(--room) + var(--lanes) / 2 - var(--lean));
+  }
+  .ride-sensors[data-cells='3'] > .pulse-target {
+    --room: 2.2em;
+    --lean: -0.2em;
+    grid-column: 1 / -1;
+    flex-direction: row;
+    gap: 0.7em;
+  }
+  .ride-sensors[data-cells='3'] > .pulse-target::before {
+    display: none;
+  }
+}
+/* Here the logo and map follow below the instruments. Hang over the gap between them
+ * so that a hint of six seconds does not move the whole header. */
+@media (max-width: 719px) and (min-height: 521px), (max-width: 559px) {
+  .target-change {
+    position: absolute;
+    z-index: 1;
+    top: 100%;
+    left: 50%;
+    translate: -50% 0;
+    margin: 4px 0 0;
+    padding-inline: 0.8em;
+  }
+}

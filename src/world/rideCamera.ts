@@ -1,0 +1,175 @@
+import { havelViews, wittlaer759, type Circuit } from './course'
+import { clamp, offset, wrap, type Section } from './path'
+
+export type CameraView = 'chase' | 'side' | 'cockpit' | 'wide'
+
+/** One profile for the game and geometric clearance checks. Ease in and out
+ * over tens of metres so neither the eye nor the apparent heading jumps. */
+function squeeze(s: number, from: number, through: number, blend = 62) {
+  const t = clamp(1 - Math.max(from - s, s - through, 0) / blend, 0, 1)
+  return t * t * (3 - 2 * t)
+}
+
+export function leftClearance(course: Circuit, metres: number) {
+  const s = wrap(metres, course.length)
+  if (course.id === 'havel' || course.id === 'long') {
+    // Stay on the rider's side of both rails, including the ramps. An eye
+    // above the upper bar can still look through the lower bars at the wheels.
+    let bridge = 0
+    for (const span of course.geography.spans)
+      bridge = Math.max(bridge, squeeze(s, span.from - 12, span.to + 12))
+    if (course.id === 'havel') return 2.38 - 0.81 * bridge
+    return (
+      2.8 -
+      Math.max(
+        1.5 * bridge,
+        0.36 * squeeze(s, 27950, 28180),
+        1.4 * squeeze(s, wittlaer759 - 95, wittlaer759 + 142),
+      )
+    )
+  }
+  const north = course.id === 'north'
+  const bridge = Math.max(squeeze(s, 2225, 3550), squeeze(s, north ? 9470 : 5540, north ? 10950 : 6920))
+  const trees = north ? squeeze(s, 7840, 7940) : 0
+  return 2.8 - 1.14 * Math.max(bridge, trees)
+}
+
+export function rideCamera(
+  course: Circuit,
+  s: number,
+  view: CameraView,
+  reduced = false,
+  at?: Section,
+  passage = 0,
+) {
+  const wide = view === 'wide',
+    side = view === 'side',
+    pov = view === 'cockpit'
+  // Swing along an arc so the rider keeps the same apparent size.
+  const room = side ? leftClearance(course, s) : 0
+  const retreat = side && !reduced ? (room - 0.55) * passage : 0
+  const over = side ? -room + retreat : wide ? -0.4 : pov ? 0 : -0.58
+  const d = pov
+    ? -0.28
+    : wide
+      ? 7.4
+      : side
+        ? retreat
+          ? Math.sqrt(3.85 ** 2 + room ** 2 - over ** 2)
+          : 3.85
+        : 5.24
+  const height = pov ? 1.57 : wide ? 3.36 : side ? 1.38 : 1.88
+  const ahead = pov ? 15 : side ? 0.6 : wide ? 4.8 : 3.35
+  const aimHeight = pov ? 1.08 : side ? 1.04 : wide ? 1.42 : 1.33
+  const fov = pov ? 65 : side ? 45 : wide ? 57 : 49.5
+
+  if (course.id === 'havel' && !reduced && !pov && !side) {
+    const rel = wrap(s, course.length)
+    // Brief glances over the lake, across the Messe and towards the
+    // terminus. Keep both wheels in frame and the eye over the asphalt.
+    const ferry = squeeze(rel, havelViews.lindwerder - 21, havelViews.lindwerder + 17, 74)
+    const sail = squeeze(rel, havelViews.marina - 8, havelViews.marina + 14, 83)
+    const radio = squeeze(rel, havelViews.radio - 18, havelViews.radio + 57, 91)
+    const portal = squeeze(rel, havelViews.fair - 28, havelViews.fair + 20, 92)
+    const stop = squeeze(rel, havelViews.terminus - 7, havelViews.terminus + 3, 34)
+    const lake = ferry + sail
+    const skyline = radio + portal
+    const glance = lake + skyline + stop
+    if (glance) {
+      const shift = ferry * 2.19 + sail * 1.77 + radio * 1.95 + portal * 2.58 - stop * 1.74
+      return {
+        eye: offset(course.at(s - d, 5), over + shift, height + 0.21 * lake + 0.06 * glance),
+        target: offset(
+          course.at(s + ahead, 5),
+          0.45 - shift * (wide ? 1.45 : 1.03),
+          aimHeight + 0.14 * lake + 0.28 * skyline,
+        ),
+        fov: fov + 2.2 * glance,
+      }
+    }
+    // The top of the tower is some fifty metres above the road. Look
+    // through the trees on approach, before it slips behind the rider.
+    const hill = squeeze(rel, havelViews.tower - 11, havelViews.tower + 29, 105)
+    const truss = squeeze(rel, havelViews.truss - 4, havelViews.truss + 7, 52)
+    const blend = hill + truss
+    if (blend) {
+      return {
+        eye: offset(course.at(s - d, 5), over + 1.54 * hill + 0.38 * truss, height - 0.12 * blend),
+        target: offset(
+          course.at(s + ahead, 5),
+          0.45 - 2.27 * hill - 1.11 * truss,
+          aimHeight + 0.56 * hill + 0.91 * truss,
+        ),
+        fov: fov + 2.7 * hill + 3.1 * truss,
+      }
+    }
+  }
+
+  if (course.downtownRhine && !reduced && !pov && !side) {
+    // The path winds around the marina. Rise over the rail and let the view
+    // settle before the next bend. Keep following the road's actual curvature.
+    const rel = wrap(s, course.length)
+    const entry = squeeze(rel, 1543, 1550, 40)
+    const basin = squeeze(rel, 1632, 1658, 41)
+    const blend = entry + basin
+    if (blend) {
+      const shift = entry * 1.32 - basin * 2.46
+      return {
+        eye: offset(course.at(s - d, 5), over - shift, height + blend * (wide ? 0.56 : 1.23)),
+        target: offset(course.at(s + ahead, 5), 0.45 + shift * 0.6, aimHeight + blend * 0.06),
+        fov: fov + blend * (wide ? 1 : 3.2),
+      }
+    }
+    // Glance left through the gap between the plane trees. The sweep
+    // stays over the lane and finishes before the lower promenade begins.
+    const kiosk = squeeze(course.length - rel, 685, 704, 46)
+    if (kiosk) {
+      return {
+        eye: offset(course.at(s - d, 5), over + 1.98 * kiosk, height + 0.14 * kiosk),
+        target: offset(course.at(s + ahead, 5), 0.45 - 2.03 * kiosk, aimHeight + 0.025 * kiosk),
+        fov: fov + 1.2 * kiosk,
+      }
+    }
+  }
+
+  if (course.id === 'long' && !reduced && !pov && !side) {
+    const rel = wrap(s, course.length)
+    const outward = rel < 5000
+    const sign = Math.abs(rel - wittlaer759) < 120
+    const centre = sign ? wittlaer759 - 0.8 : outward ? 1885 : 33410
+    const blend = squeeze(rel, centre, centre, sign ? 34 : outward ? 217 : 280)
+    if (blend > 0) {
+      const p = at ?? course.at(s, 3.8)
+      const angle = (sign ? -0.38 : outward ? 0.96 : -0.42) * blend
+      const reach = d - blend * 1.35
+      const distance = ahead * (1 - blend) + 0.62 * blend
+      const normalEye = offset(course.at(s - d, 5), over, height)
+      const normalTarget = offset(course.at(s + ahead, 5), 0.45, aimHeight)
+      // Preserve curvature through both ends of the stadium pan.
+      const draped = offset(p, over, height, -d)
+      const onAxis = offset(p, 0.45, aimHeight, ahead)
+      const eye = offset(
+        p,
+        over * (1 - blend) - reach * Math.sin(angle),
+        height + blend * 0.25,
+        -reach * Math.cos(angle),
+      )
+      const target = offset(
+        p,
+        0.45 * (1 - blend) + Math.sin(angle) * distance,
+        aimHeight * (1 - blend) + 1.24 * blend,
+        Math.cos(angle) * distance,
+      )
+      for (const axis of ['x', 'y', 'z'] as const) {
+        eye[axis] += (normalEye[axis] - draped[axis]) * (1 - blend)
+        target[axis] += (normalTarget[axis] - onAxis[axis]) * (1 - blend)
+      }
+      return { eye, target, fov }
+    }
+  }
+  return {
+    eye: offset(course.at(s - d, 5), over, height),
+    target: offset(course.at(s + ahead, 5), pov ? 0 : 0.45, aimHeight),
+    fov,
+  }
+}

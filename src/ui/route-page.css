@@ -1,0 +1,430 @@
+.route-page {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  color: #f4f8f5;
+  background: #0b100f;
+  font-size: var(--text);
+  user-select: none;
+  animation: page-in 0.3s both;
+}
+.route-page::backdrop {
+  background: none;
+}
+.route-page > * {
+  position: absolute;
+}
+.route-page :focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 4px;
+  border-radius: 0;
+}
+.route-ground,
+.route-wall,
+.route-veil,
+.route-lanes,
+.route-labels,
+.route-captions {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  pointer-events: none;
+}
+.route-ground canvas {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+}
+.route-veil {
+  background:
+    linear-gradient(90deg, #0b100ff5 14%, #0b100f9e 31%, #0b100f00 45%),
+    linear-gradient(180deg, #0b100f 8%, #0b100f00 30%), linear-gradient(0deg, #0b100f 20%, #0b100f00 42%);
+}
+.route-map {
+  inset: 0 0 auto;
+  cursor: grab;
+  touch-action: none;
+}
+.route-map[data-near] {
+  cursor: pointer;
+}
+.route-map[data-turning] {
+  cursor: grabbing;
+}
+.route-labels span {
+  position: absolute;
+  left: 0;
+  top: 0;
+  white-space: nowrap;
+  font-weight: 560;
+  font-size: max(12px, calc(var(--u) * 17));
+  text-shadow:
+    0 0 5px #0b100f,
+    0 0 10px #0b100f,
+    0 0 16px #0b100f;
+}
+.route-labels span > b {
+  position: absolute;
+  left: 0;
+  bottom: calc(var(--u) * 26);
+  transform: translateX(-50%);
+  font-weight: inherit;
+}
+.route-labels span::before {
+  content: '';
+  position: absolute;
+  left: -1px;
+  bottom: 0;
+  width: 2px;
+  height: calc(var(--u) * 22);
+  background: #ffffffbf;
+}
+.route-labels .route-start b,
+.route-from b {
+  isolation: isolate;
+  padding: 0.32em 0.7em 0.26em;
+  font: italic 800 max(15px, calc(var(--u) * 24)) / 1 'Strom Race';
+  text-transform: uppercase;
+  text-shadow: none;
+  color: var(--ground);
+}
+.route-labels .route-start b::before,
+.route-from b::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--lime);
+  transform: skewX(var(--slant));
+}
+.route-labels .route-start::before {
+  left: -2px;
+  width: 4px;
+  background: var(--lime);
+}
+.route-labels :is(.route-look, .route-start)::after {
+  content: '';
+  position: absolute;
+  left: calc(var(--u) * -11);
+  top: calc(var(--u) * -11);
+  width: calc(var(--u) * 22);
+  height: calc(var(--u) * 22);
+  border: calc(var(--u) * 5) solid #fff;
+  border-radius: 50%;
+  background: var(--ground);
+}
+.route-labels .route-start::after {
+  border-color: var(--lime);
+  box-shadow: 0 0 0 calc(var(--u) * 4) var(--ground);
+}
+.route-copy {
+  /* Above the profile, whose area reaches up to the button on phones */
+  z-index: 1;
+  left: calc(var(--u) * 64);
+  top: calc(var(--u) * 222);
+  pointer-events: none;
+}
+.route-copy button {
+  pointer-events: auto;
+}
+.route-copy h1 {
+  margin: 0 0 calc(var(--u) * 16) -0.02em;
+  font-family: 'Strom Race', sans-serif;
+  font-style: italic;
+  font-weight: 800;
+  line-height: 0.86;
+  letter-spacing: -0.012em;
+  text-transform: uppercase;
+}
+.route-copy h1 span {
+  display: block;
+}
+.route-copy p {
+  color: var(--soft);
+  font-size: max(14px, calc(var(--u) * 20));
+  line-height: 1;
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+.route-copy p b {
+  margin-left: 0.3em;
+  font: 600 max(20px, calc(var(--u) * 34)) / 1 Barlow;
+  color: #fff;
+}
+.route-place {
+  margin: calc(var(--u) * 38) 0 calc(var(--u) * 28);
+}
+.route-place strong {
+  display: block;
+  margin-bottom: calc(var(--u) * 10);
+  font-size: max(18px, calc(var(--u) * 32));
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+.route-place p b:first-child {
+  margin-left: 0;
+}
+.route-ahead {
+  margin: 0 0 calc(var(--u) * 28);
+  padding: 0;
+  list-style: none;
+  font-size: max(13px, calc(var(--u) * 19));
+  line-height: 1.75;
+  color: var(--soft);
+}
+.route-ahead b {
+  margin-right: 0.4em;
+  font-weight: 600;
+  color: #fff;
+}
+.route-page.live .route-place {
+  margin-bottom: calc(var(--u) * 20);
+}
+.route-go {
+  display: flex;
+  align-items: center;
+}
+.route-go .lane-button {
+  margin-right: calc(var(--u) * 60);
+}
+.route-go button[aria-label] {
+  display: grid;
+  place-items: center;
+  width: max(40px, calc(var(--u) * 48));
+  height: max(44px, calc(var(--u) * 56));
+  font-size: calc(var(--u) * 26);
+  color: var(--soft);
+}
+.route-go button[aria-label]:hover {
+  color: var(--lime);
+}
+.route-go .quiet {
+  margin-left: calc(var(--u) * 16);
+}
+.route-list {
+  z-index: 3;
+  left: calc(var(--u) * 712);
+  top: calc(var(--u) * 210);
+  bottom: calc(var(--u) * 222);
+  width: max(270px, calc(var(--u) * 360));
+  display: flex;
+  flex-direction: column;
+  padding: calc(var(--u) * 18) calc(var(--u) * 22) 0;
+  animation: page-in 0.2s both;
+}
+/* A shade that fades out on all sides. No box, no edge. */
+.route-list::before {
+  content: '';
+  position: absolute;
+  inset: calc(var(--u) * -50) calc(var(--u) * -80);
+  z-index: -1;
+  background: #0b100fe6;
+  mask-image:
+    linear-gradient(90deg, #0000, #000 18%, #000 82%, #0000),
+    linear-gradient(#0000, #000 12%, #000 88%, #0000);
+  mask-composite: intersect;
+}
+.route-list header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+.route-list h2 {
+  font: italic 800 max(20px, calc(var(--u) * 30)) / 1 'Strom Race';
+  text-transform: uppercase;
+}
+.route-list header button {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+}
+.route-list > div {
+  overflow-y: auto;
+  padding-bottom: 14px;
+  scrollbar-width: thin;
+  scrollbar-color: #ffffff55 transparent;
+}
+.route-list > div button {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 14px;
+  width: 100%;
+  min-height: 38px;
+  padding: 0.4em 0;
+  text-align: left;
+  color: var(--soft);
+}
+.route-list > div button:hover {
+  color: #fff;
+}
+.route-list [aria-checked='true'] {
+  color: var(--lime) !important;
+  font-weight: 620;
+}
+.route-list small {
+  font: 600 1em Barlow;
+}
+.route-list :focus-visible {
+  outline-offset: -3px;
+}
+.route-profile {
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  pointer-events: none;
+}
+.route-captions span {
+  position: absolute;
+  transform: translateX(-50%);
+  font-size: max(12px, calc(var(--u) * 15));
+  color: var(--soft);
+  white-space: nowrap;
+}
+.route-captions i {
+  position: absolute;
+  width: 3px;
+  margin-left: -1.5px;
+  background: #fff;
+}
+.route-captions .route-from {
+  background: var(--lime);
+}
+.route-from b {
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: max(13px, calc(var(--u) * 20));
+}
+.route-scrub {
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  cursor: ew-resize;
+  touch-action: none;
+}
+.route-page .route-scrub:focus-visible {
+  outline-offset: -4px;
+}
+.route-hint {
+  right: calc(var(--u) * 64);
+  top: calc(var(--u) * 122);
+  font-size: max(12px, calc(var(--u) * 17));
+  color: var(--soft);
+}
+.route-page .osm {
+  right: calc(var(--u) * 20);
+  bottom: calc(var(--u) * 8);
+  z-index: 2;
+}
+.route-page[data-narrow] .route-veil {
+  background: linear-gradient(180deg, #0b100f 9%, #0b100f00 22%, #0b100f00 40%, #0b100f 53%);
+}
+.route-page[data-narrow] .route-copy {
+  left: calc(var(--u) * 28);
+}
+.route-page[data-narrow] .route-place {
+  margin: calc(var(--u) * 20) 0 calc(var(--u) * 18);
+}
+.route-page[data-narrow] .route-go .lane-button {
+  margin-right: calc(var(--u) * 40);
+  font-size: calc(var(--u) * 38);
+  padding: 0 calc(var(--u) * 26) 0 calc(var(--u) * 24);
+}
+.route-page[data-narrow] .route-list {
+  left: calc(var(--u) * 20);
+  right: calc(var(--u) * 20);
+  top: calc(var(--u) * 170);
+  bottom: 52%;
+  width: auto;
+}
+@media (prefers-reduced-motion: reduce) {
+  .route-page,
+  .route-page * {
+    animation: none;
+    transition: none;
+  }
+}
+@media (max-height: 640px) {
+  .route-page[data-narrow] .route-ahead li:nth-child(n + 2) {
+    display: none;
+  }
+}
+/* In a ride the height is shared by the toolbar, the current section and the
+ * profile. Centre the text in the space left by the two fixed-height edges. */
+.route-page.live:not([data-narrow]) .route-copy {
+  top: calc(116 * var(--u));
+  bottom: calc(var(--profile-height) + 10 * var(--u));
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.route-page.live .route-copy > * {
+  flex: none;
+}
+@media (max-height: 679px) {
+  .route-page.live .route-copy h1 {
+    margin-bottom: 10px;
+  }
+  .route-page.live .route-place {
+    margin: 15px 0 10px;
+  }
+  .route-page.live .route-ahead {
+    line-height: 1.52;
+    margin-bottom: 14px;
+  }
+}
+@media (max-height: 480px) {
+  .route-page.live:not([data-narrow]) .route-copy {
+    top: 66px;
+    bottom: var(--profile-height);
+    left: max(20px, 4vw);
+  }
+  .route-page.live .route-copy h1 {
+    margin-bottom: 7px;
+  }
+  .route-page.live .route-go .lane-button {
+    height: 46px;
+    padding: 0 26px 0 21px;
+    font-size: 24px;
+  }
+  .route-page.live .route-place {
+    margin: 12px 0 8px;
+  }
+  .route-page.live .route-place strong {
+    margin-bottom: 4px;
+    font-size: 18px;
+  }
+  .route-page.live .route-copy p b {
+    font-size: 19px;
+  }
+  .route-page.live .route-ahead {
+    margin-bottom: 10px;
+  }
+  .route-page.live .route-ahead li:nth-child(n + 3) {
+    display: none;
+  }
+}
+@media (max-height: 388px) {
+  .route-page.live .route-ahead li:nth-child(n + 2) {
+    display: none;
+  }
+}
+@media (max-height: 340px) {
+  .route-page.live .route-ahead {
+    display: none;
+  }
+}

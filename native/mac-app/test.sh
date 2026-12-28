@@ -1,0 +1,115 @@
+#!/bin/bash
+set -euo pipefail
+
+cd "$(dirname "$0")/../.."
+[[ ! -L .cache ]] || { echo ".cache darf kein Link sein." >&2; exit 1; }
+mkdir -p .cache
+tmp="$(mktemp -d "$PWD/.cache/mac-app-test.XXXXXX")"
+trap 'rm -rf "$tmp"' EXIT
+
+# This is the only server script executed in these tests. No network, UI or Bluetooth.
+fake="$tmp/Fake Resources"
+mkdir -p "$fake"/{dist,scripts,.cache}
+echo index > "$fake/dist/index.html"
+mkdir "$fake/dist/entdecken"
+echo panorama > "$fake/dist/entdecken/index.html"
+echo bridge > "$fake/scripts/ble-bridge.mjs"
+touch "$fake/.cache/strom-ble"
+printf '#!/bin/sh\necho v22.11.0\n' > "$fake/old-node"
+chmod +x "$fake/old-node"
+cat > "$fake/scripts/start.mjs" <<'JS'
+import assert from 'node:assert/strict'
+import { appendFileSync } from 'node:fs'
+assert.deepEqual(process.argv.slice(2), ['--no-build', '--no-open'])
+assert.equal(process.env.NODE_OPTIONS, undefined)
+setTimeout(() => process.exit(1), 10000)
+process.on('SIGTERM', () => {
+  appendFileSync('started', ',stopped')
+  process.exit(0)
+})
+appendFileSync('started', 'started')
+JS
+xcrun --sdk macosx swiftc -swift-version 5 -warnings-as-errors -j 1 -parse-as-library \
+  native/mac-app/Server.swift native/mac-app/tests/ServerTests.swift -o "$tmp/tests"
+# tests/launcher.test.mjs checks the same definition against the real start.mjs.
+# The bundled runtime comes first. An unusable one falls back to an installed Node.
+mkdir "$fake/node"
+printf '#!/bin/sh\necho v22.11.0\n' > "$fake/node/node"
+chmod +x "$fake/node/node"
+version="$(cat "$fake"/scripts/{start,ble-bridge}.mjs "$fake/dist/index.html" "$fake/dist/entdecken/index.html" | shasum -a 256 | cut -d " " -f 1)"
+NODE_OPTIONS=--not-a-node-flag "$tmp/tests" "$fake" "$(command -v node)" "$version"
+
+# Exercise the real packaging script in a separate, disposable producer.
+producer="$tmp/Test Producer"
+web="$tmp/Abnahme 1"
+mkdir -p "$producer"/{native,scripts,public} "$web"/{assets,atmo,havelstadt}
+cp -R native/mac-app native/mac-ble "$producer/native/"
+cp scripts/{start,ble-bridge}.mjs "$producer/scripts/"
+cp public/strom.svg public/strom-klein.svg "$producer/public/"
+mkdir -p "$producer/node_modules" "$producer/src/ort"
+cp -cR node_modules/{three,react,react-dom,scheduler,idb,@phosphor-icons,@fontsource,@fontsource-variable} "$producer/node_modules/"
+echo '[[1,2]]' > "$producer/src/ort/wege.json"
+echo 'export const secret = 1' > "$producer/src/ort/engine.ts"
+cp public/strom.svg public/strom-klein.svg "$web/"
+echo '<title>Strom</title><script type="module" src="/assets/test.js"></script>' > "$web/index.html"
+echo 'export {}' > "$web/assets/test.js"
+echo 'audio' > "$web/atmo/riverside.mp3"
+echo 'geometry' > "$web/havelstadt/lake.bin"
+build="$producer/native/mac-app/build.mjs"
+reject() {
+  if node "$build" "$@" > "$tmp/unexpected" 2>&1; then
+    echo "Fehlerhafter Build akzeptiert: $*" >&2
+    exit 1
+  fi
+}
+reject "$web" # missing helper
+bash "$producer/native/mac-ble/build.sh"
+reject "$web" # missing runtime
+runtime="$(node native/mac-app/runtime.mjs)"
+mkdir "$producer/.cache/runtime"
+cp -cR "$runtime" "$producer/.cache/runtime/"
+echo changed >> "$producer/.cache/runtime/${runtime##*/}/node"
+reject "$web" # modified runtime
+cp "$runtime/node" "$producer/.cache/runtime/${runtime##*/}/node"
+reject "$producer" # source checkout
+reject "$web" "$tmp" # no custom output path
+for file in Fahrt.gpx .env credentials.json Strom-Probe-2026-12-27.csv; do
+  touch "$web/$file"
+  reject "$web"
+  rm "$web/$file"
+done
+ln -s "$producer/scripts/start.mjs" "$web/leak.js"
+reject "$web"
+rm "$web/leak.js"
+mv "$producer/.cache" "$producer/cache"
+ln -s cache "$producer/.cache"
+reject "$web"
+rm "$producer/.cache"
+mv "$producer/cache" "$producer/.cache"
+mkdir "$producer/.cache/Strom.app"
+echo keep > "$producer/.cache/Strom.app/marker"
+app="$(node "$build" "$web")"
+[[ "$app" == "$producer/.cache/strom-app-"*"/Strom.app" ]]
+[[ "$(cat "$producer/.cache/Strom.app/marker")" == keep ]]
+mv "$app" "$tmp/Strom.app"
+app="$tmp/Strom.app"
+resources="$app/Contents/Resources"
+diff -r "$web" "$resources/dist"
+diff -r "$producer/scripts" "$resources/scripts"
+cmp "$producer/.cache/strom-ble" "$resources/.cache/strom-ble"
+[[ -x "$resources/.cache/strom-ble" && -s "$resources/Strom.icns" ]]
+[[ -z "$(find "$app" -type l -print)" ]]
+[[ -z "$(find "$app" -name node_modules)" ]]
+[[ "$("$resources/node/node" --version)" == "${runtime##*/}" ]]
+grep -q 'Node.js v22' "$resources/Lizenzen/Lizenzen.html"
+[[ "$(unzip -Z1 "$resources/Lizenzen/Strom-Kartendaten.zip" | grep -v '/$' | sort | xargs)" == \
+  "Strom-Kartendaten/LIESMICH.txt Strom-Kartendaten/ort/wege.json" ]]
+echo 'changed' > "$web/index.html"
+rm -rf "$producer" "$web"
+plutil -lint "$app/Contents/Info.plist"
+plutil -lint "$resources"/{de,en}.lproj/InfoPlist.strings
+lipo "$app/Contents/MacOS/Strom" -verify_arch arm64
+codesign --verify --strict "$resources/.cache/strom-ble"
+codesign --verify --strict "$resources/node/node"
+codesign --verify --deep --strict "$app"
+echo "OK – vollständige, verschiebbare und signierte lokale Kopie"

@@ -1,0 +1,167 @@
+/* Lower right half of the cockpit: the ride control and the ride menu.
+   Both end in the three slanted lanes of the brand. The slant matches --slant in menu-bar.css. */
+.ride-bottom {
+  --slant: -14.574deg;
+  --lanes: linear-gradient(
+    90deg,
+    var(--lime) 0 4px,
+    transparent 0 7px,
+    #5fd070 0 11px,
+    transparent 0 14px,
+    #2aa79f 0 18px
+  );
+}
+
+/* Ride control. A plain tint, because blurring the live 3D view is costly. */
+.fan[data-open] {
+  /* Closes the gaps between the actions, so the pointer can cross them. */
+  pointer-events: auto;
+}
+.fan .transport-switch span {
+  color: #14161a;
+  transition:
+    transform 0.28s var(--smooth),
+    color 0.18s,
+    background 0.18s;
+}
+.fan:not([data-open]) .transport-switch span {
+  color: #fff;
+  background: #12161ab8;
+  box-shadow: none;
+  transform: scale(0.92);
+}
+.fan:not([data-open]) .lap-ring circle:first-child {
+  stroke: #ffffff3d;
+}
+.fan :is(.transport-name, .demo-input span, .demo-input svg, .transport-finish > span) {
+  transition:
+    opacity 0.18s,
+    transform 0.28s var(--smooth);
+}
+.fan .transport-finish {
+  position: relative;
+  padding-right: 32px;
+  /* The lanes reach into the free space beside the control and take no width from the place name. */
+  margin-right: -32px;
+}
+.fan .transport-finish > span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+/* Folded, the lanes sit beside the pause button and show that there is more. */
+.fan .transport-finish::after {
+  content: '';
+  position: absolute;
+  left: calc(100% - 22px);
+  top: 50%;
+  width: 18px;
+  height: 20px;
+  transform: translateY(-50%) skewX(var(--slant));
+  background: var(--lanes);
+  transition: left 0.28s var(--smooth);
+}
+.fan:not([data-open]) :is(.transport-name, .demo-input span, .demo-input svg) {
+  opacity: 0;
+  transform: translateX(12px);
+}
+.fan:not([data-open]) .transport-finish > span {
+  opacity: 0;
+  transform: translateX(-12px);
+}
+.fan:not([data-open]) .transport-finish::after {
+  left: 4px;
+}
+/* A short detour of the pointer does not fold the actions away. */
+.fan:not([data-open])
+  :is(
+    .transport-name,
+    .demo-input span,
+    .demo-input svg,
+    .transport-finish > span,
+    .transport-switch span
+  ),
+.fan:not([data-open]) .transport-finish::after {
+  transition-delay: 0.25s;
+}
+.fan .demo-input .icon-button:hover {
+  background: none;
+}
+
+/* Ride menu. Never wider than the six symbols it replaces, so the place name keeps its room. */
+.cockpit .tools {
+  --tool: calc(var(--control) - 6px);
+  gap: clamp(0px, 0.3vw, 8px);
+  padding: 0;
+}
+.cockpit .tools::after {
+  content: '';
+  flex: none;
+  width: 18px;
+  height: 20px;
+  margin: 0 3px 0 6px;
+  transform: skewX(var(--slant));
+  background: var(--lanes);
+}
+.cockpit .tools .icon-button {
+  position: relative;
+  width: var(--tool);
+  border-radius: 0;
+}
+.cockpit .tools .icon-button:hover {
+  background: none;
+}
+.cockpit .tools .icon-button + .icon-button::before {
+  content: '';
+  position: absolute;
+  left: calc(clamp(0px, 0.3vw, 8px) / -2);
+  top: 27%;
+  height: 46%;
+  width: 1px;
+  transform: skewX(var(--slant));
+  background: linear-gradient(transparent, #ffffff52 20%, #ffffff52 80%, transparent);
+}
+@media (max-width: 950px) {
+  .cockpit .tools {
+    --tool: 36px;
+  }
+}
+@media (max-width: 799px) and (min-height: 521px), (max-width: 639px) {
+  .cockpit .tools {
+    --tool: 42px;
+  }
+}
+@media (max-width: 480px) {
+  .cockpit .tools {
+    --tool: 36px;
+  }
+}
+@media (max-width: 375px) {
+  .cockpit .tools {
+    --tool: 31px;
+  }
+}
+@media (max-height: 520px) {
+  .cockpit .tools {
+    --tool: 29px;
+  }
+}
+/* Keep the finish hit area and statistics disjoint at the single-row landscape cutoff. */
+@media (min-width: 640px) and (max-width: 679px) and (max-height: 520px) {
+  .cockpit .tools {
+    gap: 0;
+  }
+  .cockpit .tools::after {
+    margin: 0 0 0 3px;
+  }
+  .cockpit .tools .icon-button + .icon-button::before {
+    left: 0;
+  }
+}
+
+@media (pointer: coarse) {
+  .cockpit .tools .icon-button,
+  .fan .demo-input .icon-button {
+    height: 44px;
+  }
+}

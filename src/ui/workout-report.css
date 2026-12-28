@@ -1,0 +1,507 @@
+/* Sections of a workout: the ride on the left, three slanted lanes, the course of the sections on the
+   right. The lanes come from workoutLanes in workoutSections.ts. The text keeps clear of them. */
+.workout-report .data-veil {
+  /* Follows the lean of the lanes and fades into the picture, so the list has no edge of its own. */
+  background:
+    linear-gradient(180deg, #0b100fcc 0, #0b100f00 34%),
+    linear-gradient(104.574deg, #0b100fd1 0, #0b100fb3 26%, #0b100fe0 42%, #0b100feb 100%);
+}
+.workout-page {
+  z-index: 1;
+  inset: 0;
+  transition: opacity 150ms ease-out;
+}
+.workout-report .data-lanes[data-morphing] ~ .workout-page {
+  opacity: 0;
+  transition: none;
+}
+.workout-page p,
+.workout-page ol,
+.workout-page ul,
+.workout-page dl {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.workout-page p {
+  font-size: inherit;
+  line-height: 1.4;
+  letter-spacing: inherit;
+  color: var(--soft);
+}
+.workout-page strong {
+  font: 600 max(19px, calc(var(--u) * 28)) / 1.05 Barlow;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: #fff;
+}
+.workout-page strong small {
+  font-size: 0.62em;
+  color: var(--soft);
+}
+/* The ride */
+.workout-head {
+  position: absolute;
+  left: calc(var(--u) * 64);
+  top: calc(var(--u) * 84);
+  bottom: calc(var(--u) * 24);
+  display: flex;
+  flex-direction: column;
+  width: calc(var(--u) * 390);
+  /* Further down the lanes would cross the overview. */
+  max-height: calc(var(--u) * 700);
+}
+.workout-head > * {
+  flex: none;
+}
+.workout-head .report-up {
+  align-self: flex-start;
+}
+.workout-head h1 {
+  margin-top: calc(var(--u) * 16);
+  font-size: calc(var(--u) * 64);
+  white-space: nowrap;
+}
+.workout-head > p {
+  max-width: calc(var(--u) * 350);
+  margin-top: calc(var(--u) * 10);
+}
+.workout-head dl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(var(--u) * 16) calc(var(--u) * 34);
+  max-width: calc(var(--u) * 300);
+  margin-top: calc(var(--u) * 24);
+}
+.workout-head dl div {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+}
+.workout-head dt {
+  font-size: max(12px, calc(var(--u) * 16));
+  line-height: 1.35;
+  color: var(--soft);
+}
+.workout-head dd {
+  margin: 0;
+  font: 600 max(22px, calc(var(--u) * 42)) / 1.05 Barlow;
+  font-variant-numeric: tabular-nums;
+}
+.workout-head dd small {
+  color: var(--soft);
+  font-size: max(14px, 0.54em);
+  font-weight: 500;
+  white-space: nowrap;
+}
+/* Several plans can need more room than there is. */
+.workout-head nav {
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  min-height: 68px;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #ffffff59 transparent;
+  width: calc(var(--u) * 250);
+  margin-top: calc(var(--u) * 22);
+}
+.workout-head nav button {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.8em;
+  min-height: 34px;
+  white-space: nowrap;
+  color: var(--soft);
+}
+.workout-head nav b {
+  font: 600 max(17px, calc(var(--u) * 24)) / 1 Barlow;
+  font-variant-numeric: tabular-nums;
+  color: #fff;
+}
+.workout-head nav button:hover,
+.workout-head nav button:hover b {
+  color: var(--lime);
+}
+/* The sections */
+.workout-body {
+  position: absolute;
+  left: calc(var(--u) * 610);
+  right: calc(var(--u) * 52);
+  top: calc(var(--u) * 84);
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  max-width: calc(var(--u) * 1240);
+}
+.workout-columns {
+  display: grid;
+  /* The last column holds the button for the details. */
+  grid-template-columns: calc(var(--u) * 134) calc(var(--u) * 200) minmax(0, 1fr) 32px;
+  column-gap: calc(var(--u) * 24);
+}
+.workout-measure {
+  display: grid;
+  grid-template-columns: calc(var(--u) * 118) minmax(0, 1fr);
+  column-gap: calc(var(--u) * 16);
+}
+/* The same gutter keeps the scale exactly above the lanes of the list. */
+.workout-scale,
+.workout-list {
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  padding-right: calc(var(--u) * 12);
+}
+.workout-scale {
+  flex: none;
+  overflow: hidden;
+  padding-bottom: calc(var(--u) * 8);
+  font-size: max(12px, calc(var(--u) * 16));
+  font-weight: 560;
+  white-space: nowrap;
+  color: var(--soft);
+}
+.workout-axis {
+  display: flex;
+  justify-content: space-between;
+}
+.workout-axis i {
+  font-style: normal;
+}
+.workout-list {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  padding-bottom: calc(var(--u) * 56);
+  scrollbar-color: #ffffff59 transparent;
+  mask-image: linear-gradient(
+    180deg,
+    #0000,
+    #000 calc(var(--u) * 14),
+    #000 calc(100% - var(--u) * 56),
+    #0000
+  );
+}
+.workout-report :is(.workout-list, .workout-head nav button):focus-visible {
+  outline-offset: -3px;
+}
+.workout-list .workout-before {
+  padding-top: calc(var(--u) * 16);
+}
+.workout-list h2 {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5em;
+  padding-top: calc(var(--u) * 20);
+  font-size: max(21px, calc(var(--u) * 34));
+  white-space: nowrap;
+}
+.workout-list section + section h2 {
+  padding-top: calc(var(--u) * 46);
+}
+.workout-list h2::before {
+  content: '';
+  align-self: center;
+  width: 1em;
+  height: 0.62em;
+  transform: skewX(var(--slant));
+  background: linear-gradient(
+    90deg,
+    var(--lime) 0 46%,
+    transparent 0 54%,
+    #5fd070 0 72%,
+    transparent 0 80%,
+    #2aa79f 0
+  );
+}
+.workout-list h2 small {
+  font:
+    560 var(--text) / 1.2 Geist,
+    sans-serif;
+  letter-spacing: -0.012em;
+  text-transform: none;
+  color: var(--soft);
+}
+/* Also holds the hidden labels, which would otherwise not scroll with their row. */
+.workout-row {
+  position: relative;
+  padding-top: calc(var(--u) * 22);
+  font-size: max(12px, calc(var(--u) * 16));
+  line-height: 1.35;
+  color: var(--soft);
+}
+.workout-time,
+.workout-goal {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--u) * 3);
+}
+.workout-row .workout-time {
+  font-variant-numeric: tabular-nums;
+}
+.workout-goal em {
+  font-style: normal;
+  font-size: var(--text);
+  color: #fff;
+}
+.workout-row .workout-adjusted {
+  color: var(--lime);
+}
+.workout-result {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--u) * 7);
+  min-width: 0;
+}
+/* On wide windows the scale above the list already names the columns. */
+.workout-report:not([data-narrow]) .workout-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.workout-row .workout-missing {
+  color: #fff;
+}
+.workout-more {
+  grid-area: 1 / -2;
+  display: grid;
+  place-items: center;
+  height: 32px;
+  /* Centred on the line of the values. */
+  margin-top: calc((max(19px, var(--u) * 28) * 1.05 - 32px) / 2);
+  color: var(--soft);
+}
+.workout-more:hover,
+.workout-more[aria-expanded='true'] {
+  color: var(--lime);
+}
+.workout-more svg {
+  transition: transform 150ms ease-out;
+}
+.workout-more[aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}
+.workout-details:not([hidden]) {
+  grid-column: 2 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(var(--u) * 4) 1.6em;
+  padding-top: calc(var(--u) * 10);
+}
+.workout-details div {
+  display: flex;
+  gap: 0.5em;
+}
+.workout-details dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  color: #fff;
+}
+/* The lanes of a section carry its measurements */
+.workout-lane {
+  position: relative;
+  display: flex;
+  align-self: center;
+  height: max(9px, calc(var(--u) * 14));
+  transform: skewX(var(--slant));
+  background: #ffffff24;
+}
+.workout-lane i {
+  flex: none;
+  background: var(--lime);
+}
+.workout-lane b {
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  width: 3px;
+  margin-left: -1.5px;
+  background: #fff;
+  box-shadow: 0 0 0 1.5px #0b100f;
+}
+.workout-measure > div > .workout-lane {
+  margin-top: calc((max(19px, var(--u) * 28) * 1.05 - max(9px, var(--u) * 14)) / 2);
+}
+[data-zone='below'] {
+  --zone: #2aa79f;
+}
+[data-zone='inside'] {
+  --zone: var(--lime);
+}
+[data-zone='above'] {
+  --zone: #ffb58a;
+}
+.workout-lane [data-zone] {
+  background: var(--zone);
+}
+.workout-page :is(.workout-zones, .workout-off) {
+  padding-top: calc(var(--u) * 7);
+}
+.workout-zones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.3em;
+}
+.workout-zones li {
+  white-space: nowrap;
+}
+.workout-zones li::before {
+  content: '';
+  display: inline-block;
+  width: 0.5em;
+  height: 0.75em;
+  margin-right: 0.45em;
+  transform: skewX(var(--slant));
+  background: var(--zone);
+}
+.workout-zones b {
+  font-weight: 620;
+  font-variant-numeric: tabular-nums;
+  color: #fff;
+}
+.workout-remarks {
+  display: grid;
+  gap: calc(var(--u) * 6);
+  max-width: 46em;
+  padding-top: calc(var(--u) * 40);
+  font-size: max(12px, calc(var(--u) * 16));
+}
+.workout-remarks b {
+  margin-right: 0.4em;
+  font-weight: 620;
+  color: #fff;
+}
+.workout-remarks summary {
+  width: fit-content;
+  min-height: 32px;
+  align-content: center;
+  cursor: pointer;
+  font-weight: 560;
+  list-style: none;
+  text-decoration: underline;
+  text-decoration-color: #ffffff66;
+  text-underline-offset: 0.3em;
+  color: var(--soft);
+}
+.workout-remarks summary::-webkit-details-marker {
+  display: none;
+}
+.workout-remarks summary:hover {
+  color: var(--lime);
+}
+.workout-remarks details p {
+  padding-top: calc(var(--u) * 6);
+}
+.workout-empty {
+  position: absolute;
+  left: calc(var(--u) * 610);
+  right: calc(var(--u) * 64);
+  top: calc(var(--u) * 250);
+}
+.workout-empty h2 {
+  font-size: calc(var(--u) * 62);
+}
+.workout-empty p {
+  max-width: 34em;
+  margin-top: calc(var(--u) * 16);
+  font-size: max(14px, calc(var(--u) * 21));
+}
+/* Phones, upright and low windows: one column that scrolls as a whole above the lanes */
+.workout-report[data-narrow] .data-veil {
+  background: linear-gradient(180deg, #0b100fd9 0, #0b100fe0 40%, #0b100fc7 100%);
+}
+[data-narrow] .workout-page {
+  top: calc(var(--u) * 72);
+  bottom: calc(var(--u) * 34);
+  padding: 0 var(--gap) calc(var(--u) * 40);
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  mask-image: linear-gradient(
+    180deg,
+    #0000,
+    #000 calc(var(--u) * 12),
+    #000 calc(100% - var(--u) * 40),
+    #0000
+  );
+}
+[data-narrow] :is(.workout-head, .workout-body, .workout-empty) {
+  position: static;
+  width: auto;
+  max-width: none;
+}
+.workout-report[data-narrow] .workout-head h1 {
+  margin-top: calc(var(--u) * 10);
+  font-size: calc(var(--u) * 52);
+}
+[data-narrow] .workout-head {
+  max-height: none;
+  padding-top: calc(var(--u) * 14);
+}
+[data-narrow] .workout-head :is(p, dl) {
+  max-width: none;
+}
+[data-narrow] .workout-head nav {
+  overflow: visible;
+  width: auto;
+  max-width: 380px;
+}
+[data-narrow] .workout-head nav button {
+  min-height: 44px;
+  align-items: center;
+}
+[data-narrow] .workout-scale {
+  display: none;
+}
+[data-narrow] .workout-list {
+  padding: 0;
+  overflow: visible;
+  mask-image: none;
+}
+[data-narrow] .workout-list h2 {
+  flex-wrap: wrap;
+  padding-top: calc(var(--u) * 40);
+}
+[data-narrow] .workout-row {
+  grid-template-columns: max(76px, calc(var(--u) * 120)) minmax(0, 1fr) 44px;
+  row-gap: calc(var(--u) * 10);
+  padding-top: calc(var(--u) * 30);
+}
+[data-narrow] .workout-result {
+  grid-column: 1 / -1;
+}
+/* The label of the target stands above its value. The time starts on the line of the value. */
+[data-narrow] .workout-row .workout-time {
+  padding-top: calc(1.35em + var(--u) * 3);
+}
+[data-narrow] .workout-more {
+  height: 44px;
+  margin-top: 0;
+}
+[data-narrow] .workout-details:not([hidden]) {
+  grid-column: 1 / -1;
+  padding-top: 0;
+}
+[data-narrow] .workout-remarks summary {
+  min-height: 44px;
+}
+/* Keep the slanted tip and the end marker of a full bar inside its row. */
+[data-narrow] .workout-measure {
+  padding-right: 6px;
+  grid-template-columns: max(76px, calc(var(--u) * 120)) minmax(0, 1fr);
+  column-gap: calc(var(--u) * 24);
+}
+[data-narrow] .workout-empty {
+  padding-top: calc(var(--u) * 50);
+}
+[data-narrow] .workout-empty h2 {
+  font-size: calc(var(--u) * 44);
+}

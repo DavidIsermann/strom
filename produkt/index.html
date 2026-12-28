@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Strom Urban Cycling</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="The urban cycling app for your indoor trainer. Four 3D rides through Düsseldorf and Berlin, for Macs with Apple silicon.">
+<meta name="claude:search" content="Product page for Strom, an urban cycling app for the Mac. Shows four 3D rides in Düsseldorf and Berlin as films, the cockpit, training, the kit room and live statistics, with download and installation steps. In English and German. Dark page with green lanes.">
+<meta name="theme-color" content="#0b100f">
+<meta property="og:title" content="Strom Urban Cycling App">
+<meta property="og:description" content="Ride through Düsseldorf and Berlin in 3D on your indoor trainer. For Macs with Apple silicon.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://jwckr.github.io/strom/">
+<meta property="og:image" content="https://jwckr.github.io/strom/medien/sonne.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/svg+xml" href="medien/strom-klein.svg">
+<style>
+@font-face{font-family:Barlow SC;font-weight:800;font-style:italic;font-display:swap;src:url(medien/barlow-800i.woff2) format("woff2")}
+@font-face{font-family:Geist;font-weight:100 900;font-display:swap;src:url(medien/geist.woff2) format("woff2")}
+:root{color-scheme:dark;--bg:#0b100f;--ink:#f4f8f5;--soft:#c6d1cb;--lime:#c0fb5e;--green:#5fd070;--teal:#1a857f}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth}
+html[lang=en] span[lang=de],html[lang=de] span[lang=en]{display:none}
+#sprache{font:inherit;font-weight:600;color:var(--ink);background:none;border:0;padding:10px 0;min-width:30px;cursor:pointer}#sprache:hover{color:var(--lime)}#sprache:focus-visible{outline:3px solid #fff;outline-offset:4px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Geist,system-ui,sans-serif;overflow-x:clip}
+img,video{display:block;max-width:100%}img{height:auto}
+a{color:inherit}
+p{margin:0;max-width:34em;color:var(--soft);text-wrap:pretty}
+h1,h2,h3,.go{font-family:"Barlow SC","Barlow Semi Condensed","Arial Narrow",sans-serif;font-weight:800;font-style:italic;text-transform:uppercase;line-height:.95;margin:0;text-wrap:balance}
+h1{font-size:clamp(44px,8.2vw,118px)}
+h2{font-size:clamp(38px,5.6vw,80px)}
+h3{font-size:clamp(28px,3.2vw,44px)}
+.pad{padding-inline:max(5vw,18px)}
+.go{display:inline-block;position:relative;margin:0 38px 0 8px;padding:17px 30px 16px;font-size:clamp(23px,2.2vw,30px);line-height:1;color:#0b100f;text-decoration:none;isolation:isolate}
+.go::before{content:"";position:absolute;inset:0;z-index:-1;transform:skewX(-14deg);background:var(--lime);box-shadow:14px 0 0 -0px var(--bg),18px 0 0 var(--green),28px 0 0 var(--bg),32px 0 0 var(--teal)}
+.go:hover::before{background:#d8ff97}
+a:focus-visible,.go:focus-visible{outline:3px solid #fff;outline-offset:5px}
+/* Fahrt: Die Bühne bleibt stehen, beim Scrollen schiebt sich die nächste Stadt schräg darüber. */
+.ride{height:340svh}
+.stage{position:sticky;top:0;height:100svh;min-height:560px;overflow:hidden;background:var(--bg)}
+.stage header{position:absolute;z-index:3;inset:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:20px;padding-top:26px}
+.stage header img{width:58px}
+.stage nav{display:flex;gap:26px}
+.stage nav a{padding:10px 0;text-decoration:none;font-weight:500}
+.stage nav a:hover{color:var(--lime)}
+.scene{position:absolute;inset:0;display:grid;align-items:end;padding-block:110px clamp(34px,6vh,72px);isolation:isolate}
+.scene+.scene{visibility:hidden}
+.scene>video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:72% 50%;z-index:-2}
+.scene::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(78deg,#0b100ff2 8%,#0b100f99 42%,#0b100f00 68%),linear-gradient(0deg,#0b100f 0,#0b100f00 34%),linear-gradient(180deg,#0b100fd9,#0b100f00 190px)}
+.edge{position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none}
+.edge path:nth-child(1){fill:var(--lime)}.edge path:nth-child(2){fill:var(--green)}.edge path:nth-child(3){fill:var(--teal)}
+.lead{display:grid;gap:22px;max-width:800px}
+.lead>p{font-size:clamp(18px,1.6vw,22px);color:var(--ink);max-width:27em}
+.lead small{color:var(--soft);font-size:15px}
+.place{display:flex;align-items:end;gap:clamp(18px,3vw,48px)}
+.place svg{flex:none;height:clamp(110px,24vh,260px);width:auto;overflow:visible;fill:none;stroke:var(--lime);stroke-width:4;stroke-linejoin:round}
+.place strong{display:block;font:italic 800 clamp(40px,8.6vw,136px)/.88 "Barlow SC","Arial Narrow",sans-serif;text-transform:uppercase}
+.place p{font-size:clamp(18px,1.6vw,22px);color:var(--ink);margin-top:14px}
+/* Strecken */
+.lanes{display:block;width:100%;height:auto;margin-block:-1px}
+.routes{display:grid;gap:4px}
+.route{position:relative;display:grid;align-items:end;min-height:clamp(340px,44vw,620px);overflow:hidden;padding-block:34px}
+.route video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}
+.route::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(0deg,#0b100fee,#0b100f33 58%,#0b100f00)}
+.route>div{display:flex;align-items:end;gap:clamp(18px,3vw,44px)}
+.route svg{flex:none;height:clamp(110px,15vw,210px);width:auto;overflow:visible;fill:none;stroke:var(--lime);stroke-width:4;stroke-linejoin:round}
+.route p{margin-top:8px;color:var(--ink)}
+.route b{white-space:nowrap;font-weight:600;color:var(--lime);font-variant-numeric:tabular-nums}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+/* App */
+.intro{display:grid;gap:18px;padding-block:clamp(64px,9vw,140px) clamp(30px,4vw,56px)}
+.shot{padding-inline:max(3vw,0px)}
+.shot img{width:100%;border-radius:clamp(8px,1.2vw,18px)}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:34px clamp(24px,4vw,64px);padding-block:clamp(30px,4vw,56px)}
+.facts h3,.split h3{font-size:clamp(25px,2.3vw,34px);margin-bottom:10px}
+.split{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(0,1fr);align-items:center;gap:clamp(24px,4vw,64px);padding-block:clamp(20px,3vw,44px);padding-right:max(5vw,18px)}
+.split img{width:100%;border-radius:0 clamp(8px,1.2vw,18px) clamp(8px,1.2vw,18px) 0}
+.split.flip{grid-template-columns:minmax(0,1fr) minmax(0,1.75fr);padding:clamp(20px,3vw,44px) 0 clamp(20px,3vw,44px) max(5vw,18px)}
+.split.flip img{border-radius:clamp(8px,1.2vw,18px) 0 0 clamp(8px,1.2vw,18px)}
+.wide{width:100%;margin-top:clamp(40px,6vw,90px);max-height:92svh;object-fit:cover;object-position:62% 60%}
+/* Laden */
+.load{background:var(--lime);color:#0b100f;padding-block:clamp(54px,7vw,110px)}
+.load p,.load li{color:#1c2a18}
+.load .go{color:var(--ink);margin-top:26px}
+.load .go::before{background:#0b100f;box-shadow:14px 0 0 var(--lime),18px 0 0 #1d5a3c,28px 0 0 var(--lime),32px 0 0 var(--teal)}
+.load .go:hover::before{background:#1d2b27}
+.load a:focus-visible{outline-color:#0b100f}
+.load .cols{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:40px clamp(30px,6vw,100px)}
+ol{margin:0;padding:0;list-style:none;counter-reset:n;display:grid;gap:22px;align-content:start}
+ol li{counter-increment:n;display:grid;grid-template-columns:52px minmax(0,1fr)}
+ol li::before{content:counter(n);font:italic 800 46px/.9 "Barlow SC","Arial Narrow",sans-serif;color:#0b100f}
+ol b{color:#0b100f;font-weight:650}
+.early .intro{padding-bottom:0}
+footer{padding-block:24px 40px;color:var(--soft);font-size:15px;border-top:1px solid #ffffff1f}
+footer p{max-width:60em}footer p+p{margin-top:12px}
+@media(max-width:760px){
+.stage nav{gap:18px}.pair,.facts,.load .cols{grid-template-columns:minmax(0,1fr)}
+.scene>video{object-position:78% 50%;height:72%}
+.scene{background:var(--bg)}
+.place svg{height:92px}.place strong{font-size:clamp(34px,10.4vw,72px)}
+.scene::after{background:linear-gradient(0deg,#0b100f 30%,#0b100fb0 48%,#0b100f00 76%),linear-gradient(180deg,#0b100fd9,#0b100f00 150px)}
+.split,.split.flip{grid-template-columns:minmax(0,1fr);padding-inline:0}
+.split div{padding-inline:18px}.split.flip div{order:2}
+.split img,.split.flip img{border-radius:0}.shot{padding:0}.shot img{border-radius:0}
+.route{min-height:400px}.wide{height:440px;object-position:68% 50%}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<section class="ride" id="fahrt">
+  <div class="stage">
+    <header class="pad">
+      <a href="#fahrt" aria-label="[[Back to the start||Zum Anfang]]"><img src="medien/strom-marke.svg" alt="Strom" width="58" height="62"></a>
+      <nav aria-label="[[Page||Seite]]"><a href="#strecken">[[Rides||Strecken]]</a><a href="#app">App</a><a href="#laden">[[Download||Laden]]</a><button type="button" id="sprache" aria-label="[[Auf Deutsch lesen||Read in English]]">[[DE||EN]]</button></nav>
+    </header>
+    <div class="scene pad">
+      <video src="medien/rheinufer.mp4" poster="medien/rheinufer.jpg" muted loop playsinline autoplay aria-label="[[Riding along the Rhine in Düsseldorf with the Rheinturm ahead||Fahrt am Düsseldorfer Rheinufer mit Rheinturm]]"></video>
+      <div class="lead">
+        <h1>Strom<br>Urban Cycling App</h1>
+        <div><a class="go" href="#laden">[[Download for Mac||Für Mac laden]]</a></div>
+        <small>[[Very early version 0.1, for Macs with Apple silicon.||Sehr frühe Version 0.1, für Macs mit Apple-Chip.]]</small>
+      </div>
+    </div>
+    <!--SZENEN-->
+    <svg class="edge" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path/><path/><path/></svg>
+  </div>
+</section>
+
+<section id="strecken">
+  <div class="intro pad">
+    <h2>[[Two cities, four loops||Zwei Städte, vier Runden]]</h2>
+    <p>[[The routes follow real paths. Roads, elevation and buildings come from open map and survey data, rebuilt for the game.||Die Strecken folgen echten Wegen. Straßen, Höhen und Gebäude stammen aus offenen Karten- und Vermessungsdaten und sind für das Spiel nachgebaut.]]</p>
+  </div>
+  <div class="routes"><!--RUNDEN--></div>
+</section>
+
+<svg class="lanes" viewBox="0 0 1440 240" fill="none" aria-hidden="true">
+  <g stroke-width="26"><path stroke="#c0fb5e" d="M0 60H980C1120 60 1130 180 1270 180H1440"/><path stroke="#5fd070" d="M0 92H966C1106 92 1116 212 1256 212H1440" /><path stroke="#1a857f" d="M0 28H994C1134 28 1144 148 1284 148H1440"/></g>
+</svg>
+
+<section id="app">
+  <div class="intro pad">
+    <h2>[[Watts, heart rate and road in view||Watt, Puls, Strecke im Blick]]</h2>
+    <p>[[Strom reads power and heart rate over Bluetooth. Your power sets the pace, and climbs slow you down as they would outside.||Strom liest Leistung und Puls per Bluetooth. Die Leistung bestimmt dein Tempo, die Steigung bremst dich wie draußen.]]</p>
+  </div>
+  <div class="shot"><img src="[[medien/cockpit-en.webp||medien/cockpit-de.webp]]" width="2400" height="1500" loading="lazy" alt="[[Cockpit during a demo ride at Burgplatz, showing power, speed, time and map||Cockpit während einer Probefahrt am Burgplatz mit Leistung, Tempo, Fahrzeit und Karte]]"></div>
+  <div class="facts pad">
+    <div><h3>[[Ride it your way||Fahren, wie es passt]]</h3><p>[[Ride freely, hold a power target or stay in your heart rate range. Add a warm-up and cooldown if you like.||Frei, mit Wattziel oder in deinem Pulsbereich. Warm-up und Cooldown kannst du dazunehmen.]]</p></div>
+    <div><h3>[[A finish to ride for||Ein Ziel vor Augen]]</h3><p>[[Set minutes or kilometres. Strom suggests a route and puts up a finish line, with a crowd where there is room.||Gib Minuten oder Kilometer vor. Strom schlägt eine Strecke vor und baut dir eine Ziellinie auf, mit Publikum, wo Platz ist.]]</p></div>
+    <div><h3>[[Your data stays here||Deine Daten bleiben hier]]</h3><p>[[Ride log, profile and readings live only in the browser on your Mac. You can export your rides.||Fahrtenbuch, Profil und Messwerte liegen nur im Browser auf deinem Mac. Deine Fahrten kannst du exportieren.]]</p></div>
+  </div>
+  <div class="split">
+    <img src="[[medien/umkleide-en.webp||medien/umkleide-de.webp]]" width="2400" height="1500" loading="lazy" alt="[[Kit room with seven jerseys, colours and a rider you can turn||Umkleide mit sieben Trikots, Farben und einem drehbaren Fahrer]]">
+    <div><h3>[[Wear what you like||Zieh an, was du willst]]</h3><p>[[Seven jerseys, your own colours, a name and number on your back. Helmet, rider and bike are yours to set up too.||Sieben Trikots, eigene Farben, Name und Nummer auf dem Rücken. Dazu Helm, Figur und Rad.]]</p></div>
+  </div>
+  <div class="split flip">
+    <div><h3>[[Look back at every second||Jede Sekunde nachlesen]]</h3><p>[[Open live statistics mid-ride. Afterwards you get charts, splits and climbs, and you can replay the whole ride in 3D.||Die Live-Statistik öffnest du mitten in der Fahrt. Danach siehst du Kurven, Zwischenzeiten und Anstiege und kannst die Fahrt in 3D noch einmal ansehen.]]</p></div>
+    <img src="[[medien/live-en.webp||medien/live-de.webp]]" width="2400" height="1500" loading="lazy" alt="[[Live statistics with power and speed during the ride||Live-Statistik mit Leistung und Tempo während der Fahrt]]">
+  </div>
+</section>
+
+<video src="medien/sonne.mp4" class="wide" poster="medien/sonne.jpg" muted loop playsinline preload="none" aria-label="[[Riding into the evening sun on the Rhine promenade in Düsseldorf||Fahrt in die Abendsonne an der Düsseldorfer Rheinpromenade]]"></video>
+
+<section class="load pad" id="laden">
+  <div class="cols">
+    <div>
+      <h2>[[Strom for your Mac||Strom für deinen Mac]]</h2>
+      <p style="margin-top:18px">[[You need a Mac with Apple silicon, macOS 13 or later and Google Chrome. To train, add a Bluetooth trainer (FTMS). To look around, the demo ride is enough.||Mac mit Apple-Chip ab macOS 13 und Google Chrome. Für ein Training brauchst du eine Rolle mit Bluetooth (FTMS). Zum Ausprobieren reicht die Probefahrt.]]</p>
+      <a class="go" id="download" href="{{ziel}}">[[Download Strom 0.1||Strom 0.1 laden]]</a>
+      <p style="margin-top:20px;font-size:15px">[[About 390 MB, both cities included. The app starts in German. To switch, open the gear, then Bedienung, and click English.||Rund 390 MB, beide Städte sind enthalten.]]</p>
+      <p style="margin-top:12px;font-size:15px">[[Strom is open source. The code and a guide to building it yourself are on <a href="{{github}}">GitHub</a>.||Strom ist Open Source. Den Code und eine Anleitung zum Selberbauen findest du auf <a href="{{github}}">GitHub</a>.]]</p>
+    </div>
+    <ol>
+      <li><span>[[<b>Drag it to Applications.</b> Open the downloaded image and drag Strom onto the folder next to it.||<b>In „Programme“ ziehen.</b> Öffne das geladene Image und ziehe Strom in den Ordner daneben.]]</span></li>
+      <li><span>[[<b>Open it once.</b> macOS says it cannot verify the app. Click Done.||<b>Einmal öffnen.</b> macOS meldet, dass es die App nicht überprüfen kann. Klicke auf „Fertig“.]]</span></li>
+      <li><span>[[<b>Allow it.</b> In System Settings, Privacy &amp; Security, choose Open Anyway next to Strom. You do this once, because Strom is not notarised by Apple yet.||<b>Freigeben.</b> Unter Systemeinstellungen, Datenschutz &amp; Sicherheit wählst du bei Strom „Dennoch öffnen“. Das ist nur beim ersten Mal nötig, weil Strom noch nicht von Apple beglaubigt ist.]]</span></li>
+    </ol>
+  </div>
+</section>
+
+<section class="early pad">
+  <div class="intro"><h2>[[This is a very early version||Das ist eine sehr frühe Version]]</h2>
+  <p>[[Strom 0.1 is a first look. Expect rough edges, and <a href="{{github}}/issues">tell us what breaks</a>.||Strom 0.1 ist ein erster Eindruck. Rechne mit Ecken und Kanten und <a href="{{github}}/issues">sag uns, was nicht klappt</a>.]]</p></div>
+  <div class="facts">
+    <div><h3>[[One trainer so far||Bisher eine Rolle]]</h3><p>[[We have checked a single indoor trainer, and only reading its power and speed. Resistance control has only run in simulation. The app asks before it takes over.||Geprüft ist eine einzige Rolle, und auch dort nur das Auslesen von Leistung und Tempo. Die Widerstandssteuerung lief bisher nur in der Simulation. Die App fragt nach, bevor sie übernimmt.]]</p></div>
+    <div><h3>[[WHOOP works, others untested||WHOOP läuft, andere ungetestet]]</h3><p>[[Heart rate from a WHOOP band has been tested and works. Watches, sensors and trainers from Garmin, Apple and other brands have not been tried yet. Devices with standard Bluetooth profiles may work. There is no Apple Watch app.||Der Puls von einem WHOOP-Band ist getestet und funktioniert. Uhren, Sensoren und Rollen von Garmin, Apple und anderen Marken sind noch nicht ausprobiert. Geräte mit üblichen Bluetooth-Profilen können funktionieren. Eine App für die Apple Watch gibt es nicht.]]</p></div>
+    <div><h3>[[No online multiplayer yet||Noch kein Online-Multiplayer]]</h3><p>[[Two people can ride together only on the same local network. Riding with friends in other places is planned.||Zu zweit fahrt ihr nur im selben Netzwerk. Gemeinsame Fahrten von verschiedenen Orten aus sind geplant.]]</p></div>
+    <div><h3>[[Mac and Chrome only||Nur Mac und Chrome]]</h3><p>[[Strom needs a Mac with Apple silicon and Google Chrome. Windows, iPad and other browsers are not supported.||Strom braucht einen Mac mit Apple-Chip und Google Chrome. Windows, iPad und andere Browser sind nicht unterstützt.]]</p></div>
+    <div><h3>[[Not always smooth||Nicht immer flüssig]]</h3><p>[[On smaller Macs the picture can stutter in large windows. Closing other browser tabs helps.||Auf kleineren Macs kann das Bild in großen Fenstern stocken. Es hilft, andere Browser-Tabs zu schließen.]]</p></div>
+    <div><h3>[[A game, not a map||Ein Spiel, keine Karte]]</h3><p>[[Do not use the loops to navigate outside. Licence texts and the data derived from OpenStreetMap ship with the app, under the bicycle in the menu bar.||Die Runden eignen sich nicht zur Navigation draußen. Lizenztexte und die aus OpenStreetMap abgeleiteten Daten liegen der App bei, über das Fahrrad in der Menüleiste.]]</p></div>
+  </div>
+</section>
+<footer class="pad"><p>[[Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> (ODbL). Terrain and buildings: Geobasis NRW, City of Düsseldorf, Geoportal Berlin. All pictures come from the app. Code under the <a href="{{github}}/blob/main/LICENSE">AGPL 3.0</a>, name and logo excluded.||Kartendaten © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap-Mitwirkende</a> (ODbL). Gelände und Gebäude: Geobasis NRW, Landeshauptstadt Düsseldorf, Geoportal Berlin. Alle Bilder stammen aus der App. Code unter der <a href="{{github}}/blob/main/LICENSE">AGPL 3.0</a>, Name und Logo ausgenommen.]]</p>
+<p id="datenschutz">[[<b>Privacy.</b> This page is hosted on GitHub Pages. GitHub processes your IP address to deliver it, see the <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub privacy statement</a>. There are no cookies and no tracking. Your language choice stays in your browser.||<b>Datenschutz.</b> Diese Seite liegt bei GitHub Pages. GitHub verarbeitet deine IP-Adresse, um sie auszuliefern, siehe <a href="https://docs.github.com/de/site-policy/privacy-policies/github-general-privacy-statement">Datenschutzerklärung von GitHub</a>. Es gibt keine Cookies und kein Tracking. Deine Sprachwahl bleibt in deinem Browser.]]</p></footer>
+
+<script>
+{
+const wurzel=document.documentElement;
+const stelle=l=>{wurzel.lang=l;for(const e of document.querySelectorAll('[data-de]'))for(const[a,t]of Object.entries(JSON.parse(e.dataset.de))){if(!e.dataset.en)e.dataset.en='{}';const en=JSON.parse(e.dataset.en);if(!(a in en)){en[a]=e.getAttribute(a);e.dataset.en=JSON.stringify(en)}e.setAttribute(a,l==='de'?t:en[a])}};
+let sprache='en';try{sprache=localStorage.getItem('strom-sprache')||'en'}catch{}
+if(new URLSearchParams(location.search).has('de'))sprache='de';
+if(sprache==='de')stelle('de');
+document.getElementById('sprache').onclick=()=>{const l=wurzel.lang==='de'?'en':'de';stelle(l);try{localStorage.setItem('strom-sprache',l)}catch{}};
+const ruhig=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const fahrt=document.getElementById('fahrt'),buehne=fahrt.querySelector('.stage');
+const szenen=[...fahrt.querySelectorAll('.scene')],kanten=[...fahrt.querySelectorAll('.edge path')];
+// Pausierte Filme halten ihre Verbindung offen, und der Browser erlaubt nur wenige. Wer weit weg ist,
+// gibt sie frei und zeigt wieder das Standbild.
+const ruhen=v=>{v.pause();if(v.networkState===2||v.readyState){v.preload='none';v.load()}};
+let sichtbar=true,geplant=false;
+// Je Stadt etwas Ruhe, danach fährt die Kante einmal von rechts nach links durchs Bild.
+const schieben=()=>{
+  geplant=false;
+  const h=buehne.clientHeight,neigung=h*.25/buehne.clientWidth*100;
+  const anteil=Math.min(1,Math.max(0,-fahrt.getBoundingClientRect().top/(fahrt.offsetHeight-h)));
+  const lage=anteil*(szenen.length-1+.35);
+  let offen=null;const zu=[1];
+  szenen.forEach((s,i)=>{
+    if(!i)return;
+    const t=Math.min(1,Math.max(0,(lage-i+.7)/.7)),x=(108+neigung)*(1-t*t*(3-2*t))-neigung-8;
+    zu[i]=t;
+    s.style.visibility=t>0?'visible':'hidden';
+    s.style.clipPath=t>0&&t<1?`polygon(${x+neigung}% 0,110% 0,110% 100%,${x}% 100%)`:'none';
+    if(t>0&&t<1)offen=x;
+  });
+  kanten.forEach((k,i)=>{const l=offen+i*2;k.setAttribute('d',offen===null?'':`M${l+neigung} 0h1.4L${l+1.4} 100h-1.4Z`)});
+  szenen.forEach((s,i)=>{
+    const v=s.firstElementChild,an=!ruhig&&sichtbar&&zu[i]>0&&!(zu[i+1]>=1);
+    if(an&&v.paused)v.play().catch(()=>{});else if(!an&&!v.paused)v.pause();
+    if(!sichtbar)ruhen(v);
+  });
+};
+const plane=()=>{if(!geplant){geplant=true;requestAnimationFrame(schieben)}};
+new IntersectionObserver(([e])=>{sichtbar=e.isIntersecting;plane()}).observe(fahrt);
+addEventListener('scroll',plane,{passive:true});addEventListener('resize',plane);
+schieben();
+const filme=document.querySelectorAll('.route video,.wide');
+if(ruhig)document.querySelectorAll('video').forEach(v=>{v.autoplay=false;v.pause()});
+else{const seher=new IntersectionObserver(l=>l.forEach(e=>e.isIntersecting?e.target.play().catch(()=>{}):ruhen(e.target)),{rootMargin:'50% 0px'});filme.forEach(v=>seher.observe(v))}
+}
+</script>
+</body>
+</html>

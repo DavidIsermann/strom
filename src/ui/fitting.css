@@ -1,0 +1,231 @@
+/* Fitting room. The rider stands on the lanes, and the lanes hold everything that can be changed. */
+.app[data-view='fitting'] :is(.home, .cockpit, .lens) {
+  display: none;
+}
+.app[data-view='fitting'] .world {
+  width: 100%;
+  height: 100%;
+}
+.fitting {
+  background: #0b100f;
+}
+.fitting.on-course {
+  background: none;
+}
+.fit-photo {
+  inset: 0;
+  cursor: grab;
+  touch-action: none;
+}
+.fit-photo[data-aimed] {
+  cursor: pointer;
+}
+/* The same pins as on the map of the course */
+.fit-aim {
+  pointer-events: none;
+}
+.fit-aim::before {
+  content: '';
+  position: absolute;
+  left: -1px;
+  bottom: 4px;
+  width: 2px;
+  height: calc(var(--u) * 26);
+  background: #fff;
+}
+.fit-aim b {
+  position: absolute;
+  left: 0;
+  bottom: calc(var(--u) * 32);
+  isolation: isolate;
+  padding: 0.32em 0.7em 0.26em;
+  font: italic 800 max(15px, calc(var(--u) * 24)) / 1 'Strom Race';
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--ground);
+  transform: translateX(-50%);
+}
+.fit-aim b::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--lime);
+  transform: skewX(var(--slant));
+}
+.fit-hint {
+  right: calc(var(--u) * 500);
+  top: calc(var(--u) * 158);
+  font-size: max(12px, calc(var(--u) * 16));
+  color: var(--soft);
+  pointer-events: none;
+}
+.fit-photo:active {
+  cursor: grabbing;
+}
+.data-page .fit-photo:focus-visible {
+  outline-offset: -4px;
+}
+.fit-photo canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.fit-photo canvas:not([data-ready]),
+.fit-photo[data-track='true'] canvas {
+  visibility: hidden;
+}
+.fit-photo p {
+  position: absolute;
+  left: 62%;
+  top: 44%;
+  color: var(--soft);
+}
+.fitting:not(.on-course) .lane-veil {
+  background: linear-gradient(0deg, #0b100f 6%, #0b100fb3 19%, #0b100f00 30%);
+}
+.fit-view {
+  right: calc(var(--u) * 64);
+  top: calc(var(--u) * 100);
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 18);
+}
+.fit-view .icon-button {
+  width: auto;
+  min-width: 28px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  backdrop-filter: none;
+  font-size: max(17px, calc(var(--u) * 24));
+}
+.fit-view .icon-button:hover:not(:disabled) {
+  color: var(--lime);
+}
+.fit-view .icon-button:disabled {
+  opacity: 0.35;
+}
+.fit-place {
+  display: flex;
+  align-items: center;
+  gap: 0.45em;
+  height: 40px;
+  margin-left: calc(var(--u) * 14);
+  font-weight: 560;
+  white-space: nowrap;
+}
+.fit-place svg {
+  font-size: 1.25em;
+  color: var(--lime);
+}
+.fit-place:hover:not(:disabled) {
+  color: var(--lime);
+}
+.fit-road-status {
+  right: calc(var(--u) * 64);
+  top: calc(var(--u) * 160);
+  max-width: 70%;
+  font-size: max(12px, calc(var(--u) * 16));
+  color: var(--soft);
+}
+.fitting[data-narrow] .fit-place span {
+  display: none;
+}
+.fit-turn {
+  position: relative;
+  width: calc(var(--u) * 330);
+  height: 44px;
+  margin-right: calc(var(--u) * 44);
+}
+.fit-turn::before {
+  content: '';
+  position: absolute;
+  inset: 11px 0 auto;
+  height: 3px;
+  background: linear-gradient(90deg, #17857f, #5fd070, #c0fb5e);
+}
+.fit-turn input {
+  position: absolute;
+  inset: 0 0 auto;
+  width: 100%;
+  height: 24px;
+  margin: 0;
+  opacity: 0;
+  cursor: ew-resize;
+}
+.fit-turn i {
+  position: absolute;
+  top: 1px;
+  width: 6px;
+  height: 23px;
+  margin-left: -3px;
+  background: #fff;
+  transform: skewX(var(--slant));
+  pointer-events: none;
+}
+.fit-turn:has(input:focus-visible) i {
+  outline: 3px solid #fff;
+  outline-offset: 3px;
+}
+.fit-turn button {
+  position: absolute;
+  top: 24px;
+  height: 24px;
+  transform: translateX(-50%);
+  font-size: max(12px, calc(var(--u) * 15));
+  color: var(--soft);
+}
+.fit-turn button:hover {
+  color: var(--lime);
+}
+/* The jerseys hang above their names. */
+.lane-options:has(canvas) {
+  padding-top: calc(var(--u) * 116);
+}
+.lane-options button:has(canvas) {
+  width: calc(var(--u) * 116);
+  padding: 0;
+}
+.lane-options canvas {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + var(--u) * 8);
+  width: calc(var(--u) * 102);
+  height: calc(var(--u) * 85);
+  transform: translateX(-42%);
+  transform-origin: 50% 100%;
+  filter: brightness(0.72);
+  transition:
+    transform 0.25s var(--smooth),
+    filter 0.25s;
+}
+.lane-options :is(button:hover, [aria-pressed='true']) canvas {
+  filter: drop-shadow(0 calc(var(--u) * 8) calc(var(--u) * 14) #000a);
+  transform: translateX(-42%) scale(1.16);
+}
+.fitting .lane-copy {
+  width: calc(var(--u) * 760);
+}
+.fitting[data-narrow] .fit-view {
+  left: var(--gap);
+  right: var(--gap);
+  top: auto;
+  justify-content: space-between;
+}
+.fitting[data-narrow] .fit-turn {
+  flex: 1;
+  margin: 0 calc(var(--u) * 30) 0 calc(var(--u) * 20);
+}
+.fitting[data-narrow] .lane-veil {
+  background: linear-gradient(180deg, #0b100fcc, #0b100f00 22%, #0b100f00 40%, #0b100fe6 56%, #0b100f);
+}
+.fitting[data-narrow] .fit-turn button {
+  display: none;
+}
+.fitting[data-narrow] .fit-turn {
+  height: 24px;
+}

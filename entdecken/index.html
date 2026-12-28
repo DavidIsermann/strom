@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#0b100f" />
+    <meta
+      name="description"
+      content="Indoor Cycling mit Strom. Entdecke die Rheinrunde in Düsseldorf und die Havelrunde in Berlin."
+    />
+    <link rel="icon" href="/strom-klein.svg" />
+    <link rel="stylesheet" href="./style.css" />
+    <title>Strom – Indoor Cycling in Düsseldorf und Berlin</title>
+  </head>
+  <body>
+    <main>
+      <div class="stage">
+        <div class="world" aria-hidden="true">
+          <div class="plates"></div>
+          <div class="wipe"></div>
+          <div class="cyclist">
+            <img src="/panorama/rider.webp" alt="" fetchpriority="high" />
+            <canvas></canvas>
+          </div>
+          <div class="veil"></div>
+          <svg class="lanes"></svg>
+        </div>
+        <header>
+          <h1><img src="/strom-marke.svg" alt="" /><strong>STROM</strong><span>Indoor Cycling</span></h1>
+          <a class="open" href="/">
+            <span>App öffnen</span>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13" /></svg>
+          </a>
+        </header>
+        <div class="caption" aria-live="polite" aria-atomic="true">
+          <p class="place">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M20 10c0 5-8 12-8 12s-8-7-8-12a8 8 0 0 1 16 0Z" />
+              <circle cx="12" cy="10" r="2.7" />
+            </svg>
+            <span>Rheinuferpromenade</span>
+          </p>
+          <h2>Düsseldorf</h2>
+          <p class="route">
+            <span>Rheinrunde</span><i></i><span>9,15 km</span><i></i><span>32 m Aufstieg</span>
+          </p>
+        </div>
+        <footer>
+          <button class="next">
+            <span class="disc"
+              ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v17m-7-7 7 7 7-7" /></svg
+            ></span>
+            <span class="label">Weiter nach Berlin</span>
+          </button>
+          <nav aria-label="Szenen">
+            <b>01</b>
+            <div></div>
+            <span>04</span>
+          </nav>
+          <button class="motion disc" aria-label="Animation anhalten" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h4v16H6zM14 4h4v16h-4z" /></svg>
+          </button>
+        </footer>
+        <a class="credit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer"
+          >© OpenStreetMap contributors</a
+        >
+        <noscript>Für den Szenenwechsel benötigt Strom JavaScript.</noscript>
+      </div>
+    </main>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

@@ -1,0 +1,50 @@
+{
+  "name": "strom-indoor",
+  "description": "Strom – the urban cycling app for your indoor trainer",
+  "version": "0.1.0",
+  "type": "module",
+  "private": true,
+  "license": "AGPL-3.0-or-later",
+  "repository": "github:jwckr/strom",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "dev": "vite --host localhost --port 5187 --strictPort",
+    "typecheck": "tsc --noEmit",
+    "build": "npm run typecheck && vite build",
+    "start": "node scripts/start.mjs",
+    "preview": "vite preview --host localhost --port 5187 --strictPort",
+    "test": "vitest run",
+    "test:full": "node scripts/verify.mjs",
+    "test:e2e": "playwright test",
+    "test:rides": "node tools/rides/run.mjs",
+    "assets:check": "node scripts/assets.mjs check",
+    "assets:sync": "node scripts/assets.mjs sync",
+    "materials": "node scripts/materials.mjs",
+    "test:app-rides": "node tools/rides/app.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/geist": "^6.0.0",
+    "@fontsource/barlow-semi-condensed": "^6.0.0",
+    "@phosphor-icons/react": "^2.1.10",
+    "idb": "^8.0.4",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^22.20.8",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@types/three": "^0.188.0",
+    "@types/web-bluetooth": "^0.0.22",
+    "@vitejs/plugin-react": "^6.4.0",
+    "fake-indexeddb": "^6.2.9",
+    "prettier": "^3.10.3",
+    "typescript": "^6.0.3",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  }
+}

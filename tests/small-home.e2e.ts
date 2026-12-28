@@ -1,0 +1,194 @@
+import { test, expect } from '@playwright/test'
+import { journal } from './journal'
+import { trainingRig } from './trainingRig'
+
+const sizes = [
+  [350, 320],
+  [375, 320],
+  [320, 365],
+  [320, 320],
+  [320, 375],
+  [320, 430],
+  [320, 445],
+  [320, 480],
+  [320, 500],
+  [320, 568],
+  [352, 600],
+  [360, 568],
+  [375, 390],
+  [390, 844],
+  [414, 375],
+  [445, 340],
+  [469, 375],
+  [469, 445],
+  [470, 320],
+  [480, 520],
+  [480, 360],
+  [540, 350],
+  [568, 320],
+  [667, 375],
+  [680, 320],
+  [680, 375],
+  [680, 770],
+  [690, 570],
+  [922, 542],
+  [960, 421],
+  [1024, 568],
+  [844, 390],
+]
+
+for (const resume of [false, true])
+  test(
+    'menu fits with live pulse, a pulse plan and ' + (resume ? 'a prior ride' : 'no prior ride'),
+    async ({ page }) => {
+      const rig = await trainingRig(page)
+      if (resume) {
+        // Exercise the real checkpoint but avoid loading a whole city for a layout check.
+        await page.addInitScript(() => {
+          HTMLCanvasElement.prototype.getContext = new Proxy(HTMLCanvasElement.prototype.getContext, {
+            apply(target, node, args) {
+              if (String(args[0]).includes('webgl')) return null
+              return Reflect.apply(target, node, args)
+            },
+          })
+        })
+      }
+      const click = (name: string) => page.getByRole('button', { name, exact: true }).click()
+      await page.emulateMedia({ reducedMotion: 'reduce' })
+      await page.goto('/')
+      if (resume) {
+        await click('Probefahrt')
+        await expect(page.locator('main')).toHaveAttribute('data-phase', 'riding')
+        await expect(page.getByRole('group', { name: 'Fahrzeit' }).locator('b')).not.toHaveText(
+          '00:00:00',
+        )
+        await click('Pause')
+        await expect.poll(async () => (await journal(page))[1].length).toBeGreaterThan(0)
+        await page.reload()
+        await expect(page.locator('.open-workout')).toBeVisible()
+      }
+      await page.evaluate(() => document.fonts.ready)
+      for (const [width, height] of [
+        [320, 320],
+        [320, 500],
+        [375, 445],
+        [469, 375],
+        [470, 320],
+        [667, 375],
+        [844, 390],
+        [1024, 446],
+        [1024, 568],
+      ]) {
+        await page.setViewportSize({ width, height })
+        await expect.soft
+          .poll(
+            () =>
+              page.locator('.city[data-on]').evaluate((city) => {
+                const logo = document.querySelector('.welcome-mark')!.getBoundingClientRect()
+                const buttons = document.querySelector('.welcome-row')!.getBoundingClientRect()
+                return [...city.querySelectorAll('svg, .place span, .place b[data-on]')].every(
+                  (item) => {
+                    const r = item.getBoundingClientRect()
+                    return (
+                      !r.width ||
+                      (r.top >= logo.bottom + 3 && r.bottom + 3 <= buttons.top && r.right <= innerWidth)
+                    )
+                  },
+                )
+              }),
+            { message: 'Intro ' + width + '×' + height, timeout: 2000 },
+          )
+          .toBe(true)
+      }
+      await page.setViewportSize({ width: 1280, height: 800 })
+      await rig.update({ pulse: 124 })
+      await click('Workout starten')
+      const home = page.locator('.home')
+      await click('Hardware verbinden')
+      const heart = page.getByRole('region', { name: 'Pulssensor' })
+      await heart.getByRole('button', { name: 'Verbinden', exact: true }).click()
+      await expect(heart.locator('.sensor-data')).toContainText('124 bpm')
+      await page.keyboard.press('Escape')
+      await click('Große Rheinschleife')
+      await expect(home.locator('.route-shapes button[aria-pressed=true]')).toHaveAttribute(
+        'aria-label',
+        'Große Rheinschleife',
+      )
+      await expect(page.locator('.home[data-moving]')).toHaveCount(0)
+      await click('Trainingsziel')
+      await page
+        .getByRole('group', { name: 'Zielmodus' })
+        .getByRole('button', { name: 'Puls', exact: true })
+        .click()
+      for (const [field, value] of Object.entries({ min: '120', max: '140', start: '120' }))
+        await page.locator('.plan-number input[name="' + field + '"]').fill(value)
+      await click('Plan übernehmen')
+      await expect(home.locator('.plan-opener')).toHaveText('120–140 bpm')
+      await page.evaluate(() => document.fonts.ready)
+      for (const [width, height] of sizes) {
+        await page.setViewportSize({ width, height })
+        await expect(home.locator('.home-pulse')).toHaveText('124 bpm')
+        await expect.soft
+          .poll(
+            () =>
+              home.evaluate((root) => {
+                const rect = (selector: string) => root.querySelector(selector)!.getBoundingClientRect()
+                const action = root.querySelector<HTMLElement>('.wish-open span')!
+                const heading = rect('.start-copy h1')
+                const row = rect('.route-shapes')
+                const body = rect('.start-copy')
+                const goals = rect('.goal-row')
+                const actions = [...root.querySelectorAll('.go-row button')].map((el) =>
+                  el.getBoundingClientRect(),
+                )
+                const nav = rect('nav')
+                const facts = rect('.facts')
+                const location = rect('.facts button')
+                const summary = rect('.facts p')
+                return {
+                  clickable: [
+                    ...root.querySelectorAll(
+                      '.route-shapes button, nav button, .menu-tools button, .go-row button',
+                    ),
+                  ].every((button) => {
+                    const rect = button.getBoundingClientRect()
+                    if (!rect.width || !rect.height) return !button.closest('.route-shapes')
+                    return [0.2, 0.5, 0.8].every((y) =>
+                      button.contains(
+                        document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height * y),
+                      ),
+                    )
+                  }),
+                  separate:
+                    row.bottom + 3 <= body.top &&
+                    nav.bottom + 3 <= body.top &&
+                    (row.top >= nav.bottom + 3 || row.left >= nav.right + 3),
+                  plan: !action.getClientRects().length || action.scrollWidth <= action.clientWidth + 1,
+                  title: heading.top >= body.top - 1 && heading.right <= innerWidth,
+                  controls:
+                    summary.right <= facts.right + 1 &&
+                    location.right <= facts.right + 1 &&
+                    actions.every(
+                      (button) =>
+                        (button.top >= facts.bottom - 1 || button.left >= facts.right + 2) &&
+                        button.bottom <= goals.top &&
+                        button.left >= 0 &&
+                        button.right <=
+                          (root.hasAttribute('data-narrow') ? innerWidth : innerWidth * 0.75) + 0.1,
+                    ) &&
+                    rect('.home-zone').right <= innerWidth,
+                }
+              }),
+            { timeout: 2000, message: 'Home ' + width + '×' + height },
+          )
+          .toEqual({ clickable: true, separate: true, plan: true, title: true, controls: true })
+      }
+      const buttons = home.locator('.route-shapes')
+      for (const name of ['Havelrunde', 'Große Rheinschleife']) {
+        const button = buttons.getByRole('button', { name, exact: true })
+        await button.click({ timeout: 2600 })
+        await expect(button).toHaveAttribute('aria-pressed', 'true')
+        await expect(page.locator('.home[data-moving]')).toHaveCount(0)
+      }
+    },
+  )

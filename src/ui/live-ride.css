@@ -1,0 +1,246 @@
+/* The current ride over the moving world. A plain veil, because blurring a live 3D view is costly. */
+.app:has(.live-ride[open]) :is(.cockpit, .lens) {
+  opacity: 0;
+}
+.data-page.live-ride {
+  background: none;
+}
+/* As high as the design needs. In a low window the page scrolls over the resting veil. */
+.data-page > .live-sheet {
+  position: relative;
+  width: 100%;
+  overflow: clip;
+}
+.live-sheet > * {
+  position: absolute;
+}
+.live-ride > .live-veil {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(0deg, #0b100fb3 0, #0b100f00 40%),
+    linear-gradient(90deg, #0b100fd9 0, #0b100f8c 46%, #0b100f73 100%),
+    linear-gradient(180deg, #0b100f8c 0, #0b100f33 52%);
+}
+.live-ride .data-lanes {
+  transition: opacity 0.4s;
+}
+.live-ride[data-still] .data-lanes {
+  opacity: 0.6;
+}
+.live-head {
+  z-index: 1;
+  left: calc(var(--u) * 64);
+  right: calc(var(--u) * 64);
+  top: calc(var(--u) * 96);
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: start;
+  gap: calc(var(--u) * 22) calc(var(--u) * 40);
+}
+.live-head h1 {
+  font-size: calc(var(--u) * 72);
+  white-space: nowrap;
+}
+.live-title p {
+  margin: calc(var(--u) * 8) 0 0;
+  font-size: var(--text);
+  line-height: 1.35;
+  color: var(--soft);
+}
+.live-title b {
+  margin-right: 1em;
+  font-weight: 620;
+  color: var(--lime);
+}
+.live-ride[data-still] .live-title b {
+  color: #fff;
+}
+.live-notice {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 1em;
+}
+.live-title .live-notice p {
+  margin-top: calc(var(--u) * 2);
+  color: #ffd9a8;
+}
+.live-head .lane-button {
+  height: calc(var(--u) * 62);
+  margin-right: calc(var(--u) * 40);
+  padding: 0 calc(var(--u) * 34) 0 calc(var(--u) * 30);
+  font-size: max(20px, calc(var(--u) * 34));
+}
+.live-main,
+.live-more {
+  display: flex;
+  margin: 0;
+}
+.live-main {
+  gap: calc(var(--u) * 58);
+}
+.live-more {
+  gap: calc(var(--u) * 34);
+  padding-top: calc(var(--u) * 37);
+}
+.live-head dt {
+  font-weight: 560;
+  color: var(--soft);
+  white-space: nowrap;
+}
+.live-head dd {
+  margin: 0;
+  font: 600 max(20px, calc(var(--u) * 38)) / 1.05 Barlow;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.live-main dd {
+  font-size: calc(var(--u) * 88);
+  line-height: 0.98;
+  letter-spacing: -0.02em;
+}
+.live-main small {
+  font-size: 0.36em;
+  letter-spacing: 0;
+  color: var(--soft);
+}
+.live-main .live-note {
+  font:
+    500 max(12px, calc(var(--u) * 17)) / 1.3 Geist,
+    sans-serif;
+  letter-spacing: -0.012em;
+  color: #fff;
+}
+.live-lanes {
+  z-index: 1;
+  inset: 0;
+  pointer-events: none;
+}
+.live-ride .lane-value strong {
+  font-size: calc(var(--u) * 58);
+}
+.live-ride .data-choice {
+  z-index: 2;
+  right: calc(var(--u) * 64);
+}
+/* The note of the pulse zone wraps before the values leave a small window. */
+.live-main .live-note {
+  white-space: normal;
+}
+.live-ride .menu-tools .icon-button {
+  min-width: 44px;
+  height: 44px;
+}
+/* Low windows: the header stays while the values pass below it. */
+.live-ride[data-short] {
+  --bar: calc(var(--u) * 92);
+  --side: calc(var(--u) * 64);
+  overflow-y: auto;
+  /* On macOS an elastic return at the top can carry a quick downward
+     scroll back up, hiding the lower graph after the user reached it. */
+  overscroll-behavior: none;
+  scroll-padding-top: var(--bar);
+}
+.live-ride[data-short][data-narrow] {
+  --bar: calc(var(--u) * 74);
+  --side: var(--gap);
+}
+.live-ride[data-short] .menu-bar {
+  position: sticky;
+  inset: 0 auto auto;
+  flex-wrap: nowrap;
+  height: var(--bar);
+  margin-bottom: calc(var(--bar) * -1);
+  padding: 0 var(--side);
+  background: linear-gradient(180deg, #0b100ff2 0 62%, #0b100f00);
+}
+.live-ride[data-short] .menu-bar .lane-button {
+  height: 40px;
+  min-height: 40px;
+  margin-left: auto;
+  /* Room for the three lanes at its end. */
+  margin-right: calc(var(--u) * 58);
+  padding: 0 calc(var(--u) * 30) 0 calc(var(--u) * 26);
+  font-size: 20px;
+}
+.live-ride[data-short] .menu-bar .lane-button + .menu-tools {
+  margin-left: 0;
+}
+.live-ride[data-short] .live-title {
+  grid-column: 1 / -1;
+}
+/* Phones and upright windows */
+.live-ride[data-narrow] .live-head {
+  left: var(--gap);
+  right: var(--gap);
+  top: calc(var(--u) * 74);
+  grid-template-columns: 1fr;
+  gap: calc(var(--u) * 12);
+}
+.live-ride[data-narrow] h1 {
+  font-size: calc(var(--u) * 46);
+}
+.live-ride[data-narrow] .live-title p {
+  margin-top: calc(var(--u) * 4);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.live-ride[data-narrow] .live-notice {
+  display: block;
+}
+/* Room for a second line, so that neither the pause nor a failed save is cut off. */
+.live-ride[data-narrow] .live-title:has(.live-notice p + p) h1 {
+  font-size: calc(var(--u) * 24);
+}
+/* The cross above does the same and leaves the room to the values. */
+.live-ride[data-narrow] .live-head .lane-button {
+  display: none;
+}
+.live-ride[data-narrow] .live-main {
+  justify-content: space-between;
+  gap: calc(var(--u) * 14);
+}
+.live-ride[data-narrow] .live-main > div {
+  min-width: 0;
+}
+.live-ride[data-narrow] .live-main dd {
+  font-size: calc(var(--u) * 46);
+}
+.live-ride[data-narrow] .live-main .live-note {
+  max-width: calc(var(--u) * 170);
+  font-size: max(11px, calc(var(--u) * 14));
+}
+/* A low window on its side has room for a whole note beside the next value. */
+.live-ride[data-narrow][data-short] .live-main .live-note {
+  max-width: max(calc(var(--u) * 170), 30vw);
+}
+.live-ride[data-narrow] .live-more {
+  gap: calc(var(--u) * 28);
+  padding-top: 0;
+}
+.live-ride[data-narrow] .live-more div {
+  display: flex;
+  align-items: baseline;
+  gap: 0.4em;
+}
+.live-ride[data-narrow] .live-more dd {
+  font-size: max(15px, calc(var(--u) * 22));
+}
+.live-ride[data-narrow] .lane-value {
+  right: var(--gap);
+  flex-direction: row;
+  align-items: baseline;
+  justify-content: flex-start;
+  gap: 0.6em;
+}
+.live-ride[data-narrow] .lane-value strong {
+  font-size: calc(var(--u) * 40);
+}
+.live-ride[data-narrow] .lane-value em {
+  margin: 0 0 0 auto;
+}
+.live-ride[data-narrow] .data-choice {
+  right: var(--gap);
+}
