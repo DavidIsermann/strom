@@ -20,9 +20,9 @@ TOWN = Polygon([(-520, 330), (-330, 60), (110, -30), (520, 120), (700, 420), (64
 VILLAGES = [(-2080, 6120, 520), (-1670, 7140, 420), (-3757, 4209, 480)]
 
 WALLS = {
-    PLASTER: (0xE9E0CC, 0xE3D3B4, 0xEFEAE0, 0xDDCDB6, 0xE8D9C4, 0xF0EBDD, 0xD9D3C4, 0xE6CFA8),
+    PLASTER: (0xE9E0CC, 0xE3D3B4, 0xEFEAE0, 0xDDCDB6, 0xE2C08C, 0xF0EBDD, 0xC9D0BF, 0xE6CFA8, 0xDDB9A0, 0xD3D6D3),
     BRICK: (0xA8695A, 0xB2755F, 0x9C6552, 0xA36A5B, 0xB67F64),
-    SHOP: (0xEDE2C8, 0xE0C8A2, 0xF0ECE2, 0xDDBFA0, 0xD8D4C6, 0xE8CDB4, 0xD5C5A0),
+    SHOP: (0xEDE2C8, 0xE3C587, 0xF0ECE2, 0xDDAE8E, 0xC6CEBB, 0xE8CDB4, 0xDFD3BB, 0xD2A98F, 0xC5CDD0),
     TIMBER: (0xF2EEE2, 0xEFE8D6, 0xF4F1EA),
     POSTWAR: (0xE3DED1, 0xD3CCBE, 0xE9E5DC, 0xDCD0B8, 0xC9C6BC, 0xE2D5BE),
     OFFICE: (0xC6C5BD, 0xB9B4A6, 0xD5D2C8, 0xAFA79A),
@@ -218,6 +218,8 @@ def parts(solids, line, aerial):
         style = family(main, area, high, main.top - main.eave, gx, gz, key)
         tier = 0 if high >= 17 or area >= 520 else 1 if high > 4.6 else 2
         colour = WALLS[style][key // 11 % len(WALLS[style])]
+        if style == SHOP and key % 256 % 7 == 6:
+            colour = WALLS[BRICK][key // 11 % len(WALLS[BRICK])]  # The shader lays bricks on these.
         tint = aerial(main.roofs)
         for solid in group:
             d, shape = solid.distance, solid.footprint

@@ -15,10 +15,12 @@ LOW, HIGH = 2.15, 3.9  # Ground floors stretch between these heights to follow a
 DEEP = 6  # Buried part of the walls. The light bake samples 35 cm above grade.
 STEPS = 1.05  # Highest threshold a flight of steps can reach
 SPLIT = 150  # Storeys follow the ground bay by bay up to this distance
-RELIEF, FINE = 60, 36  # Relief on facades facing the ride, sills and steps
+RELIEF, FINE, HOODS = 60, 42, 30  # Relief on facades facing the ride, sills and steps, hoods
 BAY = {PLASTER: 3.05, BRICK: 2.95, SHOP: 3.0, TIMBER: 2.35, POSTWAR: 3.3, OFFICE: 2.3, SHED: 5.6, FARM: 3.9, CHURCH: 4.2}
 STOREY = {PLASTER: 2.8, BRICK: 2.85, SHOP: 3.15, TIMBER: 2.6, POSTWAR: 2.85, OFFICE: 3.5, SHED: 6.5, FARM: 3.6}
 SECTION = {POSTWAR: 5, PLASTER: 6, BRICK: 6, SHOP: 3}  # Bays per staircase or shop
+ZINC, LIME, STONE = 0x8E9394, 0xE4DDCB, 0xBFB49C
+EAVES = 0.42  # Overhang of pitched roofs, estimated. The survey only has the wall.
 SIGNS = (0x6A2F2B, 0x2F4450, 0x34483A, 0x7B6A4C, 0x3C3B3D, 0x8D3B2C, 0x54607A)
 DOORS = (0x3D4F42, 0x5B2F28, 0x3A4653, 0x4A3B30)
 
@@ -79,7 +81,8 @@ class House(Mesh):
     # Storeys -----------------------------------------------------------------
 
     def bays(self, wall):
-        size = BAY[self.part.family] + ((self.seed % 11) - 5) * 0.045
+        # Neighbours never share the same rhythm of windows.
+        size = BAY[self.part.family] * (1 + ((self.seed * 7) % 13 - 6) * 0.022)
         # Rounded corners at the market consist of short facets. Give them narrow windows.
         least = 0.36 if self.round else 0.62
         if self.part.garage or self.part.tower or wall.width < size * least:
@@ -144,7 +147,8 @@ class House(Mesh):
         if family == CHURCH or height < 2:
             self.storeys, self.storey = 1, max(2.7, height)
         else:
-            self.storeys = max(1, round(height / STOREY[family]))
+            usual = STOREY[family] * (1 + ((self.seed * 5) % 9 - 4) * 0.018)
+            self.storeys = max(1, round(height / usual))
             self.storey = height / self.storeys
 
     def state(self, wall, k, cols):
@@ -309,14 +313,18 @@ class House(Mesh):
         for a, b, _, _, length, left, _, plane in wall.edges:
             if abs(a[2] - b[2]) < 0.2:
                 h = min(a[2], b[2])
-                ledge(left, left + length, h - 0.17, h + 0.03, 0.3 if part.pitched else 0.12, trim, False)
+                if part.pitched and not part.tower:
+                    self.eaves(wall, left, length, h, plane, reach, ledge, face)
+                else:
+                    ledge(left, left + length, h - 0.17, h + 0.03, 0.12, trim, False)
                 if distance < 60 and part.pitched and family <= POSTWAR:
                     self.dormers(wall, left, length, h, plane, face)
             elif part.pitched and length > 0.8 and distance < 62:
                 # Verge board along the measured slope.
                 l, r = left, left + length
-                face(SLATE, (l, a[2] - 0.16, 0.13), (r, b[2] - 0.16, 0.13), (r, b[2] + 0.04, 0.13), (l, a[2] + 0.04, 0.13))
-                face(part.roof, (l, a[2] + 0.04, 0.13), (r, b[2] + 0.04, 0.13), (r, b[2] + 0.04, -0.05), (l, a[2] + 0.04, -0.05))
+                face(SLATE, (l, a[2] - 0.18, 0.2), (r, b[2] - 0.18, 0.2), (r, b[2] + 0.04, 0.2), (l, a[2] + 0.04, 0.2))
+                face(LIME, (l, a[2] - 0.18, 0), (r, b[2] - 0.18, 0), (r, b[2] - 0.18, 0.2), (l, a[2] - 0.18, 0.2))
+                face(part.roof, (l, a[2] + 0.04, 0.2), (r, b[2] + 0.04, 0.2), (r, b[2] + 0.04, -0.05), (l, a[2] + 0.04, -0.05), atlas=2 if family == CHURCH else 1)
         if family == CHURCH:
             if part.tower and wall.width > 2.4:
                 self.belfry(wall, face)
@@ -325,10 +333,11 @@ class House(Mesh):
             self.garages(wall, ledge, face)
             return
         if distance < FINE and family <= OFFICE and wall.width > 4:
-            ledge(0.2, 0.29, wall.top(0.24) - 3.2, wall.top(0.24) - 0.15, 0.12, 0x77756F, False)
+            ledge(0.2, 0.29, wall.top(0.24) - 3.2, wall.top(0.24) - 0.15, 0.12, ZINC, False)
         if not cols or distance > FINE + 14:
             return
         size = wall.width / cols
+        self.courses(wall, cols, size, ledge)
         for first, last in zip(starts, starts[1:]):
             if family == SHOP:
                 self.shop(wall, first, last, cols, size, ledge, face)
@@ -359,6 +368,59 @@ class House(Mesh):
                     face(CHALK, (mid - w, y, 0.12), (mid + w, y, 0.12), (mid + w, y + 0.08, 0.12), (mid - w, y + 0.08, 0.12))
                     if y < eye + 0.5:
                         face(CHALK, (mid - w, y + 0.08, 0.12), (mid + w, y + 0.08, 0.12), (mid + w, y + 0.08, 0), (mid - w, y + 0.08, 0))
+                    else:
+                        face(CHALK, (mid - w, y, 0), (mid + w, y, 0), (mid + w, y, 0.12), (mid - w, y, 0.12))
+                    if distance < HOODS and (family == SHOP or family == PLASTER and self.seed % 4 == 0):
+                        # A moulded hood over the window casts a line of shadow.
+                        head = level + storey * (floor + 0.85)
+                        if head + 0.3 < wall.top(mid):
+                            ledge(mid - w, mid + w, head, head + 0.11, 0.15, STONE, False)
+
+    def eaves(self, wall, left, length, h, plane, reach, ledge, face):
+        """The roof covering runs on past the wall, with a boarded soffit and a gutter."""
+        family = self.part.family
+
+        def depth(p):
+            return (p[0] - wall.x) * wall.dz - (p[1] - wall.z) * wall.dx
+
+        high = max(plane, key=depth)
+        pitch = min(1.6, max(0, (high[2] - h) / max(0.3, depth(high))))
+        o = min(EAVES, reach - 0.12)
+        if o < 0.1:
+            ledge(left, left + length, h - 0.17, h + 0.03, 0.12, ZINC, False)
+            return
+        l, r, low = left, left + length, h + 0.03 - o * pitch
+        face(self.part.roof, (l, low, o), (r, low, o), (r, h + 0.03, 0), (l, h + 0.03, 0), atlas=2 if family == CHURCH else 1)
+        soffit = LIME if self.seed % 2 else 0x7A6A55
+        face(soffit, (l, low - 0.16, 0), (r, low - 0.16, 0), (r, low - 0.08, o), (l, low - 0.08, o))
+        g = o + 0.11
+        face(ZINC, (l, low - 0.11, g - 0.03), (r, low - 0.11, g - 0.03), (r, low + 0.01, g), (l, low + 0.01, g))
+        face(ZINC, (l, low - 0.11, o - 0.02), (r, low - 0.11, o - 0.02), (r, low - 0.11, g - 0.03), (l, low - 0.11, g - 0.03))
+        if family == SHOP or family == PLASTER and self.seed % 3 == 0:
+            ledge(l, r, low - 0.42, low - 0.16, 0.15, STONE, False)
+
+    def courses(self, wall, cols, size, ledge):
+        """String courses between the storeys and a projecting edge on top of the plinth."""
+        family = self.part.family
+        if family not in (PLASTER, BRICK, SHOP, TIMBER, POSTWAR):
+            return
+        states = [self.state(wall, k, cols) for k in range(cols)]
+        lines = [level + storey for level, storey, floors, *_ in states if floors > 1]
+        if lines and (family == SHOP or family in (PLASTER, BRICK) and self.seed % 2):
+            y = max(lines)
+            while y < min(wall.top(0.1), wall.top(wall.width - 0.1)) - 1.8:
+                ledge(0, wall.width, y - 0.1, y + 0.07, 0.09, STONE, False)
+                y += self.storey * (1 if family == SHOP and self.seed % 3 == 1 else 9)
+        if family == SHOP:
+            return
+        first = 0
+        for k in range(1, cols + 1):
+            if k < cols and states[k][4] == states[first][4] and k not in wall.doors and k - 1 not in wall.doors:
+                continue
+            _, _, floors, grade, entry = states[first]
+            if floors and first not in wall.doors and entry - grade > 0.14:
+                ledge(first * size, k * size, entry - 0.09, entry + 0.01, 0.075, STONE)
+            first = k
 
     def door(self, mid, size, level, storey, grade, ledge, face):
         family = self.part.family
@@ -373,7 +435,10 @@ class House(Mesh):
         if family == SHOP:
             return
         cap = level + storey * 0.86
-        ledge(mid - w - 0.3, mid + w + 0.3, cap, cap + 0.11, 0.9, SLATE)
+        if self.seed % 3:
+            ledge(mid - w - 0.3, mid + w + 0.3, cap, cap + 0.11, 0.9, SLATE)
+        else:
+            ledge(mid - w - 0.12, mid + w + 0.12, cap - 0.05, cap + 0.16, 0.2, STONE)
         u = mid + w + 0.22
         lamp = level + 1.75
         ledge(u - 0.08, u + 0.08, lamp - 0.05, lamp + 0.3, 0.12, IRON, False)
@@ -469,5 +534,5 @@ class House(Mesh):
             ring = [(x - half, z - half), (x - half, z + half), (x + half, z + half), (x + half, z - half)]
             uv = [(0, 0), (1, 0), (1, 1), (0, 1)]
             for (a, b), (c, d) in zip(ring, ring[1:] + ring[:1]):
-                self.face([(a, bottom, b), (c, bottom, d), (c, top, d), (a, top, b)], uv, color, detail=True)
+                self.face([(a, bottom, b), (c, bottom, d), (c, top, d), (a, top, b)], uv, color, 6 if color == 0x86594B else 0, detail=True)
             self.face([(a, top, b) for a, b in ring], uv, color, detail=True)

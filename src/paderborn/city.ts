@@ -1,11 +1,11 @@
 import { Group, Mesh } from 'three'
-import { materials } from '../havelstadt/material'
 import { clearance, type Exclusion } from '../nordstadt/clearance'
-import { addRise, riseLevels, riseVertex } from '../nordstadt/rise'
+import { addRise, riseLevels } from '../nordstadt/rise'
 import { readTiles } from '../nordstadt/tiles'
 import { assembly } from '../world/assembly'
 import type { Circuit } from '../world/course'
 import type { Stage } from '../world/renderer'
+import { addFoot, facadeMaterial } from './facade'
 import { fallback } from './town'
 
 type Ground = (x: number, z: number) => number
@@ -37,31 +37,6 @@ export function levelAt(d2: number) {
     return level + t * t * (3 - 2 * t)
   }
   return bands.length
-}
-
-function surfaces(data: ReturnType<typeof readTiles>, levels: Float32Array) {
-  const shared = materials(data)
-  const { material } = shared
-  material.name = 'Paderborn · Putz, Fachwerk und Klinker'
-  const finish = material.onBeforeCompile
-  // Same windows, rooms and evening light as in Berlin. Add the rise from the ground.
-  material.onBeforeCompile = (program, renderer) => {
-    finish.call(material, program, renderer)
-    program.uniforms.riseLevels = { value: levels }
-    program.vertexShader =
-      riseVertex(levels.length) +
-      program.vertexShader.replace(
-        '#include <begin_vertex>',
-        '#include <begin_vertex>\n      riseFromGround(transformed);',
-      )
-    // Shops keep their windows lit in the evening, unlike flats.
-    program.fragmentShader = program.fragmentShader.replace(
-      'float occupied=',
-      'float occupied=style==10. && bay.y<1. ? step(.22,flatId) : ',
-    )
-  }
-  material.customProgramCacheKey = () => 'paderborn-city-' + levels.length
-  return shared
 }
 
 /** The survey stands on its real heights. Only close a gap below a wall. */
@@ -119,10 +94,14 @@ export async function createPaderbornCity(
     if (error instanceof Error && error.name === 'AbortError') throw error
     return fallback(ground, exclusions, step)
   }
+  const levels = riseLevels(data.tiles.length)
+  let paint: Awaited<ReturnType<typeof facadeMaterial>>
   try {
     await step()
+    for (const tile of data.tiles) addFoot(tile)
     settle(data, ground)
     await step()
+    paint = await facadeMaterial(data, levels, step)
   } catch (error) {
     for (const { geometry } of data.tiles) geometry.dispose()
     throw error
@@ -130,8 +109,6 @@ export async function createPaderbornCity(
 
   const root = new Group()
   root.name = 'Paderborn · Altstadt, Hamborn, Borchen und Wewer'
-  const levels = riseLevels(data.tiles.length)
-  const paint = surfaces(data, levels)
   const cells = data.tiles.map((tile, i) => {
     addRise(tile, i)
     const mesh = new Mesh(tile.geometry, paint.material)

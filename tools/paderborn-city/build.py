@@ -72,10 +72,8 @@ def build(parts, ground, solids, line):
             faces.append(index + count)
             fronts.extend(k + count + offset for k in geo.fronts)
             texture = np.asarray(geo.uv)
-            if part.distance > 50:
-                # Roof tiles repeat every few metres. A coarse phase packs far better.
-                roof = np.isin(data[:, 1], (1, 2, 3))
-                texture[roof] = np.round(texture[roof] * 16) / 16
+            # Tiles are laid out in metres by the shader and need no coordinates.
+            texture[np.isin(data[:, 1], (1, 2, 3))] = 0
             coords.extend(texture.tolist())
             attributes.append(data)
             count += len(xyz)

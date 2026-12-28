@@ -1,10 +1,16 @@
 """Material masks for Paderborn on top of the Nordstadt set. R value, G limestone, B paint, A glazing."""
 
+import facades
 import numpy as np
 from facades import D, X, Y, make_layers
 
 GARAGE, CHURCH, PLINTH = 7, 16, 35
 STONE, DARK, PAINT, GLASS = [218, 234, 0, 0], [72, 0, 188, 0], [171, 0, 255, 0], [202, 0, 0, 255]
+
+
+# Bricks, stones and tiles come from a texture in true metres, src/paderborn/masonry.ts.
+# Leave the bond out here, so that both do not overlap.
+facades.bond = lambda rows, columns, roof: np.full(X.shape, 204.0)
 
 
 def half_timbered(level):
@@ -82,6 +88,7 @@ def layers():
         result[11 + 9 * level] = half_timbered(level)
         result[12 + 9 * level] = postwar(level)
     result[19], result[28] = shop(False), shop(True)
+    result[PLINTH, :, :, 1] = 0
     # A real cellar window, so that a plinth on a slope is not a blank wall.
     plinth = result[PLINTH]
     frame = (D < 0.2) & (Y > 0.6) & (Y < 0.87)
