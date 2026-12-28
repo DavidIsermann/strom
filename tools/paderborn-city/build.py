@@ -21,9 +21,10 @@ from embreex.rtcore_scene import EmbreeScene  # noqa: E402
 from lighting import illuminate, normalize, occlusion  # noqa: E402
 
 import styles  # noqa: E402
+from amend import survey  # noqa: E402
 from ground import Ground  # noqa: E402
 from house import DEEP, House  # noqa: E402
-from lod2 import loop, neighbours, read  # noqa: E402
+from lod2 import loop, neighbours  # noqa: E402
 from masks import layers  # noqa: E402
 
 CELL = 256
@@ -117,12 +118,12 @@ def build(parts, ground, solids, line):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("cache", type=Path, help="lod2/ and dop/, read only")
+    parser.add_argument("cache", type=Path, help="lod2/, dop/, dom/, dgm/ and paderborn.osm.pbf, read only")
     parser.add_argument("work", type=Path, help="own folder with ground.bin from ground.mjs")
     parser.add_argument("--around", type=float, nargs=3, help="x z radius, a quick test bake")
     args = parser.parse_args()
     line = loop()
-    solids = read(args.cache, args.work / "lod2")
+    solids = survey(args.cache, args.work / "lod2")
     parts = list(styles.parts(solids, line, styles.Aerial(args.cache / "dop")))
     target = args.work / ("probe.bin" if args.around else "stadt.bin")
     if args.around:

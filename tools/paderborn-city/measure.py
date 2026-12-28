@@ -15,7 +15,8 @@ import shapely
 from shapely import STRtree
 
 from ground import Ground
-from lod2 import loop, read
+from amend import survey
+from lod2 import loop
 
 REACH = 260
 
@@ -78,7 +79,7 @@ if __name__ == "__main__":
     args = parser.parse_args()
     ground = Ground(args.work / "ground.bin")
     line = loop()
-    solids = read(args.cache, args.work / "lod2")
+    solids = survey(args.cache, args.work / "lod2")
     shapes = [shapely.force_2d(s.footprint) for s in solids]
     tree = STRtree(shapes)
     centres = {}
