@@ -4,6 +4,8 @@ import grid from './relief.json'
 
 export const { x: west, z: north, cells, step } = grid
 export const width = cells[0].length - 1
+/** Cells along the road and the river are drawn this many times finer in each direction. */
+export const cellSplit = 8
 export const depth = cells.length - 1
 const height = (i: number, j: number) => Math.floor(cells[j][i] / 10) / 10
 const smooth = (n: number) => n * n * (3 - 2 * n)
@@ -91,6 +93,23 @@ export function createField(course: Circuit) {
     return bed < verge ? road.fit(x, z, cell, bed, 2.45, 0.09, 3.5, decks) : bed
   }
   const detailed = (i: number, j: number) => road.edges.has(key(i, j)) || river.edges.has(key(i, j))
-  return { ground, detailed }
+
+  /** Height of the drawn triangles. Between the survey points they differ from `ground`. */
+  function surface(x: number, z: number) {
+    const u = clamp((x - west) / step, 0, width - 1e-6),
+      v = clamp((z - north) / step, 0, depth - 1e-6)
+    const n = detailed(Math.floor(u), Math.floor(v)) ? cellSplit : 1
+    const i = Math.floor(u * n) / n,
+      j = Math.floor(v * n) / n
+    const s = (u - i) * n,
+      t = (v - j) * n
+    const at = (a: number, b: number) => ground(west + (i + a / n) * step, north + (j + b / n) * step)
+    const nw = at(0, 0),
+      se = at(1, 1)
+    return t > s
+      ? nw + (at(0, 1) - nw) * t + (se - at(0, 1)) * s
+      : nw + (at(1, 0) - nw) * s + (se - at(1, 0)) * t
+  }
+  return { ground, detailed, surface }
 }
 export type Field = ReturnType<typeof createField>

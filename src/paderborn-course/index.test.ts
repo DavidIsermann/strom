@@ -36,8 +36,8 @@ describe('Paderborn · Haxterberg und Almetal', () => {
     expect(project(51.723106, 8.751818)).toEqual({ x: 0, z: 0, y: 0 })
     expect(course.region).toBe('paderborn')
     expect(course.cityName).toBe('Paderborn')
-    expect(course.length).toBeCloseTo(24524.58, 1)
-    expect(course.ascent).toBeCloseTo(247, 0)
+    expect(course.length).toBeCloseTo(24527.35, 1)
+    expect(course.ascent).toBeCloseTo(248, 0)
     // The survey node at Maspernplatz falls just before the smoothed start line.
     expect(horizontal(route[0], project(51.7227975, 8.7519491))).toBeLessThan(2)
     expect(elevation(course, 0)).toBeCloseTo(107.85, 1)
@@ -68,6 +68,19 @@ describe('Paderborn · Haxterberg und Almetal', () => {
     expect(Math.max(...grades)).toBeCloseTo(10, 0)
     expect(Math.abs(course.gradeAt(-0.1) - course.gradeAt(0.1))).toBeLessThan(0.1)
     expect(course.at(-0.1).dx).toBeCloseTo(course.at(0.1).dx, 2)
+  })
+  it('crosses the bridges at their surveyed height', () => {
+    // Deck heights from DOM1 in the middle of the riding line, in metres above the datum.
+    for (const [i, height, room] of [
+      [2, 85.5, 0.15],
+      [3, 31.1, 0.4], // A short humpback, slightly rounded for the ride
+      [5, 20.25, 0.1],
+      [6, 24.03, 0.1],
+      [7, 6.15, 0.15],
+    ]) {
+      const { from, to } = spans[i]
+      expect(Math.abs(course.position((from + to) / 2).y - height)).toBeLessThan(room)
+    }
   })
   it('pairs the Alme banks downhill and locates the bridge decks on the route', () => {
     expect(eastBank.length).toBeGreaterThan(100)

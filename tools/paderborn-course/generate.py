@@ -18,6 +18,28 @@ from shapely import LineString
 from survey import DATUM, DX, DZ, LAT, LON, ROOT, Relief, project
 
 
+# Deck heights read from DOM1 (2023) along the riding line, in metres above the datum.
+# Each pair is a distance from the mapped start of the bridge and a height. Where trees hide
+# the deck, as over the Alme at km 15.2, only the banks from DGM1 are used.
+DECKS = [
+    [(-1, 8.47), (4, 8.46)],  # Mühlenstraße, south
+    [(-1, 8.42), (3, 8.42), (10, 8.11)],  # Mühlenstraße, north
+    [(-4, 84.39), (58, 86.76)],  # Querweg
+    [(-4, 29.64), (0, 30.05), (7, 30.82), (12, 31.18), (17, 31.1), (21, 30.6), (24, 30.18)],  # Altenau
+    [(-7, 28.0), (18, 28.6)],  # Alme
+    [(-21, 20.08), (-14, 20.25), (39, 20.24), (46, 20.15), (60, 20.08)],  # Alme beside the B 64
+    [(-14, 23.86), (0, 24.06), (28, 24.03), (35, 23.94)],  # Heinz-Nixdorf-Ring
+    [(-4, 6.36), (1, 6.12), (7, 6.17), (11, 6.24)],  # Pader
+]
+# The cycle bridge beside the B 64 starts well before the mapped way.
+LONGER = {5: -14}
+
+# Between Markt and Grube the mapped way hugs the western wall and the rounded corner would
+# cut through a house. LoD2 leaves a lane of 9 m, so ride in the middle of it.
+# Anchor, metres before and after it where the shift fades in and out, metres to the right.
+NUDGES = [((275.0, 565.9), (-29, -2, 27, 49), -2.7)]
+
+
 def itinerary(cache):
     reader = osm.FileProcessor(cache / "paderborn.osm.pbf").with_locations("sparse_mem_array")
     ways = {}
@@ -70,6 +92,17 @@ def smooth(line, sigma):
     return gaussian_filter1d(line, sigma, axis=0, mode="wrap")
 
 
+def nudge(line):
+    right = np.roll(line, -1, axis=0) - np.roll(line, 1, axis=0)
+    right = right[:, ::-1] * [-1, 1] / np.linalg.norm(right, axis=1)[:, None]
+    for anchor, stops, shift in NUDGES:
+        centre = np.argmin(((line - anchor) ** 2).sum(axis=1))
+        at = np.arange(stops[0], stops[-1] + 1)
+        ramp = np.interp(at, stops, [0, 1, 1, 0])
+        line[centre + at] += (shift * ramp**2 * (3 - 2 * ramp))[:, None] * right[centre + at]
+    return resample(line, 1)
+
+
 def profile(nodes, bridges, relief):
     raw = np.array(list(nodes.values()))
     line = resample(smooth(resample(raw, 1), 9), 1)
@@ -84,15 +117,19 @@ def profile(nodes, bridges, relief):
         if not tight.any():
             break
         line = resample(line + smooth(tight.astype(float), 11)[:, None] * (smooth(line, 6) - line), 1)
+    line = nudge(line)
     index = cKDTree(line)
     y = relief(line)
-    for a, b in bridges:
-        start, end = index.query([nodes[a], nodes[b]])[1]
-        start, end = start - 9, end + 9
-        y[start:end] = np.linspace(
-            np.median(y[start - 5 : start]), np.median(y[end : end + 5]), end - start
-        )
-    y = smooth(median_filter(y, size=9, mode="wrap"), 19)
+    near = np.zeros(len(line))
+    for (a, _), knots in zip(bridges, DECKS, strict=True):
+        start = index.query(nodes[a])[1]
+        at = np.arange(knots[0][0], knots[-1][0] + 1)
+        y[start + at] = np.interp(at, *np.transpose(knots))
+        near[start + at[0] - 12 : start + at[-1] + 13] = 1
+    y = median_filter(y, size=9, mode="wrap")
+    # A long filter calms the noise of the terrain model but would level a humpback bridge.
+    near = smooth(near, 8)
+    y = near * smooth(y, 5) + (1 - near) * smooth(y, 19)
     path = resample(np.column_stack((line, y)), 3.5)
     assert LineString(np.vstack([path, path[0]])[:, :2]).is_ring
     # Start on the straight at the western end of Maspernplatz, past the bend.
@@ -185,6 +222,8 @@ def encode(path, bridges, nodes, alme, crossings):
     deltas = np.diff(millimetres, axis=0, prepend=[[0, 0, 0]])
     index = cKDTree(path[:, :2])
     decks = [index.query([nodes[a], nodes[b]])[1].tolist() for a, b in bridges]
+    for i, metres in LONGER.items():
+        decks[i][0] += round(metres / 3.5)
     return (
         json.dumps(
             {

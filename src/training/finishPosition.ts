@@ -36,14 +36,16 @@ export interface FinishFrame {
 interface FinishRoad {
   /** As in the ride engine, percent, queried at absolute course metres. */
   gradeAt: (at: number) => number
+  /** Speed limit ahead of tight bends in m/s, only on courses that have one. */
+  limitAt?: (at: number) => number
   massKg: number
 }
 
 export function finishRoad(
-  { gradeAt }: Pick<FinishRoad, 'gradeAt'>,
+  { gradeAt, limitAt }: Pick<FinishRoad, 'gradeAt' | 'limitAt'>,
   { weightKg, bikeKg }: { weightKg: number; bikeKg: number },
 ): FinishRoad {
-  return { gradeAt, massKg: weightKg + bikeKg }
+  return { gradeAt, limitAt, massKg: weightKg + bikeKg }
 }
 
 export interface FinishPlace {
@@ -134,8 +136,10 @@ export class FinishPosition {
       if (Number.isFinite(watts) && watts >= 0) {
         let motion = { speedMps, distanceM, ascentM: 0 }
         const grade = (d: number) => road.gradeAt(this.plan.startM + d)
+        const { limitAt } = road
+        const limit = limitAt && ((d: number) => limitAt(this.plan.startM + d))
         for (let i = 0; i < left; i++) {
-          motion = move(motion, Math.min(1, left - i), watts, road.massKg, grade)
+          motion = move(motion, Math.min(1, left - i), watts, road.massKg, grade, limit)
         }
         now.projected = motion.distanceM
       }

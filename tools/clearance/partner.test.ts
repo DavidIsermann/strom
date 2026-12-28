@@ -6,6 +6,7 @@ import { besideAt, FASTEST, figure } from '../../src/world/partnerLane'
 import { offset, Path } from '../../src/world/path'
 import { berlinVehicles, berlinVisitors } from '../encounters/berlin'
 import { groundFor } from '../encounters/ground'
+import { paderbornVisitors } from '../encounters/paderborn'
 import { people } from '../encounters/people'
 import { sweep, type Sweep } from '../encounters/sweep'
 import { bridges, ferry, ships } from '../encounters/vehicles'
@@ -93,14 +94,10 @@ function bands(near: Float32Array) {
 }
 
 describe.each(Object.values(circuits))('partner beside the player on $title', (course) => {
-  if (course.region === 'paderborn') {
-    it('keeps the second rider inside the rails and away from the finish crowd', () => {
-      for (let d = 0; d < course.length; d += 1) {
-        expect(edge(course, d)).toBeLessThan(3.3 - 0.6)
-      }
-    })
-    return
-  }
+  it.runIf(course.region === 'paderborn')('keeps the second rider inside the bridge rails', () => {
+    for (let d = 0; d < course.length; d += 1) expect(edge(course, d)).toBeLessThan(3.3 - 0.6)
+  })
+
   it('stays clear of walkers, visitors and fans', async () => {
     const ground = await groundFor(course)
     vi.spyOn(TextureLoader.prototype, 'load').mockImplementation(() => new Texture<HTMLImageElement>())
@@ -120,6 +117,7 @@ describe.each(Object.values(circuits))('partner beside the player on $title', (c
         },
       }
       if (course.id === 'havel') berlinVisitors(course, ground, both)
+      else if (course.region === 'paderborn') paderbornVisitors(course, both)
       else people(course, ground, both)
     })
     expect(visited).toBeGreaterThan(50)
@@ -137,14 +135,19 @@ describe.each(Object.values(circuits))('partner beside the player on $title', (c
     expect(least, `${where}`).toBeGreaterThan(-1e-3)
   }, 60_000)
 
-  it('stays clear of cars, trams, trains, the ferry and ships', async () => {
-    const ground = await groundFor(course)
-    const poses = sweep(corridor(course), (test) => {
-      if (course.id === 'havel') return void berlinVehicles(course, ground, test)
-      bridges(course, ground, test)
-      if (course.id === 'long') ferry(course, ground, test)
-      ships(course, test)
-    })
-    expect(Object.keys(poses).length).toBeGreaterThan(3)
-  }, 60_000)
+  // Paderborn has parked cars only. live.test.ts covers them with the other fixed objects.
+  it.skipIf(course.region === 'paderborn')(
+    'stays clear of cars, trams, trains, the ferry and ships',
+    async () => {
+      const ground = await groundFor(course)
+      const poses = sweep(corridor(course), (test) => {
+        if (course.id === 'havel') return void berlinVehicles(course, ground, test)
+        bridges(course, ground, test)
+        if (course.id === 'long') ferry(course, ground, test)
+        ships(course, test)
+      })
+      expect(Object.keys(poses).length).toBeGreaterThan(3)
+    },
+    60_000,
+  )
 })

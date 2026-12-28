@@ -3,7 +3,7 @@ import { disposeGroup, Surface } from '../world/geometry'
 import type { Circuit } from '../world/course'
 import type { Checkpoint } from '../world/assembly'
 import { seeded } from '../world/path'
-import { depth, north, step, west, width, type Field } from './field'
+import { cellSplit, depth, north, step, west, width, type Field } from './field'
 import { groundMaterial } from './vegetation/ground'
 
 /** Repeating fine grain for paths, roofs and verges, also in the offline build. */
@@ -44,7 +44,7 @@ function tile(field: Field, x0: number, z0: number, size: number, material: T.Ma
   }
   for (let j = z0; j < Math.min(z0 + size, depth); j++) {
     for (let i = x0; i < Math.min(x0 + size, width); i++) {
-      const count = field.detailed(i, j) ? 8 : 1
+      const count = field.detailed(i, j) ? cellSplit : 1
       for (let z = 0; z < count; z++)
         for (let x = 0; x < count; x++) {
           const a = i + x / count,

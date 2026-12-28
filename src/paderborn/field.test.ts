@@ -11,7 +11,7 @@ const alme = new Path(
   false,
 )
 
-it.each([15211.28, 19089.55])('keeps the river open under the cycle bridge at %i m', (at) => {
+it.each([15214.05, 19092.25])('keeps the river open under the cycle bridge at %i m', (at) => {
   const bike = course.at(at)
   const crossing = alme.project(bike)
   expect(crossing.separation).toBeLessThan(0.1)
@@ -50,7 +50,7 @@ it('follows the surveyed motorway bridges beyond the cycling crossings to their 
     for (const axis of axes) {
       const crossing = axis.project(approach)
       const rise = axis.at(crossing.distance).y - approach.y
-      expect(Math.abs(rise - [35, 14][i])).toBeLessThan(1)
+      expect(Math.abs(rise - [35, 12][i])).toBeLessThan(1)
       for (const p of [axis.at(0), axis.at(axis.length)]) expect(p.y - ground(p.x, p.z)).toBeLessThan(12)
     }
   }

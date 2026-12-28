@@ -18,8 +18,8 @@ type Band = readonly [from: number, through: number, left: number, right?: numbe
 const limits: Record<Circuit['id'], readonly Band[]> = {
   haxterberg: [
     [0, 24525, 2.46],
-    [6858, 6904, 1.65],
-    [15201, 15233, 1.65],
+    [6861, 6907, 1.65],
+    [15204, 15236, 1.65],
   ],
   havel: [
     [0, 22140, 2.63, 1.78],

@@ -2,7 +2,7 @@ import * as T from 'three'
 import type { Checkpoint } from '../world/assembly'
 import type { Stage } from '../world/renderer'
 import { disposeGroup, Surface } from '../world/geometry'
-import { Path, seeded } from '../world/path'
+import { mix, Path, seeded } from '../world/path'
 import type { Field } from './field'
 import { buildings } from './buildings.json'
 import { streets } from './streets.json'
@@ -383,8 +383,14 @@ export async function fallback(
   }
 }
 
+/** Clearance of the side streets above the drawn ground, and the least that may be left
+ * between two of their points before a piece is divided again. */
+const LIFT = 0.055
+const COVER = 0.015
+const DIVISIONS = 3
+
 /** Side streets from OpenStreetMap, with and without the data package. */
-export function sideStreets({ ground }: Field): Stage {
+export function sideStreets({ surface }: Field): Stage {
   const root = new T.Group()
   root.name = 'Paderborn · Nebenstraßen'
   const roads = new Surface(6)
@@ -397,35 +403,59 @@ export function sideStreets({ ground }: Field): Stage {
     for (let i = 1; i < sections.length; i++) {
       const a = sections[i - 1],
         b = sections[i]
-      const vertices = [a, b].flatMap((p) =>
-        [-w / 2, w / 2].map((r) => {
-          const x = p.x - p.dz * r,
-            z = p.z + p.dx * r
-          return { x, z, y: ground(x, z) + 0.042 }
-        }),
-      )
-      roads.quad(
-        vertices[0],
-        vertices[1],
-        vertices[3],
-        vertices[2],
-        0,
-        a.distance,
-        w,
-        b.distance - a.distance,
-      )
+      const at = (t: number, r: number) => {
+        const x = mix(a.x - a.dz * r, b.x - b.dz * r, t),
+          z = mix(a.z + a.dx * r, b.z + b.dx * r, t)
+        return { x, z, y: surface(x, z) + LIFT }
+      }
+      // A flat piece may not dip into a bump of the ground. Halve it only where it would.
+      const piece = (t0: number, t1: number, r0: number, r1: number, depth: number) => {
+        const corners = [at(t0, r0), at(t0, r1), at(t1, r1), at(t1, r0)]
+        const middle = (p: number, q: number, t: number, r: number) =>
+          (corners[p].y + corners[q].y) / 2 - at(t, r).y + LIFT
+        const t = (t0 + t1) / 2,
+          r = (r0 + r1) / 2
+        const least = Math.min(
+          middle(0, 1, t0, r),
+          middle(2, 3, t1, r),
+          middle(0, 3, t, r0),
+          middle(1, 2, t, r1),
+          middle(0, 2, t, r),
+        )
+        if (least < COVER && depth < DIVISIONS) {
+          for (const [from, to] of [
+            [t0, t],
+            [t, t1],
+          ]) {
+            piece(from, to, r0, r, depth + 1)
+            piece(from, to, r, r1, depth + 1)
+          }
+          return
+        }
+        const long = b.distance - a.distance
+        roads.quad(
+          corners[0],
+          corners[1],
+          corners[2],
+          corners[3],
+          r0,
+          a.distance + t0 * long,
+          r1 - r0,
+          (t1 - t0) * long,
+        )
+      }
+      piece(0, 1, -w / 2, w / 2, 0)
     }
   }
-  roads.build(
-    root,
-    new T.MeshStandardMaterial({
-      color: 0x696963,
-      roughness: 0.9,
-      side: T.DoubleSide,
-      map: grain(95, 0.45),
-    }),
-    'Nebenstraßen',
-  )
+  const material = new T.MeshStandardMaterial({
+    color: 0x696963,
+    roughness: 0.9,
+    side: T.DoubleSide,
+    map: grain(95, 0.45),
+  })
+  // Street lamps light these streets like the main road.
+  material.userData.roadLight = true
+  roads.build(root, material, 'Nebenstraßen')
   return {
     root,
     update() {},
