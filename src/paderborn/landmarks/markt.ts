@@ -202,8 +202,8 @@ const volutes: Gable = {
 }
 /** Low shoulders with a rounded crown, Markt 10. */
 const shoulders: Gable = {
-  height: 3.5,
-  width: 3.1,
+  height: 4,
+  width: 4.9,
   half: [
     [1, 0],
     [1, 0.36],
@@ -216,9 +216,9 @@ const shoulders: Gable = {
     [0, 1],
   ],
   windows: [
-    [0, 0.45, 0.75, 1.6],
-    [-0.98, 0.35, 0.4, 0.8],
-    [0.98, 0.35, 0.4, 0.8],
+    [0, 0.45, 1, 1.75],
+    [-1.55, 0.35, 0.65, 0.95],
+    [1.55, 0.35, 0.65, 0.95],
   ],
   bands: [0.02],
 }
@@ -297,9 +297,8 @@ function front(m: Builder, a: XZ, b: XZ, spec: Front) {
   })
 }
 
-/** Basin of the Neptune fountain. On the aerial image its rim has a radius of 4.55 m around
- * 3.7 m of water. The photo camera needs 2.84 m beside the riding line, so it is smaller here. */
-const basin = { x: 235.95, z: 552.95, rim: 3.75, water: 3.15 } as const
+/** Basin of the Neptune fountain, measured on the aerial image. */
+export const basin = { x: 235.95, z: 552.95, rim: 4.55, water: 3.7 } as const
 
 /** Neptune with his trident above the basin, water jets around him. */
 function fountain(m: Builder, y: number) {
@@ -443,15 +442,21 @@ const redHouse: [XZ, XZ] = [
   [268.2, 564.4],
   [256.9, 568.1],
 ]
-/** Markt 10, 7.1 m wide in LoD2. The riding line cuts across its corner, so the front stands
- * 2.8 m back and is 3.3 m wide. Party wall, rear width, eaves and ridge are as surveyed.
- * The surveyed front runs from 275.6, 564.2 to 268.5, 565. */
-const yellowHouse: XZ[] = [
-  [272.35, 567.65],
-  [269.08, 568.05],
-  [272.2, 582.6],
-  [277.9, 581.2],
-]
+/** The lane between Markt 10 and the presbytery is 3.6 m wide. Only the two corners beside the
+ * riding line give way, as far as rider and free camera need it. Everything else is as surveyed. */
+export const corners: Record<'markt10' | 'presbytery', readonly [from: XZ, to: XZ]> = {
+  markt10: [
+    [275.64, 564.24],
+    [275.05, 564.58],
+  ],
+  presbytery: [
+    [280.77, 569.9],
+    [282.06, 569.57],
+  ],
+}
+/** Front and long side of Markt 10. */
+const yellowFront: [XZ, XZ] = [corners.markt10[1], [268.54, 565.02]]
+const yellowSide: [XZ, XZ] = [[279.44, 580.89], corners.markt10[1]]
 
 /** Hipped mansard of Markt 6. The ridge of the DOM1 runs away from the square. */
 function mansard(m: Builder) {
@@ -514,32 +519,20 @@ export function market(m: Builder, ground: Ground) {
       dae4: { wall: cream, roof: redTile },
       '6990': { wall: red, roof: redTile },
       ff2e: { wall: red, roof: redTile },
-      kirK: null,
+      kirK: { wall: yellow, roof: redTile },
       kiqv: { wall: white, roof: redTile },
       kiqa: { wall: white, roof: redTile },
       kiqf: { wall: white, roof: slateRoof },
     },
+    corners: Object.values(corners),
   })
-  yellowHouse.forEach((a, i) =>
-    wall(m, a, yellowHouse[(i + 1) % 4], (n) => m.panel(0, 18, 0, n, 16.3, yellow)),
-  )
-  const ridge: P[] = [0, 2].map((i) => {
-    const [a, b] = [yellowHouse[i], yellowHouse[i + 1]]
-    return [(a[0] + b[0]) / 2, 38, (a[1] + b[1]) / 2]
-  })
-  const eaves = yellowHouse.map(([x, z]): P => [x, 34.3, z])
-  m.face(redTile, eaves[1], eaves[2], ridge[1], ridge[0])
-  m.face(redTile, eaves[3], eaves[0], ridge[0], ridge[1])
-  m.face(yellow, eaves[2], eaves[3], ridge[1])
-  m.face(yellow, eaves[0], eaves[1], ridge[0])
-  // Gable wall of Markt 8, exposed beside the recessed front of Markt 10.
-  wall(m, [269.3, 568.9], [268.4, 564.6], (n) => m.panel(0, 18, 0.02, n, 15.9, red))
   mansard(m)
   eastSide(m, ground)
   museum(m)
   fountain(m, ground(basin.x, basin.z))
+  lane(m, ground, yellow)
   // Markt 10, 8 and 6 from east to west.
-  front(m, yellowHouse[0], yellowHouse[1], {
+  front(m, ...yellowFront, {
     base: ground(272, 564),
     eaves: 34.3,
     axes: 2,
@@ -570,7 +563,7 @@ export function market(m: Builder, ground: Ground) {
   shops(m, ground)
   // White presbytery beside the lane, on the rider's left.
   for (const [a, b, axes] of [
-    [[278.6, 561.4], [280.8, 569.9], 2],
+    [[278.6, 561.4], corners.presbytery[1], 2],
     [[285.6, 568.7], [288.1, 578.1], 3],
   ] as [XZ, XZ, number][])
     wall(m, a, b, (n) => {
@@ -589,6 +582,32 @@ export function market(m: Builder, ground: Ground) {
           )
       m.box(0, 33, 0.2, n, 0.3, 0.5, ashlar)
     })
+}
+
+/** Long side of Markt 10 on the lane. Two dormers show on the aerial image. The number and
+ * the size of the windows are estimated after the front. */
+function lane(m: Builder, ground: Ground, paint: number) {
+  const mauve = 0x988988
+  wall(m, ...yellowSide, (n) => {
+    const y = ground(279, 573)
+    const axes = 6
+    const pitch = (n - 1.2) / axes
+    const x = (i: number) => (i - (axes - 1) / 2) * pitch
+    m.box(0, y - 1, 0.02, n, 1.7, 0.08, 0xa59a86)
+    m.box(0, 34, 0.2, n + 0.1, 0.3, 0.6, mauve)
+    for (let j = 0; j < 3; j++)
+      for (let i = 0; i < axes; i++) {
+        if (j === 0 && i === 2) continue
+        sashes(m, x(i), y + 1.2 + j * 3.6, 1.05, 1.75, mauve, glazing(i + 1, j), lime, 0.03)
+      }
+    m.panel(x(2), y, 0.06, 1.3, 2.5, mauve)
+    m.panel(x(2), y, 0.09, 1.05, 2.3, 0x4a3a30)
+    for (const s of [-1, 1]) {
+      m.box(s * n * 0.2, 34.6, -1.1, 1.5, 1.7, 1.9, paint)
+      m.box(s * n * 0.2, 36.3, -1, 1.8, 0.16, 2.2, redTile)
+      sashes(m, s * n * 0.2, 34.85, 0.85, 1.15, mauve, glazing(s + 1, 2), lime, -0.13)
+    }
+  })
 }
 
 function shops(m: Builder, ground: Ground) {
@@ -636,10 +655,12 @@ function shops(m: Builder, ground: Ground) {
       sashes(m, k * n * 0.27, 34.2, 1, 1.45, lime, glazing(k + 1, 2), lime, 0)
     }
   })
-  wall(m, yellowHouse[0], yellowHouse[1], (n) => {
+  wall(m, ...yellowFront, (n) => {
     const y = ground(272, 564)
-    m.panel(-n * 0.28, y + 0.1, 0.1, 0.9, 2.8, 0x42383a)
-    m.panel(n * 0.17, y + 0.4, 0.1, 1.7, 2.5, 0x42383a)
-    m.panel(n * 0.17, y + 0.5, 0.14, 1.5, 2.3, room)
+    const mauve = 0x988988
+    m.panel(-1.1, y, 0.08, 1.5, 3.5, mauve)
+    m.panel(-1.1, y, 0.11, 1, 3.2, 0x322c2e)
+    m.panel(1.2, y + 0.1, 0.08, 2.5, 3.4, mauve)
+    m.panel(1.2, y + 0.4, 0.12, 2, 2.9, room)
   })
 }

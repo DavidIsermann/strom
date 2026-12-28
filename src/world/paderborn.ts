@@ -2,6 +2,7 @@ import type { LoadingManager } from 'three'
 import { createCyclingLife } from '../cycling-life'
 import { airfield } from '../paderborn/airfield'
 import { createPaderbornCity } from '../paderborn/city'
+import { createCrossings, exclusions as crossings } from '../paderborn/crossings'
 import { createField } from '../paderborn/field'
 import { createLandmarks, exclusions } from '../paderborn/landmarks'
 import * as life from '../paderborn/life'
@@ -47,8 +48,16 @@ export async function paderborn(
     stages.push(airfield(course, field))
     stages.push(places(course, field))
     stages.push(createLandmarks(course, field))
+    stages.push(createCrossings(course, field, manager))
     await step()
-    stages.push(...(await vegetation(course, field.ground, [...exclusions, ...life.exclusions], step)))
+    stages.push(
+      ...(await vegetation(
+        course,
+        field.ground,
+        [...exclusions, ...crossings, ...life.exclusions],
+        step,
+      )),
+    )
     await step('people')
     stages.push(life.createPassers(course, level, await portraits))
     ownedByCrowd = true

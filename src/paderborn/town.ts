@@ -3,6 +3,7 @@ import type { Checkpoint } from '../world/assembly'
 import type { Stage } from '../world/renderer'
 import { disposeGroup, Surface } from '../world/geometry'
 import { mix, Path, seeded } from '../world/path'
+import { covers } from './crossings'
 import type { Field } from './field'
 import { buildings } from './buildings.json'
 import { streets } from './streets.json'
@@ -403,6 +404,7 @@ export function sideStreets({ surface }: Field): Stage {
     for (let i = 1; i < sections.length; i++) {
       const a = sections[i - 1],
         b = sections[i]
+      if (covers((a.x + b.x) / 2, (a.z + b.z) / 2)) continue
       const at = (t: number, r: number) => {
         const x = mix(a.x - a.dz * r, b.x - b.dz * r, t),
           z = mix(a.z + a.dx * r, b.z + b.dx * r, t)

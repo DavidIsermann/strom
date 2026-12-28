@@ -12,7 +12,8 @@ function squeeze(s: number, from: number, through: number, blend = 62) {
 
 export function leftClearance(course: Circuit, metres: number) {
   const s = wrap(metres, course.length)
-  if (course.id === 'haxterberg') return 2.12
+  // The lane between the houses behind the market is only 3.6 m wide.
+  if (course.id === 'haxterberg') return 2.12 - 0.7 * squeeze(s, 664, 678)
   if (course.id === 'havel' || course.id === 'long') {
     // Stay on the rider's side of both rails, including the ramps. An eye
     // above the upper bar can still look through the lower bars at the wheels.

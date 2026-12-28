@@ -442,6 +442,7 @@ async function checkPaderborn(fallback: boolean) {
     }
     expect(checks.totals['Flugplatz Paderborn-Haxterberg']).toBeGreaterThan(0)
     expect(checks.totals['Paderborn · Wahrzeichen']).toBeGreaterThan(0)
+    expect(checks.totals['Paderborn · Straßen- und Bahnbrücken']).toBeGreaterThan(0)
     for (const name of ['Straßenlaternen', 'Straßenmöbel', 'Ortstafeln und Wegweiser', 'Parkende Autos'])
       expect(checks.totals['Paderborn · ' + name], name).toBeGreaterThan(0)
     await finishInspection(course, fallback, checks)

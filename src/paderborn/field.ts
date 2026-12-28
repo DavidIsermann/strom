@@ -1,5 +1,6 @@
 import type { Circuit } from '../world/course'
 import { clamp, mix, type XYZ } from '../world/path'
+import { refined, terrain } from './crossings/survey'
 import grid from './relief.json'
 
 export const { x: west, z: north, cells, step } = grid
@@ -10,6 +11,9 @@ export const depth = cells.length - 1
 const height = (i: number, j: number) => Math.floor(cells[j][i] / 10) / 10
 const smooth = (n: number) => n * n * (3 - 2 * n)
 const key = (i: number, j: number) => j * 1024 + i
+
+/** The bank rises over more than one ground triangle, or its edge would show the grid. */
+const BANK = 6.5
 
 /** Only the survey cells touching the road or river need extra vertices.
  * Index complete edges, including the closing edge at Maspernplatz. */
@@ -40,6 +44,8 @@ function corridor(points: readonly XYZ[], closed: boolean, padding: number) {
     drop: number,
     radius = padding,
     skip?: readonly boolean[],
+    /** Reach at most this far past the end at a skipped edge, where the survey is steep. */
+    reach = Infinity,
   ) {
     const list = edges.get(cell)
     if (!list) return original
@@ -51,7 +57,10 @@ function corridor(points: readonly XYZ[], closed: boolean, padding: number) {
         b = points[(k + 1) % points.length]
       const dx = b.x - a.x,
         dz = b.z - a.z
-      const t = clamp(((x - a.x) * dx + (z - a.z) * dz) / (dx * dx + dz * dz || 1), 0, 1)
+      const along = ((x - a.x) * dx + (z - a.z) * dz) / (dx * dx + dz * dz || 1)
+      const past = Math.max(along - 1, -along) * Math.hypot(dx, dz)
+      if (past > reach && skip?.[along > 1 ? k + 1 : k - 1]) continue
+      const t = clamp(along, 0, 1)
       const d = (x - a.x - t * dx) ** 2 + (z - a.z - t * dz) ** 2
       if (d < best) {
         best = d
@@ -73,7 +82,7 @@ export function createField(course: Circuit) {
       y: p.y,
     })),
     false,
-    4.5,
+    BANK,
   )
   const decks = course.points.map((_, i) =>
     course.viaduct((course.distances[i] + course.distances[i + 1]) / 2),
@@ -86,13 +95,20 @@ export function createField(course: Circuit) {
     const cell = key(i, j)
     const top = mix(height(i, j), height(i + 1, j), u - i)
     const bottom = mix(height(i, j + 1), height(i + 1, j + 1), u - i)
-    const verge = road.fit(x, z, cell, mix(top, bottom, v - j), 5.3, 0.09)
-    const bed = river.fit(x, z, cell, verge, 2.4, 0.7)
+    // Beside the two road bridges the survey is finer and already holds embankment and cutting.
+    const fine = terrain(i, j, u - i, v - j)
+    const verge =
+      fine === undefined
+        ? road.fit(x, z, cell, mix(top, bottom, v - j), 5.3, 0.09)
+        : road.fit(x, z, cell, fine, 4.2, 0.09, 6.5, decks, 1)
+    if (fine !== undefined) return verge
+    const bed = river.fit(x, z, cell, verge, 2.6, 0.7)
     // Keep the banks beneath the approaches, even on a diagonal crossing.
     // Inside a bridge span only the deck carries the road, leaving the water open.
     return bed < verge ? road.fit(x, z, cell, bed, 2.45, 0.09, 3.5, decks) : bed
   }
-  const detailed = (i: number, j: number) => road.edges.has(key(i, j)) || river.edges.has(key(i, j))
+  const detailed = (i: number, j: number) =>
+    road.edges.has(key(i, j)) || river.edges.has(key(i, j)) || refined(i, j)
 
   /** Height of the drawn triangles. Between the survey points they differ from `ground`. */
   function surface(x: number, z: number) {

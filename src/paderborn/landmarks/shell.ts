@@ -12,11 +12,15 @@ export interface Coat {
   roof: number
   /** Single LoD2 parts by the end of their id, for a second roof covering or plaster. */
   parts?: Record<string, { wall?: number; roof?: number } | null>
+  /** House corners that give way to the riding line, from the surveyed to the built place. */
+  corners?: readonly (readonly [from: XZ, to: XZ])[]
 }
 
 /** Walls and roofs as surveyed, in course coordinates. Heights are NHN minus 100. */
 export function shell(m: Builder, site: Site, coat: Coat) {
   const { x, z, parts } = shells[site]
+  const plan = (u: number, v: number): XZ =>
+    coat.corners?.find(([[a, b]]) => Math.hypot(x + u - a, z + v - b) < 0.2)?.[1] ?? [x + u, z + v]
   for (const part of parts) {
     const own = coat.parts?.[part.id]
     if (own === null) continue
@@ -30,19 +34,16 @@ export function shell(m: Builder, site: Site, coat: Coat) {
     }
     for (const face of part.roof!) {
       const p: P[] = []
-      for (let i = 0; i < face.length; i += 3)
-        p.push([x + face[i] / 100, face[i + 1] / 100, z + face[i + 2] / 100])
+      for (let i = 0; i < face.length; i += 3) {
+        const [u, v] = plan(face[i] / 100, face[i + 2] / 100)
+        p.push([u, face[i + 1] / 100, v])
+      }
       for (const [a, b, c] of triangles(p)) m.face(roof, p[a], p[b], p[c])
     }
     for (const w of part.walls!) {
       const [ax, az, bx, bz, base, top, end] = w.map((v) => v / 100)
-      m.face(
-        wall,
-        [x + ax, base, z + az],
-        [x + bx, base, z + bz],
-        [x + bx, end, z + bz],
-        [x + ax, top, z + az],
-      )
+      const [a, b] = [plan(ax, az), plan(bx, bz)]
+      m.face(wall, [a[0], base, a[1]], [b[0], base, b[1]], [b[0], end, b[1]], [a[0], top, a[1]])
     }
   }
 }

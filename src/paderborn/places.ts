@@ -9,7 +9,8 @@ import type { Field } from './field'
  * Follow the surveyed longitudinal slope. Seat both abutments and each pier on local ground. */
 function viaducts(root: T.Group, objects: StreetObjects, course: Circuit, { ground }: Field) {
   const decks = new Surface()
-  for (const { axes } of overpasses) {
+  for (const [i, { axes }] of overpasses.entries()) {
+    const b64 = i === 1
     for (const axis of axes) {
       const short = axis.length < 50
       const half = short ? 5.3 : 5
@@ -33,6 +34,17 @@ function viaducts(root: T.Group, objects: StreetObjects, course: Circuit, { grou
           objects.beam(offset(a, r, 0.8), offset(b, r, 0.8), 0.08, 0x686966, false)
           objects.beam(offset(a, r), offset(a, r, 0.8), 0.055, 0x777976, false)
         }
+        // OSM way 1388842554 on the eastern deck of the B 64. Height from the DOM1.
+        if (b64 && axis === axes[0])
+          for (const r of [half - 0.12, half])
+            decks.vertical(
+              offset(a, r, 1.8),
+              offset(a, r),
+              offset(b, r),
+              offset(b, r, 1.8),
+              a.distance,
+              b.distance,
+            )
       }
 
       // End walls fill the whole cross section down to the lower bank. Interior piers

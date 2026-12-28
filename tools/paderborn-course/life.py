@@ -535,6 +535,9 @@ class Builder:
             kind = kinds.get(t.get("barrier"))
             if kind is None or "building" in t or t.get("location") == "underground":
                 continue
+            # Noise barriers on a bridge belong to its deck, see src/paderborn/places.ts
+            if t.get("layer", "0") not in ("0", "") or t.get("bridge"):
+                continue
             line = geo.LineString(points)
             if self.site.gap(line) > REACH["barrier"]:
                 continue
