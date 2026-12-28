@@ -225,7 +225,8 @@ class House(Mesh):
             return
         part, family = self.part, self.part.family
         left, right = edge[5], edge[5] + edge[4]
-        plain = 6 if family == BRICK or family == SHOP and self.seed % 7 == 6 else 0
+        # Walls without windows keep the material of the house instead of flat paint.
+        plain = 6 if family == BRICK or (family == SHOP and self.seed % 7 == 6) or (family == FARM and self.seed % 7 > 2) else 0
         if not cols:
             level = self.threshold
             self.panel(wall, left, right, plain, level, self.storey, 0, 0, 0)

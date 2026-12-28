@@ -11,6 +11,7 @@ from pathlib import Path
 from zlib import crc32
 
 import numpy as np
+import shapely
 from lxml import etree
 from pyproj import Transformer
 from shapely import LinearRing, Polygon, STRtree
@@ -55,6 +56,11 @@ class Solid:
     top: float
     distance: float
     roofs: list = field(repr=False)
+    # Only set by amend.py
+    kiosk: bool = False
+    paint: int | None = None
+    style: int | None = None
+    source: str = "LoD2"
 
     @property
     def eave(self):
@@ -158,6 +164,9 @@ def read(cache, work):
             if solid.seed not in seen:
                 seen.add(solid.seed)
                 solids.append(solid)
+    # The kept tiles may be older than the riding line.
+    for solid, distance in zip(solids, shapely.distance([s.footprint for s in solids], line)):
+        solid.distance = float(distance)
     return solids
 
 

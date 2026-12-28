@@ -10,6 +10,7 @@ from shapely import LineString, Polygon, STRtree
 sys.path.append(str(Path(__file__).resolve().parents[1] / "nordstadt"))
 import styles  # noqa: E402
 from house import DEEP, TREAD, House  # noqa: E402
+from amend import body, estimate, lower, standing  # noqa: E402
 from lod2 import Solid  # noqa: E402
 from masks import layers  # noqa: E402
 
@@ -97,6 +98,37 @@ class BakeTest(unittest.TestCase):
                 foot = steps[np.abs(steps[:, 0] - x) < 0.01, 1].min()
                 self.assertLess(foot, float(ground(x, 0)))
         self.assertGreater(seen, 1)
+
+    def test_stray_roof_corner_is_lowered(self):
+        # One corner of the hipped roof was digitised 40 m too high.
+        spike = Polygon([(-5, -5, 60), (0, 0, 64), (5, -5, 100)])
+        flat = [Polygon([(-5, -5, 60), (0, 0, 64), (-5, 5, 60)])]
+        roofs = lower([spike, *flat], 60, 64, lambda p, r: np.where(np.abs(p[:, 0]) < 1, 64.2, 58))
+        self.assertEqual([y for _, _, y in roofs[0].exterior.coords], [60, 64, 60, 60])
+        self.assertEqual(list(roofs[1].exterior.coords), list(flat[0].exterior.coords))
+
+    def test_bodies_from_outlines(self):
+        plot = Polygon([(0, 0), (14, 2), (12.6, 11.9), (-1.4, 9.9)])
+        for kind in (1000, 3100, 3200):
+            roofs = body(plot, 56, 60, kind)
+            self.assertAlmostEqual(sum(r.area for r in roofs), plot.area, 3)
+            heights = [y for r in roofs for _, _, y in r.exterior.coords]
+            self.assertAlmostEqual(max(heights), 56 if kind == 1000 else 60, 2)
+            self.assertAlmostEqual(min(heights), 56, 1)
+
+    def test_only_finished_buildings_are_added(self):
+        self.assertTrue(standing(1, "2026-03-01", {"building": "apartments"}, 0))
+        self.assertFalse(standing(1, "2014-02-15", {"building": "yes"}, 0))
+        self.assertTrue(standing(1, "2014-02-15", {"building": "yes"}, 5))
+        self.assertFalse(standing(1, "2026-03-01", {"building": "construction"}, 8))
+
+    def test_storeys_decide_where_the_survey_is_older(self):
+        plot = Polygon([(0, 0), (30, 0), (30, 12), (0, 12)])
+        tags = {"building": "apartments", "building:levels": "4", "roof:shape": "flat"}
+        for above, source in ((np.zeros(99), "storeys"), (np.full(99, 13.0), "DOM1"), (np.full(99, 3.0), "storeys")):
+            eaves, ridge, _, found = estimate(1, tags, plot, above, 20)
+            self.assertEqual(found, source)
+            self.assertTrue(31 < eaves == ridge < 34)
 
     def test_party_wall_has_no_windows(self):
         a, b = solid(-9, 9, 57, 62), solid(9, 27, 57, 62, 6)

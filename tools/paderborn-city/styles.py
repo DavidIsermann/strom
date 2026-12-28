@@ -55,8 +55,12 @@ def in_village(x, z):
     return any((x - a) ** 2 + (z - b) ** 2 < r * r for a, b, r in VILLAGES)
 
 
-def family(solid, area, height, pitch, x, z, seed):
+def usual(solid, area, height, pitch, x, z, seed):
     use = solid.use
+    if solid.kiosk:
+        return SHOP
+    if solid.style is not None:
+        return solid.style
     if use in ("3041", "3043") or (use == "3040" and height > 27):
         return CHURCH
     town = shapely.contains_xy(TOWN, x, z)
@@ -86,6 +90,12 @@ def family(solid, area, height, pitch, x, z, seed):
     if use.startswith("2"):
         return OFFICE
     return (PLASTER, POSTWAR, PLASTER, BRICK, PLASTER, PLASTER, POSTWAR, BRICK, PLASTER)[seed % 9]
+
+
+def family(solid, area, height, pitch, x, z, seed):
+    kind = usual(solid, area, height, pitch, x, z, seed)
+    # Timber frames of the region end after three storeys and the roof.
+    return PLASTER if kind == TIMBER and height > 14 else kind
 
 
 def selected(group):
@@ -220,11 +230,16 @@ def parts(solids, line, aerial):
         colour = WALLS[style][key // 11 % len(WALLS[style])]
         if style == SHOP and key % 256 % 7 == 6:
             colour = WALLS[BRICK][key // 11 % len(WALLS[BRICK])]  # The shader lays bricks on these.
-        tint = aerial(main.roofs)
+        if style == FARM and key % 256 % 7 < 3:
+            colour = WALLS[FARM][key // 11 % 2 * 2]  # The shader lays stones on these, never red ones.
+        if main.paint is not None:
+            colour = main.paint
+        # The aerial image shows a building site or a meadow where a house is younger.
+        tint = aerial(main.roofs) if main.source in ("LoD2", "DOM1") else None
         for solid in group:
             d, shape = solid.distance, solid.footprint
             height = solid.top - solid.base
-            if height < 1.6 or shape.area < (3 if d < 80 else 14 if d < 240 else 32):
+            if height < 1.6 or shape.area < (3 if d < 80 else 20 if d < 240 else 50):
                 if height < 17:
                     continue
             roofs = solid.roofs
@@ -249,6 +264,9 @@ def parts(solids, line, aerial):
                         -1,
                     )
                 ]
+            elif len(roofs) == 1 and solid.kiosk:
+                # A round pavilion becomes a polygon with sides wide enough for a window.
+                roofs = [roofs[0].simplify(0.45)]
             elif len(roofs) == 1 and d > 90:
                 roofs = [roofs[0].simplify(0.12 if d < 150 else 0.5)]
             levels = [y for r in roofs for _, _, y in r.exterior.coords]

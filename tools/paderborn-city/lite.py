@@ -9,7 +9,8 @@ import shapely
 from shapely.geometry.polygon import orient
 
 import styles
-from lod2 import ROOT, loop, read
+from amend import survey
+from lod2 import ROOT, loop
 
 TARGET = ROOT / "src/paderborn/buildings.json"
 FLAT, GABLE, HIP, PYRAMID, LEAN = range(5)
@@ -89,8 +90,8 @@ if __name__ == "__main__":
     parser.add_argument("cache", type=Path)
     parser.add_argument("work", type=Path)
     args = parser.parse_args()
-    result = list(rows(read(args.cache, args.work / "lod2"), loop(), styles.Aerial(args.cache / "dop")))
-    source = "Land NRW, Geobasis NRW, LoD2, dl-de/zero-2-0. Selection along © OpenStreetMap contributors"
+    result = list(rows(survey(args.cache, args.work / "lod2"), loop(), styles.Aerial(args.cache / "dop")))
+    source = "Land NRW, Geobasis NRW, LoD2, dl-de/zero-2-0. Selection and missing houses © OpenStreetMap contributors (ODbL 1.0)"
     text = json.dumps({"attribution": source, "buildings": result}, ensure_ascii=False, separators=(",", ":"))
     TARGET.write_text(text.replace("],[", "],\n[") + "\n")
     print(len(result), "buildings,", TARGET.stat().st_size, "bytes")
