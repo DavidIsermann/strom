@@ -3,11 +3,10 @@
 # dependencies = ["osmium==4.4.0", "numpy==2.5.5", "scipy==1.18.1", "rasterio==1.5.2", "pyproj==3.8.0", "shapely==2.2.0"]
 # ///
 """Bake a lightweight survey for the Paderborn scene, independent of the release pack.
-Trees and hedges come from plants.py."""
+Trees and hedges come from plants.py, buildings from tools/paderborn-city."""
 
 import argparse
 import json
-import re
 from pathlib import Path
 
 import numpy as np
@@ -49,13 +48,10 @@ def read(cache, track):
         .with_filter(osm.filter.KeyFilter(*TYPES, "highway"))
     )
     factory = osm.geom.WKBFactory()
-    corridor = track.buffer(260)
     roads = track.buffer(88)
-    keep_free = track.buffer(5.5)
-    for area in (corridor, roads, keep_free):
-        geo.prepare(area)
+    geo.prepare(roads)
     way_ids = set(map(abs, WAYS))
-    fields, houses, streets = [], [], []
+    fields, streets = [], []
     for obj in source:
         if obj.is_node():
             continue
@@ -86,53 +82,15 @@ def read(cache, track):
             continue
         if not obj.is_area():
             continue
-        bldg = obj.tags.get("building")
         cover = kind(obj.tags)
-        if not bldg and not cover:
+        if obj.tags.get("building") or not cover:
             continue
         shape = affine_transform(
             geo.from_wkb(factory.create_multipolygon(obj)), [DX, 0, 0, -DZ, -LON * DX, LAT * DZ]
         )
-        if not bldg:
-            if shape.area > 100:
-                fields.append((shape, cover))
-            continue
-        if bldg in ("roof", "greenhouse", "carport", "hut", "shed", "garages", "garage"):
-            continue
-        if not corridor.intersects(shape) and obj.tags.get("aeroway") != "hangar":
-            continue
-        for part in shape.geoms:
-            if part.area < 32 or not part.is_valid:
-                continue
-            distance = part.distance(track)
-            if distance > 110 and part.area < 150:
-                continue
-            if keep_free.intersects(part):
-                # Clip the occasional projecting facade where an indoor bend was rounded.
-                part = max(geo.get_parts(part.difference(keep_free)), key=lambda g: g.area, default=None)
-                if part is None or part.area < 36:
-                    continue
-            outline = part.simplify(0.52 if distance < 75 else 1.6)
-            if outline.geom_type != "Polygon" or outline.distance(track) < 4.9:
-                continue
-            floors = obj.tags.get("building:levels", "")
-            height = re.match(r"[0-9.]+", obj.tags.get("height", ""))
-            high = bldg in ("church", "cathedral", "chapel")
-            flat = obj.tags.get("roof:shape") == "flat" or bldg in ("industrial", "commercial", "warehouse")
-            levels = int(floors) if floors.isdigit() else 3 if part.area > 240 and not flat else 2
-            metres = float(height.group()) if height else 15 if high else levels * 3.25 + 0.5
-            style = 2 if high else 0 if flat else 1
-            if obj.from_way() and obj.orig_id() == 101340973:
-                # Schloß Hamborn. DOM1 puts the eaves at 11–12 m and the ridge at 16–17 m.
-                metres, style = 11.5, 3
-            houses.append(
-                [
-                    round(np.clip(metres, 3.5, 28) * 10),
-                    style,
-                    *quantize(list(outline.exterior.coords)[:-1]),
-                ]
-            )
-    return fields, houses, streets
+        if shape.area > 100:
+            fields.append((shape, cover))
+    return fields, streets
 
 
 def quantize(coords):
@@ -142,7 +100,7 @@ def quantize(coords):
 def build(cache, check):
     course = json.loads((ROOT / "src/paderborn-course/data.json").read_text())
     path = np.cumsum(np.array(course["deltas"]), axis=0)[:, :2] / 1000
-    fields, houses, streets = read(cache, geo.LinearRing(path))
+    fields, streets = read(cache, geo.LinearRing(path))
     relief = Relief(cache)
     x, z = np.meshgrid(X + STEP * np.arange(WIDTH), Z + STEP * np.arange(DEPTH))
     heights = relief(np.column_stack((x.ravel(), z.ravel()))).reshape(x.shape)
@@ -159,7 +117,6 @@ def build(cache, check):
     grid = {"x": X, "z": Z, "step": STEP, "cells": table.tolist()}
     for name, data in [
         ("relief", grid),
-        ("buildings", {"buildings": houses}),
         ("streets", {"streets": streets}),
     ]:
         dest = DEST / (name + ".json")
@@ -171,7 +128,7 @@ def build(cache, check):
         else:
             dest.write_text(text)
         print(name, dest.stat().st_size)
-    print(len(houses), "buildings,", len(streets), "side roads")
+    print(len(streets), "side roads")
 
 
 if __name__ == "__main__":

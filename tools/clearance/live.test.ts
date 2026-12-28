@@ -420,6 +420,11 @@ async function checkPaderborn(fallback: boolean) {
     const walkers = stage('Paderborn · Menschen')
     const parking = stage('Paderborn · Parkende Autos') as ReturnType<typeof createParking>
     parking.showAll()
+    const city = stage('Paderborn · Altstadt, Hamborn, Borchen und Wewer')
+    // Without the package the first run checks the same simple houses as the second.
+    const packed = !fallback && existsSync(join(assets, 'paderborn/stadt.bin'))
+    expect(city.root.children.some((mesh) => mesh.name === 'Paderborn 0')).toBe(packed)
+    console.info('Paderborn buildings:', packed ? 'LoD2 package' : 'fallback')
     for (const stage of all) {
       // Moving bikes are swept against the player separately in tools/encounters.
       if (stage === forest || stage === open || stage === verge || stage === walkers) continue

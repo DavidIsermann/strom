@@ -5,13 +5,14 @@ Das Modul baut die Orte, an denen man die Strecke „Haxterberg und Almetal“ o
 ## Einbindung
 
 ```ts
-import { createLandmarks, replaced } from '../paderborn/landmarks'
+import { createPaderbornCity } from '../paderborn/city'
+import { createLandmarks, exclusions } from '../paderborn/landmarks'
 
-stages.push(await district(field, step, replaced))
+stages.push(await createPaderbornCity(course, field.ground, exclusions, signal))
 stages.push(createLandmarks(course, field))
 ```
 
-- `exclusions` enthält Kreise in Kurskoordinaten. Ein Haus entfällt, wenn sein Mittelpunkt oder der Mittelpunkt eines seiner LoD2-Teile in einem Kreis liegt. Große Bauten mit engen Nachbarn haben deshalb viele kleine Kreise statt eines großen. `replaced` wendet diese Regel auf eine Zeile aus `buildings.json` an. Die letzten drei Kreise treffen die OSM-Umrisse von Dom, Gleseker-Haus und Michaelskloster.
+- `exclusions` enthält Kreise in Kurskoordinaten. Ein Haus entfällt, wenn sein Mittelpunkt oder der Mittelpunkt eines seiner LoD2-Teile in einem Kreis liegt. Große Bauten mit engen Nachbarn haben deshalb viele kleine Kreise statt eines großen. `replaced` in [town.ts](../town.ts) wendet diese Regel auf eine Zeile aus `buildings.json` an. Die letzten drei Kreise treffen die OSM-Umrisse von Dom, Gleseker-Haus und Michaelskloster.
 - Höhen sind absolut, als NHN minus 100 m. Nur Haussockel, Türen und Brunnen folgen `field.ground`.
 - `setDusk` erhellt Wohn- und Ladenfenster. Kirchenfenster bleiben dunkel. Turmkopf des Doms und Achteck der Gaukirche sind warm angestrahlt. Farbiges Licht von Veranstaltungen fehlt absichtlich.
 

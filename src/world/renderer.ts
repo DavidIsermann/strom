@@ -163,7 +163,7 @@ export async function createWorld(
     bendAt(course, 0) // Prepare the periodic lean profile before the first pedal stroke.
     if (course.region === 'paderborn') {
       const { paderborn } = await import('./paderborn')
-      stages.push(...(await paderborn(course, maps.manager, step, installFinish)))
+      stages.push(...(await paderborn(course, maps.manager, step, installFinish, signal)))
     } else if (course.id === 'havel') {
       const { havel } = await import('./havel')
       stages.push(...(await havel(course, signal, step, installFinish)))

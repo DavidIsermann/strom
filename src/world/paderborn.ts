@@ -1,13 +1,14 @@
 import type { LoadingManager } from 'three'
 import { createCyclingLife } from '../cycling-life'
 import { airfield } from '../paderborn/airfield'
+import { createPaderbornCity } from '../paderborn/city'
 import { createField } from '../paderborn/field'
-import { createLandmarks, replaced, exclusions } from '../paderborn/landmarks'
+import { createLandmarks, exclusions } from '../paderborn/landmarks'
 import * as life from '../paderborn/life'
 import { places } from '../paderborn/places'
 import { createValleyRoad, railings } from '../paderborn/road'
 import { landscape } from '../paderborn/terrain'
-import { district } from '../paderborn/town'
+import { sideStreets } from '../paderborn/town'
 import { vegetation } from '../paderborn/vegetation'
 import { loadPortraits } from '../portraits'
 import type { Checkpoint } from './assembly'
@@ -20,6 +21,7 @@ export async function paderborn(
   manager: LoadingManager,
   step: Checkpoint,
   installFinish?: InstallFinish,
+  signal?: AbortSignal,
 ): Promise<Stage[]> {
   const stages: Stage[] = []
   // Decode the optional faces while the road and the houses are built.
@@ -32,7 +34,8 @@ export async function paderborn(
     await step('route')
     stages.push(createValleyRoad(course, manager))
     await step('buildings')
-    stages.push(await district(field, step, replaced))
+    stages.push(sideStreets(field))
+    stages.push(await createPaderbornCity(course, field.ground, exclusions, signal))
     await step('places')
     stages.push(railings(course))
     const level = life.createLevel(course, field)

@@ -4,7 +4,8 @@ import { circuits } from '../../world/course'
 import { buildings } from '../buildings.json'
 import { createField } from '../field'
 import { castle } from './hamborn'
-import { createLandmarks, ranges, replaced } from './index'
+import { replaced } from '../town'
+import { createLandmarks, exclusions, ranges } from './index'
 import { shells } from './shell'
 import { tower } from './dom'
 
@@ -55,28 +56,17 @@ describe('Wahrzeichen von Paderborn', () => {
     expect(tower.helmTip - tower.gableTop).toBeGreaterThan(29)
   })
 
-  it('replaces exactly the houses below the models', () => {
-    const removed = buildings.filter(replaced)
-    // First corner of each outline: churches, castle, museum and the houses on the market.
-    expect(removed.map((row) => [row[2], row[3]].map((v) => Math.round(v / 10)))).toEqual([
-      [63, 493],
-      [120, 788],
-      [276, 553],
-      [212, 502],
-      [1316, 6747],
-      [258, 424],
-      [84, 333],
-      [279, 562],
-      [129, 452],
-      [257, 568],
-      [212, 569],
-      [206, 559],
-      [247, 572],
-      [271, 544],
-      [-2054, 6075],
-      [-3767, 4210],
-      [222, 458],
-    ])
+  it('replaces the houses below the models and leaves their neighbours', () => {
+    const near = (row: number[], site: { x: number; z: number }) =>
+      Math.hypot(row[4] / 10 - site.x, row[5] / 10 - site.z) < 75
+    const removed = buildings.filter((row) => replaced(row, exclusions))
+    for (const [name, site] of Object.entries(shells))
+      expect(
+        removed.some((row) => near(row, site)),
+        name,
+      ).toBe(true)
+    expect(removed.every((row) => Object.values(shells).some((site) => near(row, site)))).toBe(true)
+    expect(removed).toHaveLength(78)
     for (const { x, z, circles } of Object.values(shells))
       for (const [u, v] of circles) expect(Math.hypot(u - x, v - z)).toBeLessThan(75)
   })
