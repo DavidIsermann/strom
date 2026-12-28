@@ -1,12 +1,10 @@
 import * as T from 'three'
-import { createTrees, type Plant } from '../trees'
 import type { Checkpoint } from '../world/assembly'
 import { disposeGroup, Surface } from '../world/geometry'
 import { Path, seeded } from '../world/path'
 import type { Field } from './field'
 import { buildings } from './buildings.json'
 import { streets } from './streets.json'
-import { trees } from './trees.json'
 import { grain } from './terrain'
 
 /** One shared window atlas. The night mask illuminates individual rooms. */
@@ -298,22 +296,4 @@ export async function district(field: Field, step: Checkpoint, skip = (_row: num
     disposeGroup(root)
     throw e
   }
-}
-
-export function woodland({ ground }: Field) {
-  const forest = createTrees(
-    trees.map(([a, b, h]): Plant => {
-      const x = a / 10,
-        z = b / 10
-      return {
-        x,
-        z,
-        y: ground(x, z) - 0.23,
-        height: h / 10,
-        kind: h < 40 ? 'bush' : h > 158 ? 'poplar' : 'plane',
-      }
-    }),
-  )
-  forest.root.name = 'Paderborn · Alleen, Hecken und Talwald'
-  return forest
 }
