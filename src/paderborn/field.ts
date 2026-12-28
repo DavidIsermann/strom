@@ -100,7 +100,11 @@ export function createField(course: Circuit) {
     const verge =
       fine === undefined
         ? road.fit(x, z, cell, mix(top, bottom, v - j), 5.3, 0.09)
-        : road.fit(x, z, cell, fine, 4.2, 0.09, 6.5, decks, 1)
+        : Math.min(
+            road.fit(x, z, cell, fine, 4.2, 0.09, 6.5, decks, 1),
+            // A slope above the path starts further out, clear of the photo camera.
+            road.fit(x, z, cell, fine, 5.6, 0.09, 9, decks, 1),
+          )
     if (fine !== undefined) return verge
     const bed = river.fit(x, z, cell, verge, 2.6, 0.7)
     // Keep the banks beneath the approaches, even on a diagonal crossing.

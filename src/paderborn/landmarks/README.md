@@ -57,23 +57,23 @@ Den achteckigen Helm auf der Marktkirche, den das alte Modell zeigte, gibt es ni
 
 ## Gemessen und geschätzt
 
-| Ort            | Gemessen (LoD2, DOM1, Luftbild)                                                                                                                                          | Geschätzt nach freien Fotos                                                                                                |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------- |
-| Dom            | Turmkörper 14,1 × 14,8 m, Helm, vier Giebel und Ecktürmchen, runde Treppentürme, Quergiebel, Querhaus, Chor, Dachreiter, Paradies, Verteilung von grünem und grauem Dach | Zahl und Höhe der Klangarkaden, Rose, Uhren, Teilung des Maßwerks, Giebelschmuck, Fialen, Bogenstellung des Paradieses     |
-| Gaukirche      | Achteck, Helm, Schiff, Lage der Westfront                                                                                                                                | Säulenordnung, Figur in der Nische, Strahlenkranz, Portal                                                                  |
-| Markt          | Grundrisse, Traufen, Firste, Mansarde und Quergiebel, Lage des Brunnens                                                                                                  | Fensterachsen, Umriss der Schweifgiebel, Läden, Balkone, Gauben, Brunnenfigur, Fensterlage am Museum                       |
-| Kirchen        | Körper, Dächer, Türme, Lage der Fassaden                                                                                                                                 | Fenster, Gesimse, Portale, Voluten, Kreuze                                                                                 |
-| Schloß Hamborn | Flügel, Quergiebel, drei Türme, Terrasse, Vordach über dem Portal (4,4 × 5,1 m, Oberkante 94,95)                                                                         | Fensterachsen, Staffeln des Südgiebels, Glockenhauben mit Laterne, Fachwerk am Treppenturm, Säulen und Stufen, Gauben, Uhr |
+| Ort            | Gemessen (LoD2, DOM1, Luftbild)                                                                                                                                          | Geschätzt nach freien Fotos                                                                                                                           |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Dom            | Turmkörper 14,1 × 14,8 m, Helm, vier Giebel und Ecktürmchen, runde Treppentürme, Quergiebel, Querhaus, Chor, Dachreiter, Paradies, Verteilung von grünem und grauem Dach | Zahl und Höhe der Klangarkaden, Rose, Uhren, Teilung des Maßwerks, Giebelschmuck, Fialen, Bogenstellung des Paradieses                                |
+| Gaukirche      | Achteck, Helm, Schiff, Lage der Westfront                                                                                                                                | Säulenordnung, Figur in der Nische, Strahlenkranz, Portal                                                                                             |
+| Markt          | Grundrisse, Traufen, Firste, Mansarde und Quergiebel, Lage des Brunnens                                                                                                  | Fensterachsen, Umriss der Schweifgiebel, Läden, Balkone, Gauben, Brunnenfigur, Fensterlage am Museum, Fenster und Tür an der Gassenseite von Markt 10 |
+| Kirchen        | Körper, Dächer, Türme, Lage der Fassaden                                                                                                                                 | Fenster, Gesimse, Portale, Voluten, Kreuze                                                                                                            |
+| Schloß Hamborn | Flügel, Quergiebel, drei Türme, Terrasse, Vordach über dem Portal (4,4 × 5,1 m, Oberkante 94,95)                                                                         | Fensterachsen, Staffeln des Südgiebels, Glockenhauben mit Laterne, Fachwerk am Treppenturm, Säulen und Stufen, Gauben, Uhr                            |
 
 Farben sind durchweg nach Fotos bei bedecktem Himmel geschätzt.
 
 **Bewusste Abweichungen, damit Fahrkorridor und Fotokamera frei bleiben:**
 
-- Die Fahrlinie läuft bei Meter 660 bis 676 zu weit westlich und schneidet die Ecke von Markt 10. In Wirklichkeit liegt die Gasse etwa 2 bis 3 m weiter östlich, zwischen dem Haus und dem Pfarrhaus. Die Front von Markt 10 steht hier 2,8 m zurück und ist 3,3 statt 7,1 m breit. Nach einer Korrektur der Fahrlinie kann das Haus sein vermessenes Maß bekommen, die Eckpunkte stehen in [markt.ts](markt.ts).
-- Das Brunnenbecken hat 3,75 statt 4,55 m Radius. Mit dem echten Maß bleiben neben der Fahrlinie 2,2 m, die Fotokamera braucht 2,84 m. Mit einem engeren Abschnitt in `src/world/photoCamera.ts` bei Meter 610 bis 640 passt das volle Becken.
+- Die Gasse hinter dem Markt ist bei Meter 665 bis 672 enger als der Korridor. Zwei Hausecken sind deshalb zurückgenommen: Markt 10 um 0,68 m, das Pfarrhaus gegenüber um 1,33 m. Alle anderen Ecken stehen auf dem vermessenen Grundriss. Die Werte stehen als `corners` in [markt.ts](markt.ts).
+- Foto- und Seitenkamera rücken in der Gasse und neben dem Brunnen näher an das Rad, siehe `photoCamera.ts` und `rideCamera.ts` in `src/world`. Dafür hat das Brunnenbecken seinen echten Radius von 4,55 m.
 - Der flache Mittelrisalit von Markt 8 (0,6 m) ist in der ebenen Front aufgegangen.
 
-**Weggelassen, weil nicht ausreichend belegt:** Fenster an der Ostseite des Domchors, Fenster der Alexius- und der Bartholomäuskapelle, Fenster an den Schiffen von Busdorf, Kirchborchen und Wewer, Schornsteine. Die Stützmauer vor dem Domturm, der Kump am Liboriberg und die Gartenmauer am Michaelskloster sind auf Fotos zu sehen, aber noch nicht vermessen. Die Rückseiten am Markt sind glatte Wände.
+**Weggelassen, weil nicht ausreichend belegt:** Fenster an der Ostseite des Domchors, Fenster der Alexius- und der Bartholomäuskapelle, Fenster an den Schiffen von Busdorf, Kirchborchen und Wewer, Schornsteine. Die Stützmauer vor dem Domturm, der Kump am Liboriberg und die Gartenmauer am Michaelskloster sind auf Fotos zu sehen, aber noch nicht vermessen. Die Rückseiten am Markt, auch die von Markt 10, sind glatte Wände.
 
 ## Was man vom Rad aus sieht
 
@@ -101,7 +101,7 @@ Je Ort ein Netz und ein Zeichenaufruf, alle mit demselben Material und einer Tex
 | --------------------------- | -----: | -----: | ----: |
 | Hoher Dom                   | 19.240 | 14.070 | 5.376 |
 | Gaukirche und Gleseker-Haus |  4.777 |  3.285 | 2.417 |
-| Markt und Neptunbrunnen     |  5.996 |  5.156 | 2.554 |
+| Markt und Neptunbrunnen     |  6.648 |  5.542 | 2.712 |
 | Abdinghofkirche             |  3.269 |  1.861 | 1.781 |
 | Michaelskloster             |  1.429 |  1.109 | 1.021 |
 | Alexius und Bartholomäus    |    233 |    233 |   233 |

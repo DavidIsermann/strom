@@ -20,7 +20,7 @@ export function terrain(i: number, j: number, u: number, v: number) {
   const c = Math.min(SIDE - 2, Math.floor(a)),
     r = Math.min(SIDE - 2, Math.floor(b))
   const at = (x: number, y: number) =>
-    view.getInt16((cell * SIDE * SIDE + y * SIDE + x) * 2, true) / 1000
+    view.getUint16((cell * SIDE * SIDE + y * SIDE + x) * 2, true) / 1000
   const s = a - c,
     t = b - r
   return (

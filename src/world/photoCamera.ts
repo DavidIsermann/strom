@@ -20,7 +20,7 @@ const limits: Record<Circuit['id'], readonly Band[]> = {
     [0, 24525, 2.46],
     // Neptune fountain, then the lane between the houses behind the market.
     [612, 634, 1.95],
-    [663, 676, 1.25],
+    [663, 676, 1.2],
     [6861, 6907, 1.65],
     [15204, 15236, 1.65],
   ],

@@ -66,7 +66,7 @@ describe('Wahrzeichen von Paderborn', () => {
         name,
       ).toBe(true)
     expect(removed.every((row) => Object.values(shells).some((site) => near(row, site)))).toBe(true)
-    expect(removed).toHaveLength(78)
+    expect(removed).toHaveLength(77)
     for (const { x, z, circles } of Object.values(shells))
       for (const [u, v] of circles) expect(Math.hypot(u - x, v - z)).toBeLessThan(75)
   })

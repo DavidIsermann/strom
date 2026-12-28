@@ -349,7 +349,10 @@ def bake():
     masts = []
     for x, z, given in MASTS:
         masts.append([round(x * 100), round(z * 100), round(float(target(x, z)[0]) * 1000), round(given * 100)])
-    ground = np.concatenate([np.round(nodes(i, j) * 1000).astype('<i2').ravel() for i, j in patched])
+    ground = np.concatenate([np.round(nodes(i, j) * 1000).ravel() for i, j in patched])
+    # Unsigned, because the slope above the Alme is higher than 32.767 m.
+    assert 0 <= ground.min() and ground.max() < 65536
+    ground = ground.astype('<u2')
     return {
         'attribution': 'Geobasis NRW (dl-de/zero-2-0), © OpenStreetMap contributors (ODbL 1.0)',
         'cells': [v for c in patched for v in c],

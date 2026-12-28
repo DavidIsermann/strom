@@ -1,9 +1,9 @@
 import { BufferGeometry, Mesh, TextureLoader, Texture } from 'three'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { circuits } from '../../world/course'
-import { cellSplit, createField } from '../field'
+import { cells, cellSplit, createField, depth, width } from '../field'
 import { covers, createCrossings, exclusions } from './index'
-import { ballast, masts, paved, rails, refined, surfaces, water } from './survey'
+import { ballast, masts, paved, rails, refined, surfaces, terrain, water } from './survey'
 
 const course = circuits.haxterberg
 const field = createField(course)
@@ -43,6 +43,23 @@ describe('Straßen- und Bahnbrücken', () => {
     }
     expect(points).toBeGreaterThan(2000)
     expect(buried / points).toBeLessThan(0.003)
+  })
+
+  it('refines the relief without holes or towers', () => {
+    let points = 0
+    for (let j = 0; j < depth; j++)
+      for (let i = 0; i < width; i++) {
+        if (!refined(i, j)) continue
+        const around = [cells[j][i], cells[j][i + 1], cells[j + 1][i], cells[j + 1][i + 1]]
+        for (let v = 0; v <= 8; v++)
+          for (let u = 0; u <= 8; u++) {
+            const y = terrain(i, j, u / 8, v / 8)!
+            points++
+            expect(y, `${i}, ${j}`).toBeGreaterThan(Math.min(...around) / 100 - 9)
+            expect(y, `${i}, ${j}`).toBeLessThan(Math.max(...around) / 100 + 9)
+          }
+      }
+    expect(points).toBeGreaterThan(10000)
   })
 
   it('keeps the railway open below the Ring', () => {
@@ -101,7 +118,7 @@ describe('Straßen- und Bahnbrücken', () => {
     })
     // Ground cells that would otherwise be two triangles. Those along the loop were fine before.
     let cells = 0
-    for (let j = 0; j < 384; j++) for (let i = 0; i < 400; i++) if (refined(i, j)) cells++
+    for (let j = 0; j < depth; j++) for (let i = 0; i < width; i++) if (refined(i, j)) cells++
     console.info(`km 21.1: ${calls} calls, ${triangles} triangles, ${cells} refined cells`)
     expect(calls).toBeLessThanOrEqual(8)
     expect(triangles).toBeLessThan(40000)
