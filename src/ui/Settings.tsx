@@ -560,8 +560,8 @@ export function Settings({
               OpenStreetMap contributors
             </a>{' '}
             {t(
-              '(ODbL). Gelände und Gebäude von Geobasis NRW und der Landeshauptstadt Düsseldorf (DL-DE Zero 2.0). Berliner Gelände, Sommerluftbilder und Gebäudemodelle von',
-              '(ODbL). Terrain and buildings by Geobasis NRW and the City of Düsseldorf (DL-DE Zero 2.0). Terrain, summer aerial images and building models of Berlin by',
+              '(ODbL). Gelände, Oberflächen, Luftbilder und Gebäude von Geobasis NRW und der Landeshauptstadt Düsseldorf (DL-DE Zero 2.0). Berliner Gelände, Sommerluftbilder und Gebäudemodelle von',
+              '(ODbL). Terrain, surface models, aerial imagery and buildings by Geobasis NRW and the City of Düsseldorf (DL-DE Zero 2.0). Terrain, summer aerial images and building models of Berlin by',
             )}{' '}
             <a href="https://gdi.berlin.de/" target="_blank" rel="noreferrer">
               Geoportal Berlin

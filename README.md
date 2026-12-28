@@ -6,16 +6,19 @@
 
 ![Riding into the evening sun on the Rhine promenade in Düsseldorf](medien/sonne.jpg)
 
-## Two cities, four loops
+## Two cities, five loops
 
-| Loop                | Where                 | Distance | Climbing |
-| ------------------- | --------------------- | -------- | -------- |
-| Rheinrunde          | Düsseldorf            | 9.1 km   | 32 m     |
-| Löricker Runde      | Düsseldorf            | 13.2 km  | 35 m     |
-| Große Rheinschleife | Düsseldorf to Krefeld | 36.9 km  | 65 m     |
-| Havelrunde          | Berlin                | 22.1 km  | 153 m    |
+| Loop                   | Where                 | Distance | Climbing |
+| ---------------------- | --------------------- | -------- | -------- |
+| Rheinrunde             | Düsseldorf            | 9.1 km   | 32 m     |
+| Löricker Runde         | Düsseldorf            | 13.2 km  | 35 m     |
+| Große Rheinschleife    | Düsseldorf to Krefeld | 36.9 km  | 65 m     |
+| Grafenberger Bergrunde | Düsseldorf            | 22.0 km  | 165 m    |
+| Havelrunde             | Berlin                | 22.1 km  | 153 m    |
 
 Roads, elevation and buildings come from open map and survey data, rebuilt for the game.
+
+The [Grafenberg loop](src/grafenberg-course/README.md) is available when you build from source. It climbs Rennbahnstraße and Bergische Landstraße, then returns through the Aaper Wald. Its [menu films and street façades](tools/welcome/README.md#grafenberger-bergrunde) are optional.
 
 ## Your ride
 

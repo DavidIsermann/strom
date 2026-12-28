@@ -54,8 +54,9 @@ if (!(options.advance >= 0 && options.advance <= 0.25 && options.watts >= 50 && 
   throw Error('STEP or WATTS out of range')
 const viewport = { width: Number(env.WIDTH ?? 1440), height: Number(env.HEIGHT ?? 820) }
 const deviceScaleFactor = Number(env.DPR ?? 2)
-const courses = (env.COURSES ?? 'city north long havel').trim().split(/\s+/)
-if (courses.some((id) => !['city', 'north', 'long', 'havel'].includes(id))) throw Error('Unknown course')
+const allCourses = ['city', 'north', 'long', 'havel', 'grafenberg']
+const courses = env.COURSES?.trim().split(/\s+/) ?? allCourses
+if (courses.some((id) => !allCourses.includes(id))) throw Error('Unknown course')
 if (
   canopy &&
   (stations ||

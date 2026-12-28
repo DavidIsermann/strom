@@ -213,7 +213,7 @@
 }
 .route-list {
   z-index: 3;
-  left: calc(var(--u) * 712);
+  left: min(calc(var(--u) * 712), 100% - 285px);
   top: calc(var(--u) * 210);
   bottom: calc(var(--u) * 222);
   width: max(270px, calc(var(--u) * 360));
@@ -350,6 +350,79 @@
   top: calc(var(--u) * 170);
   bottom: 52%;
   width: auto;
+}
+/* The arrows and place picker have a minimum touch size. On a nearly
+   square screen they otherwise cover the western end of the course. */
+@media (max-aspect-ratio: 4/3) {
+  .route-page:not([data-narrow], [data-compact], .live, .planning) .route-go .lane-button {
+    font-size: calc(var(--u) * 34);
+    padding-inline: calc(var(--u) * 19);
+    height: calc(var(--u) * 70);
+  }
+}
+/* Leave the elevation profile and start controls accessible on a phone in landscape. */
+.route-page[data-compact] .menu-bar {
+  top: 6px;
+  inset-inline: 3vw;
+}
+.route-page[data-compact] .menu-bar nav {
+  gap: 2vw;
+  margin-left: 3vw;
+}
+.route-page[data-compact] .route-shapes {
+  top: 44px;
+  left: 2vw;
+}
+.route-page[data-compact] .route-shapes .route-line {
+  height: 29px;
+}
+.route-page[data-compact] .route-shapes span {
+  display: none;
+}
+.route-page[data-compact] .route-copy {
+  top: 88px;
+  bottom: var(--profile-height);
+  left: 3vw;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.route-page[data-compact] .route-place {
+  margin: 3vh 0;
+}
+.route-page[data-compact] .route-go .lane-button {
+  font-size: 23px;
+  padding-inline: 18px;
+  height: 44px;
+  min-height: 44px;
+  margin-right: 36px;
+}
+.route-page[data-compact] .route-list {
+  left: auto;
+  right: 2vw;
+  top: 74px;
+  bottom: var(--profile-height);
+  width: min(45vw, 320px);
+}
+@media (max-height: 360px) {
+  .route-page[data-compact] .route-place {
+    margin: 4px 0;
+  }
+  .route-page[data-compact] .route-copy h1 {
+    margin-bottom: 5px;
+  }
+}
+@media (max-height: 540px) {
+  .route-page[data-compact] .route-captions span {
+    display: none;
+  }
+}
+@media (max-width: 410px) {
+  .route-page[data-narrow]:not(.live, .planning) .route-go .lane-button {
+    font-size: 5.5vw;
+    padding-inline: 10px;
+    margin-right: 30px;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .route-page,

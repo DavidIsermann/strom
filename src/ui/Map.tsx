@@ -48,6 +48,18 @@ const labels: [string, number, number][] = [
   ['Rheinwiesen', -538, 356],
   ['Rheinturm', -540, 1490],
 ]
+const hillLabels: typeof labels = [
+  ['Zoopark', 2420, -1310],
+  ['Grafenberg', 3950, -1350],
+  ['Wildpark', 5040, -1900],
+  ['Gerresheim', 6440, -720],
+  ['Knittkuhl', 7010, -4320],
+  ['Wolfsaap', 5820, -3790],
+  ['Aaper Wald', 4480, -3630],
+  ['Rath', 3320, -3840],
+  ['Mörsenbroich', 2980, -2590],
+  ['Düsseltal', 2790, -970],
+]
 const northLabels: typeof labels = [
   ['Uerdingen', -8520, -14058],
   ['Mündelheim', -5650, -14011],
@@ -116,7 +128,13 @@ export const CourseMap = memo(function CourseMap({
     pin &&
     partnerBearing(pin, { x: (p.x - cx) / scale, y: (p.z - cy) / scale }, width / scale, height / scale)
   const names = visibleLabels(
-    circuit.region === 'berlin' ? berlinLabels : circuit.id === 'long' ? northLabels : labels,
+    circuit.id === 'grafenberg'
+      ? hillLabels
+      : circuit.region === 'berlin'
+        ? berlinLabels
+        : circuit.id === 'long'
+          ? northLabels
+          : labels,
     cx,
     cy,
     width,
@@ -147,7 +165,7 @@ export const CourseMap = memo(function CourseMap({
       <g fill="none" strokeLinecap="round" strokeLinejoin="round">
         <Suspense fallback={null}>
           <MapBase
-            region={circuit.region}
+            atlas={circuit.atlas}
             x={tileX}
             z={tileZ}
             span={overview ? width * 0.53 : width * 0.74}

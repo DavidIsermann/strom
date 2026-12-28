@@ -1,6 +1,6 @@
 # Fahrt durch die vollständige 3D-Szene
 
-`npm run test:rides` baut den aktuellen Renderer im Speicher, öffnet Chrome in einem leeren Testprofil und fährt alle vier Kurse nacheinander. Alle Anfragen werden direkt aus dem Build und dem lokalen Datenverzeichnis beantwortet. Die Fahrt greift weder auf einen Netzwerkserver noch auf reale Bluetooth-Geräte oder den persönlichen Trainingsspeicher zu.
+`npm run test:rides` baut den aktuellen Renderer im Speicher, öffnet Chrome in einem leeren Testprofil und fährt alle fünf Kurse nacheinander. Alle Anfragen werden direkt aus dem Build und dem lokalen Datenverzeichnis beantwortet. Die Fahrt greift weder auf einen Netzwerkserver noch auf reale Bluetooth-Geräte oder den persönlichen Trainingsspeicher zu.
 
 Vorab `npm ci`, `npm run assets:sync` und `npm run assets:check` ausführen. Für einen abweichenden Paketpfad die Variable `STROM_ASSETS` auf dessen Wurzel setzen. Fehlende Dateien zählen in dieser Prüfung als Fehler, auch wenn sie in der App durch Ersatzgeometrie aufgefangen würden.
 
@@ -54,22 +54,22 @@ Der Grafiktest prüft zusätzlich den Arbeitsspeicher unter Linux. Er startet er
 
 ## Schalter
 
-| Umgebungsvariable            | Bedeutung                                                                                                                      |
-| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| `COURSES`                    | Leerzeichengetrennte Liste aus `city north long havel`                                                                         |
-| `FROM`, `UNTIL`              | In Metern ab Kursanfang. Ende 0 fährt bis kurz nach dem Rundenschluss.                                                         |
-| `STEP`                       | Sekundenschritt pro Frame bis 0,25. Bei 0 folgt die Physik dem Bildtakt mit einer Obergrenze von 0,5 s für einzelne Aussetzer. |
-| `WATTS`                      | Mittlere Leistung in Watt, standardmäßig 177 mit sinusförmiger Variation von ±13 W                                             |
-| `CAMERA`, `LIGHT`, `QUALITY` | `chase/side/cockpit/wide`, `day/sunset/dusk`, `auto/eco/high`                                                                  |
-| `ATHLETE`, `KIT`             | Standardmäßig `woman` und `rhein`                                                                                              |
-| `WIDTH`, `HEIGHT`, `DPR`     | Fenster in CSS-Pixeln und Pixeldichte, standardmäßig 1440 × 820 und 2. Die echte Ausgabegröße regelt der Renderer.             |
+| Umgebungsvariable            | Bedeutung                                                                                                                           |
+| ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `COURSES`                    | Leerzeichengetrennte Liste aus `city north long grafenberg havel`                                                                   |
+| `FROM`, `UNTIL`              | In Metern ab Kursanfang. Ende 0 fährt bis kurz nach dem Rundenschluss.                                                              |
+| `STEP`                       | Sekundenschritt pro Frame bis 0,25. Bei 0 folgt die Physik dem Bildtakt mit einer Obergrenze von 0,5 s für einzelne Aussetzer.      |
+| `WATTS`                      | Mittlere Leistung in Watt, standardmäßig 177 mit sinusförmiger Variation von ±13 W                                                  |
+| `CAMERA`, `LIGHT`, `QUALITY` | `chase/side/cockpit/wide`, `day/sunset/dusk`, `auto/eco/high`                                                                       |
+| `ATHLETE`, `KIT`             | Standardmäßig `woman` und `rhein`                                                                                                   |
+| `WIDTH`, `HEIGHT`, `DPR`     | Fenster in CSS-Pixeln und Pixeldichte, standardmäßig 1440 × 820 und 2. Die echte Ausgabegröße regelt der Renderer.                  |
 | `MARKS`                      | Zusätzliche Meterpositionen für JPEGs in einer laufenden Fahrt, etwa `MARKS="1046 1070 1125"`. Jeweils erstes Bild ab der Position. |
-| `REVIEW_HZ`                  | Begrenzt die Bilder pro Sekunde für lange Sichtprüfungen mit fester Qualität und `STEP > 0` auf der geteilten GPU. Standard 0. |
-| `SHOTS`                      | Mindestabstand der JPEGs an 20-m-Prüfpunkten. Bei 0 nur Messungen ohne Bilddateien.                                            |
-| `READBACK`                   | 0 deaktiviert die Farbproben und die JPEGs. Die optionale Tiefenprobe bleibt unabhängig davon.                                |
-| `SIGHT`                      | 1 prüft die Sicht aufs Rad in jedem bewegten Bild einer Außenkamera mit der Qualität `auto` oder `high` und HDR.              |
-| `STROM_PROFILE`              | 1 legt bei bewegten Fahrten ein zusätzliches CPU-Profil an. Nur für gezielte Nachmessungen.                                    |
-| `STROM_REPORT`               | Zielordner außerhalb von Git, standardmäßig unter `~/.cache/strom-review`                                                      |
+| `REVIEW_HZ`                  | Begrenzt die Bilder pro Sekunde für lange Sichtprüfungen mit fester Qualität und `STEP > 0` auf der geteilten GPU. Standard 0.      |
+| `SHOTS`                      | Mindestabstand der JPEGs an 20-m-Prüfpunkten. Bei 0 nur Messungen ohne Bilddateien.                                                 |
+| `READBACK`                   | 0 deaktiviert die Farbproben und die JPEGs. Die optionale Tiefenprobe bleibt unabhängig davon.                                      |
+| `SIGHT`                      | 1 prüft die Sicht aufs Rad in jedem bewegten Bild einer Außenkamera mit der Qualität `auto` oder `high` und HDR.                    |
+| `STROM_PROFILE`              | 1 legt bei bewegten Fahrten ein zusätzliches CPU-Profil an. Nur für gezielte Nachmessungen.                                         |
+| `STROM_REPORT`               | Zielordner außerhalb von Git, standardmäßig unter `~/.cache/strom-review`                                                           |
 
 ## Auswertung
 

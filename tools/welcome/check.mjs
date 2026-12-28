@@ -1,6 +1,7 @@
 // Measure the finished offline films. No browser, GPU, BLE or live app needed.
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
+import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { fps, loop, selection, viewport } from './routes.mjs'
@@ -105,7 +106,12 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const all = !names.length || (names.length === 1 && names[0] === '--all')
   for (const shot of all ? [opening, ...selection(['--all'])] : selection(names)) {
     const file = join(root, shot.id)
-    const check = inspectFilm(file + '.mp4', file + (shot === opening ? '.webp' : '.jpg'), shot)
+    const video = file + '.mp4'
+    const poster = file + (shot === opening ? '.webp' : '.jpg')
+    // The published release predates Grafenberg. An incomplete pair or explicit request still fails.
+    if (!names.length && shot.route === 'grafenberg' && !existsSync(video) && !existsSync(poster))
+      continue
+    const check = inspectFilm(video, poster, shot)
     console.log(
       shot.id,
       JSON.stringify(check, (_, v) => (typeof v === 'number' ? Math.round(100 * v) / 100 : v)),

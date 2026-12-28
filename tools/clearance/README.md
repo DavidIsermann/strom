@@ -2,6 +2,8 @@
 
 Die große Rheinschleife heißt im Code `long`. `north` ist die Löricker Runde, `city` die Rheinrunde und `havel` die Havelrunde in Berlin. Die Prüfung verwendet die geschlossenen Originalkurse und baut die Szenen mit [country](../../src/world/country.ts), [urban](../../src/world/urban.ts) und [havel](../../src/world/havel.ts) auf. Sie braucht weder einen Browser noch einen Server.
 
+Für die [Grafenberger Bergrunde](../../src/grafenberg/README.md) ist das Gelände in beiden Szenen identisch. `grafenberg/ufer.bin` ergänzt die Straßenfassaden. Ist die Datei vorhanden, müssen der Atlas und alle 14 Wandabschnitte am Flachsmarkt laden. `STROM_FALLBACK=1` prüft zusätzlich den Ausfall der Datei. Die Waldprüfung verwendet die beweglichen Kronen und die möglichen Kamerapositionen.
+
 ## Unter macOS und Linux ausführen
 
 ```sh

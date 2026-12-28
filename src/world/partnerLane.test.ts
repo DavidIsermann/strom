@@ -160,7 +160,9 @@ describe.each(courses)('partner on $title', (course) => {
     }
     const share = shown / right.length
     console.info(course.id, 'abreast on', (100 * share).toFixed(1) + ' %')
-    expect(share).toBeGreaterThan({ city: 0.6, north: 0.6, long: 0.5, havel: 0.6 }[course.id])
+    expect(share).toBeGreaterThan(
+      { city: 0.6, north: 0.6, long: 0.5, havel: 0.6, grafenberg: 0.7 }[course.id],
+    )
   })
 
   it('passes inside the finish banners', () => {
@@ -238,11 +240,19 @@ describe.each(courses)('partner on $title', (course) => {
 
   it('uses the riding line in the distance and hides an overlap on narrow stretches', () => {
     const { clear } = preparePartnerLane(course)
-    const narrow = (clear.findIndex((c, i) => i > 50 && !c) * course.length) / clear.length
-    expect(partnerLane(course, narrow, narrow).opacity).toBeCloseTo(0, 6)
-    expect(partnerLane(course, narrow - BEHIND.hidden, narrow).opacity).toBeCloseTo(0, 5)
-    expect(partnerLane(course, narrow - BEHIND.clear, narrow).opacity).toBe(1)
-    for (const s of [0, narrow, 1000, course.length - 5])
+    const index = clear.findIndex((c, i) => i > 50 && !c)
+    const station = index < 0 ? course.length / 2 : (index * course.length) / clear.length
+    if (course.id === 'grafenberg') {
+      // The four-metre pavement continues across all three short bridges.
+      expect(clear.every((c) => c === 1)).toBe(true)
+      expect(partnerLane(course, station, station).opacity).toBe(1)
+    } else {
+      expect(index).toBeGreaterThan(50)
+      expect(partnerLane(course, station, station).opacity).toBeCloseTo(0, 6)
+      expect(partnerLane(course, station - BEHIND.hidden, station).opacity).toBeCloseTo(0, 5)
+      expect(partnerLane(course, station - BEHIND.clear, station).opacity).toBe(1)
+    }
+    for (const s of [0, station, 1000, course.length - 5])
       for (const gap of [-BESIDE.far, BESIDE.far, 90]) {
         const { right, opacity } = partnerLane(course, s, s + gap)
         expect(opacity).toBe(1)

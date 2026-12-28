@@ -162,7 +162,10 @@ function plan(course: Circuit, metres: number, timed: boolean, startM?: number) 
     weights.wholeLaps * Math.max(0, 1 - missing / metres) +
     weights.newRoads * Math.min(1, length / metres) +
     weights.climbing * Math.min(1, ride.ascentM / (metres / 1000) / hilly)
-  return { ...ride, fullLaps, restM, shortM, score }
+  // At 66.38 km five Lörick laps still fit, three Grafenberg laps no longer do.
+  // For a distance goal, rank complete rides within the window together first.
+  const fits = !timed && whole && nearest <= lapWish.allLaps
+  return { ...ride, fullLaps, restM, shortM, score, fits }
 }
 
 /** One ride per course, best match first. Every ride follows its circuit in riding direction and
@@ -181,8 +184,8 @@ export function suggestRoutes(wish: RideWish, options: SuggestionOptions): Route
     : Object.values(circuits).filter((c) => !region || c.region === region)
   return courses
     .map((course) => ({ course, ...plan(course, km * 1000, timed, keep?.startM) }))
-    .sort((a, b) => b.score - a.score)
-    .map(({ course, score: _, ...ride }) => ({
+    .sort((a, b) => Number(b.fits) - Number(a.fits) || b.score - a.score)
+    .map(({ course, score: _, fits: _fits, ...ride }) => ({
       route: course.id,
       ...ride,
       goal: { targetMinutes: timed ? value : 0, targetKm: timed ? 0 : value },

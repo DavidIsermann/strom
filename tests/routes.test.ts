@@ -18,6 +18,12 @@ describe.each(Object.values(circuits))('$title', (course) => {
       expect(stops.map((s) => s.name)).toEqual(
         expect.arrayContaining(['Rheinkilometer 759', 'Blick zur Arena']),
       )
+    } else if (course.id === 'grafenberg') {
+      expect(course.region).toBe('duesseldorf')
+      expect(course.atlas).toBe('grafenberg')
+      expect(stops.map((s) => s.name)).toEqual(
+        expect.arrayContaining(['ARAG-Tower', 'Fahneburgstraße', 'Wolfsaap', 'Gerresheim', 'Zoopark']),
+      )
     } else if (course.region === 'berlin') {
       expect(stops.map((s) => s.name)).toEqual(
         expect.arrayContaining([

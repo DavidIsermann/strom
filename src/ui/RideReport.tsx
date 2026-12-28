@@ -1,3 +1,4 @@
+import { routePicture } from './routeMedia'
 import { t } from '../i18n'
 import { lazy, Suspense, useMemo, useState, type CSSProperties, type ReactNode } from 'react'
 import { activitySeries, average, sensorSummary } from '../training/analysis'
@@ -55,7 +56,13 @@ const fields = {
   cadenceRpm: { name: t('Kadenz', 'Cadence'), unit: 'rpm', digits: 0 },
 } as const
 type Field = keyof typeof fields
-const views = { city: 'burg-abend', long: 'kaiserswerth', north: 'heuss', havel: 'steinlanke' }
+const views = {
+  city: 'burg-abend',
+  long: 'kaiserswerth',
+  north: 'heuss',
+  grafenberg: 'grafenberg-sunset',
+  havel: 'steinlanke',
+}
 /** Resolution of the lanes. About one value every three pixels. */
 const resolution = 360
 
@@ -275,7 +282,7 @@ export function RideReport(props: Props) {
       }}
     >
       <div className="report-sheet" style={{ height }}>
-        <img className="data-ground" src={`/scenes/${views[entry.route]}.webp`} alt="" />
+        <img className="data-ground" src={routePicture(views[entry.route] + '.webp')} alt="" />
         <div className="data-veil" aria-hidden="true" />
         <canvas ref={canvas} className="data-lanes" aria-hidden="true" />
         <MenuBar

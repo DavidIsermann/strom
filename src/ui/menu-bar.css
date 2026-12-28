@@ -181,6 +181,38 @@
     display: none;
   }
 }
+/* The route names need room beside the next ride, the map hint and
+ * the dashboard filters. Keep the same labelled shape buttons as on phones. */
+@media (max-width: 939px) {
+  .home .route-shapes span {
+    display: none;
+  }
+}
+@media (max-width: 1219px) {
+  :is(.route-page, .dash) .route-shapes span {
+    display: none;
+  }
+}
+@media (max-width: 899px) {
+  .dash:not([data-narrow]) .route-shapes {
+    width: 40vw;
+    gap: 0;
+  }
+  .dash:not([data-narrow]) .route-shapes button {
+    flex: 1;
+    min-width: 0;
+    padding-inline: 3px;
+  }
+  .dash:not([data-narrow]) .route-shapes .route-line {
+    width: min(100%, 46px);
+  }
+}
+@media (max-width: 720px) {
+  /* In the single-row header the text alone keeps the planner accessible. */
+  .route-page:not([data-narrow], .planning) .wish-open svg {
+    display: none;
+  }
+}
 /* Phones and upright windows */
 [data-narrow] {
   --gap: calc(var(--u) * 28);

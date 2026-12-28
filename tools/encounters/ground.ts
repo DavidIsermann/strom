@@ -1,3 +1,4 @@
+import { createField } from '../../src/grafenberg/field'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { gunzipSync } from 'node:zlib'
@@ -14,6 +15,7 @@ import { refine } from '../../src/havel-terrain/lod'
 import { relief } from '../../src/world/fallback/relief'
 
 export async function groundFor(course: Circuit, assets = process.env.STROM_ASSETS) {
+  if (course.id === 'grafenberg') return createField(course).ground
   if (course.id === 'havel') {
     const line = {
       points: course.points,

@@ -14,6 +14,8 @@ import { circuits, type Circuit } from '../../src/world/course'
 import type { Terrain } from '../../src/world/ground'
 import type { Stage } from '../../src/world/renderer'
 import { havel } from '../../src/world/havel'
+import { oldTown } from '../../src/margareta/streets'
+import { grafenberg } from '../../src/world/grafenberg'
 import { urban } from '../../src/world/urban'
 import { grunewald } from './grunewald'
 import { inspection, rider } from './inspection'
@@ -43,11 +45,16 @@ type Scan = ReturnType<typeof inspection>['scan']
 
 function headless(course: Circuit, fallback: boolean) {
   vi.spyOn(T.TextureLoader.prototype, 'load').mockImplementation(() => new T.Texture<HTMLImageElement>())
-  if (course.downtownRhine) {
+  if (course.downtownRhine || course.id === 'grafenberg') {
     vi.spyOn(T.ImageLoader.prototype, 'loadAsync').mockResolvedValue({} as HTMLImageElement)
     const context = new Proxy(
       {},
-      { get: (_, key) => (key === 'getImageData' ? () => ({ data: [] }) : () => {}) },
+      {
+        get: (_, key) => {
+          if (key === 'createLinearGradient') return () => ({ addColorStop() {} })
+          return key === 'getImageData' ? () => ({ data: [] }) : () => {}
+        },
+      },
     )
     vi.stubGlobal('document', { createElement: () => ({ getContext: () => context }) })
   }
@@ -392,6 +399,53 @@ async function checkHavel(fallback: boolean) {
     for (const stage of all) stage.dispose()
   }
 }
+
+async function checkGrafenberg(fallback: boolean) {
+  const course = circuits.grafenberg
+  headless(course, fallback)
+  const woodland = vi.spyOn(trees, 'createTrees')
+  const textured = existsSync(join(assets, 'grafenberg/ufer.bin'))
+  const walls = oldTown.walls.map((wall) => vi.spyOn(wall, 'decorate'))
+  const all = await grafenberg(
+    course,
+    new T.LoadingManager(),
+    async () => {},
+    undefined,
+    undefined,
+    true,
+  )
+  try {
+    const checks = inspection(course, true)
+    const forest = woodland.mock.results[0].value
+    expect(all).toContain(forest)
+    for (const stage of all) {
+      // Moving bikes are swept against the player separately in tools/encounters.
+      if (stage === forest || 'sidePass' in stage) continue
+      checks.scan(stage.root, { terrain: stage.root.name === 'Grafenberg · Gelände' })
+    }
+    for (const { mesh, label, foliage } of vegetation(course, forest, woodland.mock.calls[0][0]))
+      checks.scan(mesh, { label, foliage })
+    const atlas = all.find((s) => s.root.name === 'Grafenberg · Straßenfassaden')
+    expect(!!atlas).toBe(textured && !fallback)
+    if (atlas) {
+      expect(atlas.root.getObjectByName(oldTown.name)).toBeDefined()
+      expect(walls.map((w) => w.mock.calls.length)).toEqual(walls.map(() => 1))
+    }
+    expect(checks.totals['Segelfluggelände Wolfsaap']).toBeGreaterThan(0)
+    await finishInspection(course, fallback, checks)
+  } finally {
+    for (const stage of all) stage.dispose()
+  }
+}
+
+describe(circuits.grafenberg.title, () => {
+  it('live road, terrain, town, racetrack and gliding field', () => checkGrafenberg(false), 120_000)
+  it.skipIf(process.env.STROM_FALLBACK !== '1')(
+    'live offline scene',
+    () => checkGrafenberg(true),
+    120_000,
+  )
+})
 
 const berlinModel = ['havel-terrain/grunewald-v1.bin', 'havelstadt/stadt.bin']
 const missingBerlin = berlinModel.filter((path) => !existsSync(join(assets, path)))

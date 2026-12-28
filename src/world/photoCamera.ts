@@ -16,6 +16,11 @@ type Band = readonly [from: number, through: number, left: number, right?: numbe
 // orbit, branches in the wind and both versions of the terrain. Use gentle
 // envelopes rather than breathing in and out at every individual fence post.
 const limits: Record<Circuit['id'], readonly Band[]> = {
+  grafenberg: [
+    [6786, 6810, 2.67, 2.54],
+    [11057, 11083, 2.67, 2.16],
+    [18379, 18407, 2.67, 2.54],
+  ],
   havel: [
     [0, 22140, 2.63, 1.78],
     // At Havelchaussee the sign for Messe Nord leaves 1.875 m on the right,

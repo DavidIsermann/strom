@@ -1,3 +1,4 @@
+import { routePicture } from './routeMedia'
 import { locale, t } from '../i18n'
 import { useMemo, useState, type CSSProperties, type ReactNode } from 'react'
 import { compareMetric, type TrendDays, type Trends, type TrendPeriod } from '../trends'
@@ -147,10 +148,11 @@ const pictures: Record<RouteId, string[]> = {
   city: ['burg-abend', 'spurt', 'burg-tag'],
   long: ['kaiserswerth', 'uerdingen-nacht', 'ilverich'],
   north: ['heuss', 'hafen', 'ausklang'],
+  grafenberg: ['grafenberg-day', 'grafenberg-sunset', 'grafenberg-dusk'],
   havel: ['steinlanke', 'grunewaldturm', 'heerstrasse'],
 }
 const pictureOf = ({ route, startedAt }: Entry) =>
-  `/scenes/${pictures[route][Math.floor(startedAt / 86_400_000) % 3]}.webp`
+  routePicture(pictures[route][Math.floor(startedAt / 86_400_000) % 3] + '.webp')
 
 function RideCard({
   entry,

@@ -1,3 +1,4 @@
+import { routePicture } from './routeMedia'
 import type { RouteId } from '../world/course'
 import type { Profile } from '../training/profile'
 import { curtainRest, ease, lean, mix, partly, reached, startLanes, stillMotion, track } from './lanes'
@@ -22,13 +23,18 @@ const stills: Record<RouteId, Record<Profile['light'], Still>> = {
     sunset: still('heuss', 0.53, 0.555, 1.8),
     dusk: still('ausklang', 0.62, 0.5, 1.1),
   },
+  grafenberg: {
+    day: still('grafenberg-day', 0.707, 0.493, 1.075),
+    sunset: still('grafenberg-sunset', 0.707, 0.493, 1.075),
+    dusk: still('grafenberg-dusk', 0.707, 0.493, 1.075),
+  },
   havel: {
     day: still('grunewaldturm', 0.52, 0.7, 1.2),
     sunset: still('steinlanke', 0.537, 0.555, 1.6),
     dusk: still('heerstrasse', 0.495, 0.72, 1.25),
   },
 }
-export const routeOrder: readonly RouteId[] = ['city', 'long', 'north', 'havel']
+export const routeOrder: readonly RouteId[] = ['city', 'long', 'north', 'grafenberg', 'havel']
 export const neighbour = (id: RouteId, by: 1 | -1) =>
   routeOrder[(routeOrder.indexOf(id) + by + routeOrder.length) % routeOrder.length]
 
@@ -107,7 +113,7 @@ export class Curtain {
     if (this.swipe?.dir === 1) wanted.add(neighbour(this.swipe.to, 1))
     for (const [id, scene] of this.scenes) {
       if (!wanted.has(id)) continue
-      const src = '/scenes/' + id + '-' + this.light + '.jpg'
+      const src = routePicture(id + '-' + this.light + '.jpg')
       if (scene.requested === src) continue
       scene.requested = src
       scene.still = still(src, 0.707, 0.493, 1.075)
@@ -115,7 +121,7 @@ export class Curtain {
         scene.image.onerror = null
         const original = stills[id][this.light]
         scene.still = original
-        scene.image.src = '/scenes/' + original.file + '.webp'
+        scene.image.src = routePicture(original.file + '.webp')
       }
       scene.image.src = src
     }

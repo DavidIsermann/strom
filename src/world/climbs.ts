@@ -18,6 +18,10 @@ const sections: Record<RouteId, readonly [name: string, from: string | number, t
     ['Flughafenbrücke', 'Auffahrt Flughafenbrücke', 5792],
     ['Uerdinger Brücke', 'Auffahrt Uerdingen', 18300],
   ],
+  grafenberg: [
+    ['Côte de Grafenberg', 'Fahneburgstraße', 6569],
+    ['Bergische Landstraße', 'Bergische Landstraße', 13333],
+  ],
   havel: [
     ['Havelchaussee', 'Havelchaussee', 7286],
     ['Willi', 'Willi', 11298],

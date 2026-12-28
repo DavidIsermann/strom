@@ -13,7 +13,7 @@ const ids = Object.keys(circuits) as RouteId[]
 const lapKm = (id: RouteId) => circuits[id].length / 1000
 const best = (wish: RideWish, options = {}) => suggestRoutes(wish, { pace, ...options })[0]
 
-describe('exact goals on the four circuits', () => {
+describe('exact goals on all circuits', () => {
   const wishes: RideWish[] = [
     { km: 0.1 },
     { km: 5 },
@@ -129,7 +129,8 @@ describe('whole laps', () => {
   })
 
   it('prefers new roads to many short laps', () => {
-    expect(best({ minutes: 120 }, { region: 'duesseldorf' }).route).toBe('long')
+    expect(best({ minutes: 120 }, { region: 'duesseldorf' }).route).toBe('grafenberg')
+    expect(best({ minutes: 92 }, { region: 'duesseldorf' }).route).toBe('long')
     expect(best({ km: 11 * lapKm('city') }).route).not.toBe('city')
   })
 })
@@ -149,13 +150,23 @@ describe('a wish for whole laps', () => {
     [45.75, 'city'],
     [26.45, 'north'],
     [39.68, 'north'],
-    [66.13, 'north'],
+    [22.04, 'grafenberg'],
+    [22.13, 'havel'],
+    [44.08, 'grafenberg'],
+    [66.13, 'grafenberg'], // Three Grafenberg laps end within 6 m of five Lörick laps.
     [44.26, 'havel'],
     [184.51, 'long'],
   ] as const)('leads with %f km to %s, in its city and in all of them', (km, route) => {
     expect(best({ km }).route).toBe(route)
     expect(best({ km }, { region: circuits[route].region }).route).toBe(route)
     expect(best({ minutes: km / pace }).route).toBe(route)
+  })
+
+  it('keeps the distance window across two neighbouring Düsseldorf finishes', () => {
+    const region = 'duesseldorf'
+    expect(best({ km: 66.13 }, { region })).toMatchObject({ route: 'grafenberg', fullLaps: 3 })
+    // 249.7 m past five Lörick laps but 255.4 m past three Grafenberg laps.
+    expect(best({ km: 66.38 }, { region })).toMatchObject({ route: 'north', fullLaps: 5 })
   })
 
   it.each(ids)('puts up to five laps of %s before parts of other courses', (route) => {
@@ -177,8 +188,14 @@ describe('a wish for whole laps', () => {
           const first = best({ km: laps * lapKm(route) + extra / 1000 }, { region }).route
           if (first !== leaders.at(-1)) leaders.push(first)
         }
-        // A second course leads only where its own line is just as close, for example at 36.6 and 36.9 km.
-        expect(leaders.length).toBeLessThanOrEqual(2)
+        // At 110.65 km there are three lines within this sweep. Switch to
+        // each later finish at most once as the requested distance increases.
+        const km = laps * lapKm(route)
+        const lines = leaders.map((id) => Math.round(km / lapKm(id)) * lapKm(id))
+        expect(lines).toEqual([...lines].sort((a, b) => a - b))
+        if (route === 'havel' && laps === 5 && !region)
+          expect(leaders).toEqual(['grafenberg', 'havel', 'long'])
+        else expect(leaders.length).toBeLessThanOrEqual(2)
         expect(new Set(leaders).size).toBe(leaders.length)
       }
   })
@@ -212,8 +229,12 @@ describe('a time wish close to whole laps', () => {
     expect(ride.ascentM).toBeCloseTo(63.3, 1)
   })
 
-  it('plans 110 minutes as almost two laps of the Havelrunde', () => {
-    const ride = best({ minutes: 110 }, { pace: 0.4 })
+  it('uses the nearer of Grafenberg and Havel for 110 minutes and respects a Berlin filter', () => {
+    const wish = { minutes: 110 }
+    const nearest = best(wish, { pace: 0.4 })
+    expect(nearest).toMatchObject({ route: 'grafenberg', start: { at: 0 }, fullLaps: 1 })
+    expect(nearest.shortM).toBeCloseTo(2 * circuits.grafenberg.length - 44000, 5)
+    const ride = best(wish, { pace: 0.4, region: 'berlin' })
     expect(ride).toMatchObject({
       route: 'havel',
       start: { at: 0, name: 'S Grunewald' },
@@ -229,8 +250,9 @@ describe('a time wish close to whole laps', () => {
   })
 
   it('keeps the narrow window for the same distances', () => {
+    expect(best({ km: 44 })).toMatchObject({ route: 'grafenberg', start: { at: 0 } })
     for (const km of [18, 44]) {
-      const ride = best({ km })
+      const ride = best({ km }, km === 44 ? { region: 'berlin' } : {})
       expect(ride).toMatchObject({ km, shortM: 0, goal: { targetMinutes: 0, targetKm: km } })
       expect(ride.start.at).toBeGreaterThan(0)
     }
@@ -300,11 +322,15 @@ describe('more than five laps', () => {
   it.each([
     ['city', 9],
     ['north', 9],
-  ] as const)('gives up laps of %s only after %i, not right after five', (route, most) => {
-    const leader = (laps: number) => best({ km: laps * lapKm(route) }).route
-    for (let laps = 1; laps <= most; laps++) expect(leader(laps)).toBe(route)
-    for (let laps = most + 1; laps <= 15; laps++) expect(leader(laps)).not.toBe(route)
-  })
+  ] as const)(
+    'favours full laps of %s through lap %i unless another course also fits',
+    (route, most) => {
+      const leader = (laps: number) => best({ km: laps * lapKm(route) }).route
+      for (let laps = 1; laps <= most; laps++)
+        expect(leader(laps)).toBe(route === 'north' && laps === 5 ? 'grafenberg' : route)
+      for (let laps = most + 1; laps <= 15; laps++) expect(leader(laps)).not.toBe(route)
+    },
+  )
 
   it('lets two long laps lead before eight short ones for a time wish', () => {
     // 73.2 km also end about 600 m before the second line of the long course.
@@ -372,7 +398,9 @@ describe('choices of the rider', () => {
   it('stays within the city', () => {
     const berlin = suggestRoutes({ km: 9 }, { pace, region: 'berlin' })
     expect(berlin.map((r) => r.route)).toEqual(['havel'])
-    expect(suggestRoutes({ km: 22 }, { pace, region: 'duesseldorf' })).toHaveLength(3)
+    const local = suggestRoutes({ km: 22 }, { pace, region: 'duesseldorf' })
+    expect(local[0].route).toBe('grafenberg')
+    expect(local.map((ride) => ride.route).sort()).toEqual(['city', 'grafenberg', 'long', 'north'])
   })
 
   it('never replaces a chosen course or start, even if others fit better', () => {

@@ -1,5 +1,10 @@
+import { existsSync } from 'node:fs'
 import { expect, test } from '@playwright/test'
 import { enter } from './start'
+
+const grafenbergFilms = ['day', 'sunset', 'dusk'].every((light) =>
+  ['jpg', 'mp4', 'webp'].every((ext) => existsSync(`dist/scenes/grafenberg-${light}.${ext}`)),
+)
 
 test('plays only the chosen route and leaves the terrain and WebGL cold while browsing', async ({
   page,
@@ -7,7 +12,12 @@ test('plays only the chosen route and leaves the terrain and WebGL cold while br
   test.setTimeout(60_000)
   const loads: string[] = []
   page.on('request', (req) => {
-    if (/\/(terrain|havel-terrain|twin|facades)\//.test(req.url())) loads.push(req.url())
+    if (
+      /\/(terrain|havel-terrain|twin|facades|grafenberg)\/|\/assets\/grafenberg-(relief|umgebung|fahrbahn|wald)-/.test(
+        req.url(),
+      )
+    )
+      loads.push(req.url())
   })
   await page.addInitScript(() => {
     Object.defineProperty(window, 'contexts', { value: [] })
@@ -32,11 +42,20 @@ test('plays only the chosen route and leaves the terrain and WebGL cold while br
       ['city', 0],
       ['long', 1],
       ['north', 2],
-      ['havel', 3],
+      ['grafenberg', 3],
+      ['havel', 4],
     ] as const) {
       const selector = page.locator('.route-shapes button').nth(index)
       if ((await selector.getAttribute('aria-pressed')) !== 'true') await selector.click()
       await expect(page.getByRole('button', { name: 'Losfahren', exact: true })).toBeEnabled()
+      if (id === 'grafenberg' && !grafenbergFilms) {
+        const image = page.locator('.scene[data-current] img')
+        await expect(image).toHaveAttribute('src', /^data:image\/svg\+xml,/)
+        await expect(image).toHaveCSS('opacity', '1')
+        await expect(film).toHaveCount(0)
+        await expect(main).toHaveAttribute('data-world', 'idle')
+        continue
+      }
       await expect(film).toHaveAttribute('src', '/scenes/' + id + '-' + light + '.mp4')
       await expect
         .poll(() =>

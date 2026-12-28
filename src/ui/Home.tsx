@@ -1,3 +1,4 @@
+import { hasFilm } from './routeMedia'
 import { t } from '../i18n'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from 'react'
 import { circuits, type RouteId } from '../world/course'
@@ -364,13 +365,15 @@ export function Home(props: HomeProps) {
             <div>
               <div className="take">
                 <img alt="" draggable={false} />
-                {(!welcome || !film || props.backdrop) && (course.id === id || picked === id) && (
-                  <RouteFilm
-                    key={ride.light}
-                    src={'/scenes/' + id + '-' + ride.light + '.mp4'}
-                    paused={props.pauseFilm}
-                  />
-                )}
+                {hasFilm(id) &&
+                  (!welcome || !film || props.backdrop) &&
+                  (course.id === id || picked === id) && (
+                    <RouteFilm
+                      key={ride.light}
+                      src={'/scenes/' + id + '-' + ride.light + '.mp4'}
+                      paused={props.pauseFilm}
+                    />
+                  )}
               </div>
               <i />
             </div>

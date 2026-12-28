@@ -12,6 +12,7 @@ function squeeze(s: number, from: number, through: number, blend = 62) {
 
 export function leftClearance(course: Circuit, metres: number) {
   const s = wrap(metres, course.length)
+  if (course.id === 'grafenberg') return 2.4
   if (course.id === 'havel' || course.id === 'long') {
     // Stay on the rider's side of both rails, including the ramps. An eye
     // above the upper bar can still look through the lower bars at the wheels.
@@ -62,6 +63,29 @@ export function rideCamera(
   const ahead = pov ? 15 : side ? 0.6 : wide ? 4.8 : 3.35
   const aimHeight = pov ? 1.08 : side ? 1.04 : wide ? 1.42 : 1.33
   const fov = pov ? 65 : side ? 45 : wide ? 57 : 49.5
+
+  if (course.id === 'grafenberg' && !reduced && !pov && !side) {
+    // All the way back to neutral before each sharp turn and the finish.
+    const at = wrap(s, course.length)
+    const pond = squeeze(at, 1496, 1550, 60)
+    const church = squeeze(at, 9310, 9352, 44)
+    const wind = squeeze(at, 16012, 16100, 104)
+    const wings = squeeze(at, 16363, 16521, 100)
+    const office = squeeze(at, 21819, 21843, 46)
+    const glance = pond + church + wind + wings + office
+    if (glance) {
+      const shift = -pond * 0.84 + church * 0.39 + wind * 1.12 + wings * 1.49 + office * 1.08
+      return {
+        eye: offset(course.at(s - d, 5), over + shift, height + 0.12 * glance),
+        target: offset(
+          course.at(s + ahead, 5),
+          0.45 - shift * (wide ? 1.49 : 0.87),
+          aimHeight + church * 0.63 + office * 1.77 + 0.17 * (wind + wings),
+        ),
+        fov: fov + 3 * glance + office * 11 + church * 2.7,
+      }
+    }
+  }
 
   if (course.id === 'havel' && !reduced && !pov && !side) {
     const rel = wrap(s, course.length)

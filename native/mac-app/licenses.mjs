@@ -31,7 +31,7 @@ export function mapData(source) {
 const note = `Strom · abgeleitete Kartendaten
 
 Diese Dateien enthalten bearbeitete Auszüge aus OpenStreetMap, teils ergänzt um amtliche Höhen-,
-Gebäude- und Vegetationsdaten aus Nordrhein-Westfalen, Düsseldorf und Berlin.
+Gebäude-, Luftbild- und Vegetationsdaten aus Nordrhein-Westfalen, Düsseldorf und Berlin.
 
 © OpenStreetMap-Mitwirkende, https://www.openstreetmap.org/copyright
 Lizenz dieser Datensammlung: Open Database License (ODbL) 1.0,
@@ -75,7 +75,7 @@ details{border-top:1px solid #8885;padding:.7rem 0}summary{cursor:pointer;font-w
 <p lang="en">Strom is free software under the GNU AGPL 3.0 or later, without any warranty. The source code is at github.com/jwckr/strom. The name and logo are not covered by this licence.</p>
 <h2>Karten und Gelände</h2>
 <p>Kartendaten © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap-Mitwirkende</a>, <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL 1.0</a>. Die daraus abgeleiteten Daten liegen in <a href="Strom-Kartendaten.zip">Strom-Kartendaten.zip</a> neben dieser Seite, ebenfalls unter der ODbL 1.0.</p>
-<p>Gelände, Gebäude und Luftbilder von Geobasis NRW, der Landeshauptstadt Düsseldorf und dem Geoportal Berlin, <a href="https://www.govdata.de/dl-de/zero-2-0">Datenlizenz Deutschland – Zero 2.0</a>. Für das Spiel bearbeitet.</p>
+<p>Gelände, Oberflächenmodelle, Gebäude und Luftbilder von Geobasis NRW, der Landeshauptstadt Düsseldorf und dem Geoportal Berlin, <a href="https://www.govdata.de/dl-de/zero-2-0">Datenlizenz Deutschland – Zero 2.0</a>. Für das Spiel bearbeitet.</p>
 <p>Oberflächen und Himmel von <a href="https://polyhaven.com/">Poly Haven</a> und Gesichter auf Basis von <a href="https://static.makehumancommunity.org/">MakeHuman</a>, jeweils CC0.</p>
 <h2>Software und Schriften</h2>
 ${parts.join('\n')}

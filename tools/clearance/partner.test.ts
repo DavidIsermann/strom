@@ -93,6 +93,13 @@ function bands(near: Float32Array) {
 }
 
 describe.each(Object.values(circuits))('partner beside the player on $title', (course) => {
+  if (course.id === 'grafenberg') {
+    it('keeps the second rider inside the rails and away from the finish crowd', () => {
+      for (let d = 0; d < course.length; d += 1) {
+        expect(edge(course, d)).toBeLessThan(3.3 - 0.6)
+      }
+    })
+  }
   it('stays clear of walkers, visitors and fans', async () => {
     const ground = await groundFor(course)
     vi.spyOn(TextureLoader.prototype, 'load').mockImplementation(() => new Texture<HTMLImageElement>())
@@ -129,6 +136,7 @@ describe.each(Object.values(circuits))('partner beside the player on $title', (c
     expect(least, `${where}`).toBeGreaterThan(-1e-3)
   }, 60_000)
 
+  if (course.id === 'grafenberg') return
   it('stays clear of cars, trams, trains, the ferry and ships', async () => {
     const ground = await groundFor(course)
     const poses = sweep(corridor(course), (test) => {
