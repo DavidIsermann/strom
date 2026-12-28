@@ -68,6 +68,54 @@ for (const resume of [false, true])
         await expect(page.locator('.open-workout')).toBeVisible()
       }
       await page.evaluate(() => document.fonts.ready)
+      if (resume) {
+        // Replay the low marker at the harbour, then resize while motion is enabled.
+        await page.setViewportSize({ width: 469, height: 375 })
+        await page.emulateMedia({ reducedMotion: 'no-preference' })
+        await page.waitForFunction(
+          () => document.querySelector<HTMLVideoElement>('.welcome-film')!.readyState >= 1,
+        )
+        await page.locator('.welcome-film').evaluate((v: HTMLVideoElement) => {
+          v.pause()
+          v.currentTime = 6.26
+        })
+        const label = page.locator('.city[data-on] .place b[data-on]')
+        await expect(label).toHaveText('Medienhafen')
+        await label.locator('..').evaluate((el) => el.getAnimations().forEach((a) => a.finish()))
+        await page.setViewportSize({ width: 320, height: 320 })
+        await expect(page.locator('.city[data-on] svg')).toHaveCSS('visibility', 'hidden')
+        const gap = await label.evaluate((el) => {
+          // Sample the start of the transition, even on a slow rendering machine.
+          for (const a of el.parentElement!.getAnimations()) {
+            if (a instanceof CSSTransition && a.transitionProperty === 'transform') a.currentTime = 0
+          }
+          return (
+            document.querySelector('.welcome-row')!.getBoundingClientRect().top -
+            el.getBoundingClientRect().bottom
+          )
+        })
+        expect(gap).toBeGreaterThanOrEqual(3)
+        // The text should return with the dot, without starting a 0.8 s pan
+        // from the top of a map that was hidden on a small phone.
+        await label.locator('..').evaluate((el) => el.getAnimations().forEach((a) => a.finish()))
+        await page.setViewportSize({ width: 1440, height: 900 })
+        await expect(page.locator('.city[data-on] svg')).toHaveCSS('visibility', 'visible')
+        const separation = await label.evaluate((el) => {
+          const place = el.parentElement!
+          const city = place.parentElement!
+          const dot = city.querySelector('g')!
+          const animations = city
+            .getAnimations({ subtree: true })
+            .filter((a) => a instanceof CSSTransition)
+          const samples = [0, 200, 400, 800].map((t) => {
+            for (const a of animations) a.currentTime = t
+            return place.getBoundingClientRect().top - dot.getScreenCTM()!.f
+          })
+          return Math.max(...samples.map(Math.abs))
+        })
+        expect(separation).toBeLessThan(35)
+        await page.emulateMedia({ reducedMotion: 'reduce' })
+      }
       for (const [width, height] of [
         [320, 320],
         [320, 500],

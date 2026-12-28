@@ -88,7 +88,7 @@ for (const runde of runden) {
 const angaben = runden.map(({ id: _id, ...rest }) => rest)
 const github = 'https://github.com/jwckr/strom'
 // A direct link, because /releases/latest skips pre-releases.
-const version = '0.1.0'
+const { version } = JSON.parse(readFileSync(join(project, 'package.json'), 'utf8'))
 const texte = {
   ziel: `${github}/releases/download/v${version}/Strom-${version}.dmg`,
   github,

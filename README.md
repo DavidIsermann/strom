@@ -2,7 +2,7 @@
 <h1 align="center">Strom</h1>
 <p align="center"><b>The urban cycling app for your indoor trainer.</b><br>Ride through Düsseldorf and Berlin in 3D, right on your Mac.</p>
 <p align="center"><i>Very early version 0.1</i></p>
-<p align="center"><a href="https://github.com/jwckr/strom/releases/download/v0.1.0/Strom-0.1.0.dmg"><b>Download for Mac</b></a> · <a href="https://jwckr.github.io/strom/">See it in motion</a> · <a href="#build-it-yourself">Build it yourself</a></p>
+<p align="center"><a href="https://github.com/jwckr/strom/releases/download/v0.1.1/Strom-0.1.1.dmg"><b>Download for Mac</b></a> · <a href="https://jwckr.github.io/strom/">See it in motion</a> · <a href="#build-it-yourself">Build it yourself</a></p>
 
 ![Riding into the evening sun on the Rhine promenade in Düsseldorf](medien/sonne.jpg)
 
@@ -33,7 +33,7 @@ Roads, elevation and buildings come from open map and survey data, rebuilt for t
 
 You need a Mac with Apple silicon, macOS 13 or later and [Google Chrome](https://www.google.com/chrome/). To train, add a Bluetooth trainer (FTMS). The demo ride works without one.
 
-1. Download [Strom-0.1.0.dmg](https://github.com/jwckr/strom/releases/download/v0.1.0/Strom-0.1.0.dmg), about 390 MB, and open it.
+1. Download [Strom-0.1.1.dmg](https://github.com/jwckr/strom/releases/download/v0.1.1/Strom-0.1.1.dmg), about 390 MB, and open it.
 2. Drag **Strom** onto the folder next to it, which is your Applications folder.
 3. Open Strom. macOS says it cannot verify the app. Click **Done**.
 4. In **System Settings > Privacy & Security**, scroll down and choose **Open Anyway** next to Strom. You do this once, because Strom is not notarised by Apple yet.

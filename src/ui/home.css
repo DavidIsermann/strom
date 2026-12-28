@@ -201,6 +201,12 @@
   transform: none;
   transition: transform 0.4s 2.6s var(--smooth);
 }
+/* Interpolate the geographic position, never the size-dependent safe bounds. */
+@property --place-y {
+  syntax: '<percentage>';
+  inherits: false;
+  initial-value: 0%;
+}
 .city .place {
   position: absolute;
   top: 0;
@@ -208,17 +214,17 @@
   opacity: 0;
   transition:
     opacity 0.3s,
-    transform 0.8s cubic-bezier(0.65, 0, 0.2, 1);
+    --place-y 0.8s cubic-bezier(0.65, 0, 0.2, 1);
 }
 .city[data-on] .place {
   opacity: 1;
   transition:
     opacity 0.5s 0.5s,
-    transform 0.8s cubic-bezier(0.65, 0, 0.2, 1);
+    --place-y 0.8s cubic-bezier(0.65, 0, 0.2, 1);
 }
 .place span {
   position: absolute;
-  bottom: calc(var(--u) * 24);
+  bottom: calc(100% + var(--u) * 24);
   font-size: max(14px, calc(var(--u) * 24));
   font-weight: 560;
   line-height: 1;
@@ -262,6 +268,29 @@
 .home[data-page='start'] .welcome-mark {
   transform: translateY(calc(var(--u) * -26)) scale(0.24);
   opacity: 0;
+}
+/* At the same place as in the menu bar of the route page, but directly on the film. */
+.home > .welcome-fullscreen {
+  z-index: 2;
+  right: calc(var(--u) * 64);
+  top: calc(var(--u) * 28 + (var(--u) * 48 - 44px) / 2);
+  width: 44px;
+  height: 44px;
+  margin-right: -9px;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  backdrop-filter: none;
+  font-size: var(--text);
+  animation: page-in 0.5s 0.1s both;
+}
+.welcome-fullscreen svg {
+  font-size: max(26px, calc(var(--u) * 32));
+  filter: drop-shadow(0 0 5px #0b100fcc);
+}
+.home > .welcome-fullscreen:hover {
+  color: var(--lime);
 }
 .welcome-row {
   left: calc(var(--u) * 72);

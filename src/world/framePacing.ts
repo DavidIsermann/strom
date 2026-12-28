@@ -28,6 +28,9 @@ const RETRY_MS = 22000
 /** A raise that misses the next few windows failed immediately. Skip its first short retry. */
 const QUICK_FAILURE_MS = 10000
 const MAX_RETRY_MS = 16 * RETRY_MS
+// At 30 Hz a flat trace hides both spare capacity and the end of a climb.
+// A failed full-size probe costs a resize in each direction. Space them out.
+const PROBE_RETRY_MS = 60000
 /** Smooth riding time after which a raised level counts as affordable. Losing it
  * later is down to one heavy stretch and does not lengthen the wait. A level
  * that is too costly fails within seconds of the raise. */
@@ -54,6 +57,17 @@ export class FramePacing {
   private submitted = 0
   private fast = 0
   private slow = 0
+  private heavierWindows = 0
+  private lastTypical = 0
+  private cappedWindows = 0
+  /** Measured cost after a useful cut. A different stretch can make it obsolete. */
+  private settledMean = 0
+  /** Only time spent riding at this resolution counts towards a new probe. */
+  private steadyMs = 0
+  /** The fallback is independent of ordinary raises and their retry policy. */
+  private probe?: { scale: number; mean: number; capped: boolean }
+  private waitProbe = 0
+  private probeRetry = PROBE_RETRY_MS
   /** Blocks every raise. */
   private waitUp = 0
   /** Blocks only raises above `safe`. Lasts longer after repeated failures. */
@@ -80,6 +94,7 @@ export class FramePacing {
     held: number
     mean: number
     p90: number
+    pair: number
     /** Only takes back a raise below CSS resolution that failed at once. */
     failed: boolean
     remaining: number
@@ -106,6 +121,9 @@ export class FramePacing {
       const alike = Math.min(scale, drawnLimit) * Math.sqrt(drawnArea / area)
       this.scale = Math.max(scale, alike > Math.min(1, limit) - SLIVER ? 1 : alike)
     }
+    this.probe = undefined
+    this.steadyMs = this.settledMean = this.waitProbe = 0
+    this.probeRetry = PROBE_RETRY_MS
     this.proven = undefined
     this.held = this.waitUp = this.waitAbove = 0
     this.retry = this.fineRetry = RETRY_MS
@@ -117,8 +135,9 @@ export class FramePacing {
     // A pause cut the check short, so nothing shows that the reduction helped.
     // Do not hold the lower level for longer than the first wait.
     if (this.trial) this.waitAbove = Math.min(this.waitAbove, RETRY_MS)
-    this.intervals.length = 0
-    this.elapsed = this.submitted = this.fast = this.slow = 0
+    if (this.probe) this.steadyMs = 0
+    this.intervals.length = this.cappedWindows = 0
+    this.elapsed = this.submitted = this.fast = this.slow = this.heavierWindows = 0
     this.trial = undefined
   }
 
@@ -129,11 +148,15 @@ export class FramePacing {
     this.intervals.push(ms)
     this.elapsed += ms
     this.submitted += Number.isFinite(submitted) ? Math.min(ms, Math.max(0, submitted)) : 0
-    if (this.elapsed < 1400) return false
+    const native = Math.min(1, ceiling)
+    const probing = this.probe
+    // Reassess a full-size probe after one second to bound any loss in frame rate.
+    if (this.elapsed < (probing ? 1000 : 1400)) return false
 
     const list = this.intervals.sort((a, b) => a - b)
     const n = list.length
     const p90 = list[Math.ceil(0.9 * n) - 1]
+    const p10 = list[Math.floor(0.1 * n)]
     const mean = this.elapsed / n
     // Keep stalls in measured FPS. A single stall should not end a long wait
     // for a load that has already proved insensitive to the pixel count.
@@ -154,8 +177,11 @@ export class FramePacing {
       return false
     }
     this.measured = undefined
+    this.waitProbe = Math.max(0, this.waitProbe - span)
 
     if (this.scale > ceiling) {
+      this.probe = undefined
+      this.steadyMs = 0
       this.scale = ceiling
       this.proven = undefined
       this.restart()
@@ -163,25 +189,39 @@ export class FramePacing {
     }
     // A native 4K viewport is capped below one pixel per CSS pixel even at full detail.
     const floor = MIN_SCALE * Math.min(ceiling, 1)
+    this.steadyMs += span
     const previous = this.trial
+    // Two slow windows trigger a reduction, followed by two trial windows.
+    // Compare both pairs as well as their last (settled) windows. Capping the
+    // long tail keeps the resize itself out of the decision on busy stretches.
+    const first = this.lastTypical
+    const pair = (first + typical) / 2
+    this.lastTypical = typical
     if (previous && --previous.remaining === 0) {
       this.trial = undefined
       // Display throttling, main-thread work and fixed 30 Hz modes often
       // survive a resolution cut unchanged. Give the detail back in that case.
       // Taking back a failed raise is a small step. Without effect it means that the
       // load has grown as well. Stay at the lower level and go on from there.
-      const helped = mean < previous.mean * 0.95 || p90 < previous.p90 * 0.95
+      const helped =
+        typical < previous.mean * 0.95 ||
+        p90 < previous.p90 * 0.95 ||
+        // A slow startup can be over before the first reduction. A pair
+        // alone cannot establish that the smaller frame made a difference.
+        (pair < previous.pair * 0.95 && first < previous.mean * 0.95)
       if (!helped && !previous.failed) {
+        this.steadyMs = 0
         this.scale = Math.min(ceiling, previous.scale)
         this.proven = previous.proven
         this.held = previous.held
         if (this.futileP90 < Infinity) this.waitDown = Math.min(MAX_FUTILE_MS, this.waitDown * 2)
         this.sinceFutile = 0
         this.futileP90 = p90
-        this.futileMean = typical
-        this.slow = this.fast = 0
+        this.futileMean = pair
+        this.slow = this.fast = this.heavierWindows = 0
         return true
       }
+      this.settledMean = pair
       if (previous.proven !== undefined && previous.proven < 1) {
         if (helped && previous.failed)
           this.fineRetry = Math.min(MAX_FINE_RETRY_MS, this.fineRetry * FINE_RETRY_GROWTH)
@@ -205,12 +245,44 @@ export class FramePacing {
     this.fast = p90 < 17.8 && mean < 17.4 && cpu < 13 ? this.fast + 1 : 0
     // Relief or a clearly heavier load: the long wait no longer applies.
     const heavier = p90 > this.futileP90 * HEAVIER || typical > this.futileMean * HEAVIER
-    if (this.fast >= 3 || (this.slow >= 2 && heavier)) {
+    this.heavierWindows = this.slow > 0 && heavier ? this.heavierWindows + 1 : 0
+    if (probing) {
+      // Quantisation at 60 Hz can move p90 by a whole refresh near the
+      // threshold. Compare two windows there, keep a quick exit at 30 Hz.
+      const expensive = probing.capped
+        ? typical > probing.mean * 1.05 || p90 > this.futileP90 * 1.05
+        : typical > probing.mean * 1.15 || (this.steadyMs >= 2000 && pair > probing.mean * 1.06)
+      if (expensive) {
+        this.scale = probing.scale
+        this.probe = undefined
+        this.settledMean = probing.mean
+        this.steadyMs = 0
+        this.sinceFutile = this.futileP90 = this.futileMean = Infinity
+        this.fast = this.slow = this.heavierWindows = this.cappedWindows = 0
+        return true
+      }
+      if (this.steadyMs >= 2000) this.probe = undefined
+    }
+    // A genuinely different sustained load need not serve the old lockout.
+    // Keep the minimum wait when light and capped modes merely alternate.
+    if (this.heavierWindows >= 2) this.sinceFutile = Infinity
+    if (this.fast >= 3 || this.heavierWindows >= 2) {
       this.waitDown = FUTILE_MS
       this.futileP90 = this.futileMean = Infinity
     }
+    const capped = Math.abs(p10 - 1000 / 30) < 0.6 && Math.abs(p90 - 1000 / 30) < 0.6
+    this.cappedWindows = capped ? this.cappedWindows + 1 : 0
+    // After a failed probe, allow one lower trial. A 60 Hz display at its
+    // limit can also deliver exactly 30 fps. If the cut produced no gain,
+    // don't repeat it while waiting for the next upward probe.
+    const belowCap = capped && this.scale < native - SLIVER
+    // If a smaller buffer sustained 60 Hz before this raise, try it again
+    // before treating the first missed refreshes as a fixed 30 Hz cap.
+    const holdingCap =
+      belowCap && this.proven === undefined && (!this.waitProbe || this.futileP90 < Infinity)
     if (
       !this.trial &&
+      !holdingCap &&
       this.sinceFutile >= this.waitDown &&
       this.slow >= 2 &&
       this.scale > floor + SLIVER
@@ -225,12 +297,14 @@ export class FramePacing {
         scale: this.scale,
         proven: this.proven,
         held: this.held,
-        mean,
+        mean: typical,
         p90,
+        pair,
         failed,
         remaining: 2,
       }
       if (this.proven !== undefined && (failed || next > this.proven - SLIVER)) next = this.proven
+      this.steadyMs = 0
       this.scale = !failed && next - floor < MIN_REDUCE ? floor : next
       // Back off only for another attempt at the expensive high level. The way back
       // to the proven level and a second drop below it must not inherit several
@@ -240,7 +314,41 @@ export class FramePacing {
       this.safe = this.proven ?? Infinity
       this.proven = undefined
       this.held = 0
-      this.slow = this.fast = 0
+      this.slow = this.fast = this.heavierWindows = 0
+      return true
+    }
+    // Short, easy straights between bends must not reset the probe timer.
+    if (this.scale >= native && this.steadyMs >= HOLD_MS) {
+      this.waitProbe = 0
+      this.probeRetry = PROBE_RETRY_MS
+    }
+    // A GPU that has just won smooth playback from a smaller buffer should
+    // keep it. At a fixed 30 Hz, or on slower stretches dominated by work
+    // independent of pixel count, frame times alone cannot reveal headroom.
+    // Test full detail after a lull. Recheck even an identical slow trace
+    // once the bottleneck might have shifted to the main thread.
+    const different = this.settledMean > 0 && Math.abs(pair / this.settledMean - 1) >= 0.03
+    const plateau =
+      this.steadyMs >= RETRY_MS &&
+      !this.fast &&
+      !this.waitUp &&
+      this.scale < native - SLIVER &&
+      (different ||
+        this.futileP90 < Infinity ||
+        !gpuCandidate ||
+        pair >= 1000 / 50 ||
+        this.probeRetry > PROBE_RETRY_MS)
+    if (!this.trial && !this.waitProbe && ((this.cappedWindows >= 4 && belowCap) || plateau)) {
+      this.steadyMs = 0
+      this.waitProbe = this.probeRetry
+      this.probeRetry = Math.min(MAX_FUTILE_MS, this.probeRetry * 2)
+      this.probe = { scale: this.scale, mean: capped ? typical : pair, capped }
+      this.proven = undefined
+      this.scale = native
+      this.held = this.slow = this.heavierWindows = this.cappedWindows = 0
+      this.sinceFutile = 0
+      this.futileMean = this.probe.mean
+      this.futileP90 = p90
       return true
     }
     const target = this.waitAbove ? Math.min(ceiling, this.safe) : ceiling
@@ -254,8 +362,9 @@ export class FramePacing {
       // Returning to the proven level is no new attempt at a higher one.
       this.proven = this.waitAbove ? undefined : this.scale
       this.held = 0
+      this.steadyMs = 0
       this.scale = next > limit - SLIVER ? limit : next
-      this.slow = this.fast = 0
+      this.slow = this.fast = this.heavierWindows = 0
       return true
     }
     return false

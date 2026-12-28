@@ -320,9 +320,18 @@ export function Home(props: HomeProps) {
       <span>{t('Probefahrt', 'Demo ride')}</span>
     </button>
   )
+  const fullscreen = (
+    <IconButton
+      className={welcome ? 'welcome-fullscreen' : ''}
+      label={full ? t('Vollbild beenden', 'Exit full screen') : t('Vollbild', 'Full screen')}
+      onClick={expand}
+    >
+      {full ? <ArrowsInSimple /> : <ArrowsOutSimple />}
+    </IconButton>
+  )
   const resumeLabel =
     recovery &&
-    `${recovery.source === 'demo' ? t('Probefahrt', 'Demo ride') : t('Fahrt', 'Ride')} fortsetzen · ${elapsed(recovery.state.frame.seconds)}`
+    `${recovery.source === 'demo' ? t('Probefahrt fortsetzen', 'Resume demo ride') : t('Fahrt fortsetzen', 'Resume ride')} · ${elapsed(recovery.state.frame.seconds)}`
   const unfinished = recovery && (
     <button
       className="open-workout"
@@ -386,17 +395,20 @@ export function Home(props: HomeProps) {
       </div>
       {film && <WelcomeMap seconds={seconds} size={size} resume={!!recovery} />}
       {welcome ? (
-        <div className="welcome-row">
-          {unfinished}
-          <RoomButton place="welcome" open={() => open('together')} />
-          <div>
-            <button className="lane-button" onClick={() => setWelcome(false)}>
-              <span>{t('Workout starten', 'Start workout')}</span>
-            </button>
-            {hardware}
-            {trial}
+        <>
+          {fullscreen}
+          <div className="welcome-row">
+            {unfinished}
+            <RoomButton place="welcome" open={() => open('together')} />
+            <div>
+              <button className="lane-button" onClick={() => setWelcome(false)}>
+                <span>{t('Workout starten', 'Start workout')}</span>
+              </button>
+              {hardware}
+              {trial}
+            </div>
           </div>
-        </div>
+        </>
       ) : (
         <>
           <div className="brow" aria-hidden="true" />
@@ -420,12 +432,7 @@ export function Home(props: HomeProps) {
             <IconButton label={t('Einstellungen', 'Settings')} onClick={() => open('settings')}>
               <GearSix />
             </IconButton>
-            <IconButton
-              label={full ? t('Vollbild beenden', 'Exit full screen') : t('Vollbild', 'Full screen')}
-              onClick={expand}
-            >
-              {full ? <ArrowsInSimple /> : <ArrowsOutSimple />}
-            </IconButton>
+            {fullscreen}
           </MenuBar>
           <div className="route-shapes" role="group" aria-label={t('Strecke wählen', 'Choose route')}>
             {lines.map((c) => (

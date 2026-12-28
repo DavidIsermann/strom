@@ -52,6 +52,246 @@ function windowed(width: number, height: number, density: number) {
 }
 
 describe('frame pacing on a 60 Hz display', () => {
+  // One measured window of 85 display ticks (1.416 s). Keep the last tick
+  // separate so none of the calls can straddle two controller windows.
+  function ticks(p: FramePacing, frames: number) {
+    for (let i = 0; i < frames; i++) p.record(i < 85 - frames ? 33.32 : 16.66, 5, 1.24)
+  }
+
+  it('lets a failed full-size probe fall back without blocking cuts on the next climb', () => {
+    const p = windowed(1920, 1080, 2)
+    const trace = work(p, 180000, 30, 0.3)
+    expect(p.scale).toBeCloseTo(0.72)
+    expect(trace.fps).toBeGreaterThan(48)
+    const back = trace.changes.filter(({ at }) => at > 20000)
+    expect(back.length).toBeLessThanOrEqual(6)
+    for (const [i, change] of back.entries()) {
+      if (change.scale === 1) {
+        expect(back[i + 1]?.scale).toBeCloseTo(0.72)
+        expect(back[i + 1].at - change.at).toBeLessThan(1500)
+      }
+    }
+    work(p, 120000, 22, 1)
+    expect(p.scale).toBe(1)
+    expect(work(p, 12000, 45, 0.25).changes.some(({ scale }) => scale < 0.92)).toBe(true)
+  })
+
+  it.each([18.5, 20, 22, 27, 38])(
+    'recovers from a climb when %d ms frames no longer depend on resolution',
+    (cost) => {
+      const p = windowed(1920, 1080, 2)
+      work(p, 7000, cost, 1)
+      work(p, 30000, 45, 0.25)
+      expect(p.scale).toBeLessThan(0.99)
+      const { changes, fps } = work(p, 360000, cost, 1)
+      expect(changes.find(({ scale }) => scale >= 1)?.at ?? Infinity).toBeLessThan(110000)
+      expect(fps).toBeCloseTo(1000 / cost, 1)
+      expect(p.scale).toBe(1)
+      expect(changes.length).toBeLessThan(16)
+    },
+  )
+
+  it('rolls back a raise that halves a previously smooth 60 Hz cadence', () => {
+    const p = windowed(1920, 1080, 2)
+    let elapsed = 0,
+      missed = 0,
+      streak = 0,
+      longest = 0
+    // No frame queue: just missing a refresh produces an exact 30 Hz trace.
+    // 0.91 fits the budget, 0.97 does not. This is not a fixed display cap.
+    while (elapsed < 300000) {
+      const cost = 17.5 * (0.25 + 0.75 * p.scale ** 2)
+      const gap = Math.ceil(cost / FRAME) * FRAME
+      elapsed += gap
+      if (gap > FRAME) {
+        missed += gap
+        streak += gap
+        longest = Math.max(longest, streak)
+      } else streak = 0
+      p.record(gap, 5, 1.24)
+    }
+    expect(longest).toBeLessThan(4000)
+    expect(missed).toBeLessThan(22000)
+  })
+
+  it('does not reallocate on every short stretch of a ride capped at 30 Hz', () => {
+    const p = windowed(1920, 1080, 2)
+    let debt = 0,
+      frames = 0,
+      changes = 0,
+      elapsed = 0,
+      area = 0
+    // Repeatedly reaches full detail for just a few seconds. Forgetting the
+    // previous probe on each straight forces a resize on every bend.
+    while (elapsed < 1800000) {
+      const cost = elapsed % 17000 < 8500 ? 14 : 45
+      debt += cost * (0.25 + 0.75 * p.scale ** 2)
+      const gap = Math.max(2, Math.floor(debt / FRAME + 1e-8)) * FRAME
+      debt = Math.max(0, debt - gap)
+      elapsed += gap
+      frames++
+      area += gap * p.scale ** 2
+      if (p.record(gap, 5, 1.24)) changes++
+    }
+    expect(changes).toBeLessThan(96)
+    expect((1000 * frames) / elapsed).toBeGreaterThan(29.3)
+    expect(area / elapsed).toBeGreaterThan(0.6)
+  })
+
+  it.each([0, 7000, 12500])(
+    'recovers detail on a fixed 30 Hz display after temporary load at %d ms',
+    (start) => {
+      for (const duration of [1150, 2000, 2200, 2500, 3200, 4600, 5500, 7000]) {
+        const p = windowed(638, 396, 1)
+        let changes = 0,
+          below = 0,
+          lowest = 1
+        for (let t = 0; t < 600000;) {
+          const dt = t >= start && t < start + duration ? 50 : 1000 / 30
+          if (p.scale < 0.99) below += dt
+          lowest = Math.min(lowest, p.scale)
+          t += dt
+          if (p.record(dt, 5, 1)) changes++
+        }
+        expect(p.scale, 'load for ' + duration + 'ms').toBe(1)
+        expect(below, 'total downscaled time').toBeLessThan(35000)
+        if (start === 7000 && duration === 2200) expect(lowest).toBeCloseTo(0.91)
+        expect(changes).toBeLessThan(24)
+      }
+    },
+  )
+  it.each([36, 38, 50])(
+    'returns to an affordable fixed 30 Hz if full resolution costs %d ms',
+    (cost) => {
+      const p = windowed(1920, 1080, 2)
+      let above = 0,
+        changes = 0
+      for (let t = 0; t < 600000;) {
+        const overloaded = p.scale > 0.92
+        const dt = overloaded ? cost : 1000 / 30
+        if (overloaded) above += dt
+        t += dt
+        if (p.record(dt, 5, 1.24)) changes++
+      }
+      expect(p.scale).toBeCloseTo(0.91)
+      expect(above).toBeLessThan(8000)
+      expect(changes).toBeLessThan(20)
+    },
+  )
+
+  it.each([36, 40, 45])(
+    'tries full detail again when a %d ms stretch outlasts the first test at 30 Hz',
+    (cost) => {
+      for (const duration of [15000, 30000, 60000, 95000]) {
+        const p = windowed(1920, 1080, 2)
+        // The display presents on alternate vsyncs. A busy GPU sometimes needs
+        // a third tick, but its spare time is invisible once the stretch ends.
+        const tick = 1000 / 60
+        let debt = 0,
+          blurred = 0
+        const after = duration > 60000 ? 220000 : 100000
+        for (let t = 0; t < after + 80000;) {
+          const workload = t >= 7000 && t < 7000 + duration ? cost : 22
+          debt += workload * (0.25 + 0.75 * p.scale ** 2)
+          const gap = Math.max(2, Math.floor(debt / tick + 1e-8)) * tick
+          debt = Math.max(0, debt - gap)
+          if (t >= after && p.scale < 0.99) blurred += gap
+          t += gap
+          p.record(gap, 5, 1.24)
+        }
+        // Once sharp again, allow at most two short probes in the final 80s.
+        expect(blurred, 'load for ' + duration + 'ms').toBeLessThan(6000)
+      }
+    },
+  )
+
+  it('returns to the native pixel cap after a stall with jitter on a 4K monitor', () => {
+    const p = windowed(3840, 2160, 1)
+    const cap = autoLimit(3840, 2160, 1)
+    let i = 0
+    for (let t = 0; t < 27000;) {
+      const dt = (t >= 7582 && t < 11682 ? 50 : 1000 / 30) + Math.sin(i++ * 1.721) * 0.43
+      t += dt
+      p.record(dt, 5, cap)
+      if (t > 1500) expect(p.scale).toBeLessThanOrEqual(cap)
+    }
+    expect(p.scale).toBeCloseTo(cap)
+  })
+
+  it('does not credit a drop for a startup spike that ended before the trial', () => {
+    const p = windowed(1920, 1080, 2)
+    for (const n of [62, 69, 69, 69]) ticks(p, n)
+    expect(p.scale).toBe(1)
+    for (let i = 0; i < 10; i++) ticks(p, 69)
+    expect(p.scale).toBe(1)
+  })
+  it('restores CSS resolution when a slow start settles at a fixed 30 Hz', () => {
+    const p = windowed(1920, 1080, 2)
+    drive(p, 1150, 50, 5)
+    drive(p, 600000 - 1150, 1000 / 30, 5)
+    expect(p.scale).toBe(1)
+  })
+  it('recognises gains in the first of two different trial windows', () => {
+    const p = windowed(1920, 1080, 2)
+    for (const n of [64, 69, 74, 70]) ticks(p, n)
+    expect(p.scale).toBeCloseTo(0.82)
+  })
+
+  it('keeps a useful reduction when one half of the 1080p trial gets busier', () => {
+    const p = windowed(1920, 1080, 2)
+    // M1 approaching the bridge at dusk. The two middle windows were the
+    // best ones. Comparing just the last window at each level loses the gain.
+    ticks(p, 64)
+    ticks(p, 69)
+    expect(p.scale).toBeCloseTo(0.91)
+    ticks(p, 75)
+    ticks(p, 70)
+    expect(p.scale).toBeLessThan(1)
+    work(p, 12000, 25, 0.25)
+    expect(p.scale).toBeLessThan(0.9)
+    expect(work(p, 120000, 10, 0.2).changes.some(({ scale }) => scale >= 1)).toBe(true)
+  })
+
+  it('rechecks after two clearly heavier windows even during the first lockout', () => {
+    const p = windowed(1920, 1080, 2)
+    for (let i = 0; i < 4; i++) ticks(p, 69)
+    expect(p.scale).toBe(1)
+    ticks(p, 51)
+    ticks(p, 69) // a short spike must not count twice
+    ticks(p, 51)
+    expect(p.scale).toBe(1)
+    ticks(p, 51)
+    expect(p.scale).toBeLessThan(1)
+  })
+
+  it('does not count the first window twice across a pause or a display change', () => {
+    for (const reset of ['pause', 'resize']) {
+      const p = windowed(1920, 1080, 2)
+      for (let i = 0; i < 4; i++) ticks(p, 69)
+      ticks(p, 51)
+      if (reset === 'pause') p.restart()
+      else p.changeDisplay(1918, 1080, 2)
+      ticks(p, 51)
+      expect(p.scale).toBe(1)
+      ticks(p, 51)
+      expect(p.scale).toBeLessThan(1)
+    }
+  })
+
+  it('gives the detail back on an unchanged, uneven display even after a single stall', () => {
+    const p = windowed(1920, 1080, 2)
+    ticks(p, 69)
+    p.record(385, 4, 1.24)
+    // Finish the second window at the same cadence as the first one.
+    for (let i = 0; i < 51; i++) p.record(i < 11 ? 33.32 : 16.66, 4, 1.24)
+    expect(p.scale).toBeCloseTo(0.91)
+    ticks(p, 69)
+    ticks(p, 69)
+    expect(p.scale).toBe(1)
+    for (let i = 0; i < 16; i++) ticks(p, 69)
+    expect(p.scale).toBe(1)
+  })
+
   it('backs off immediately after a rejected upgrade instead of repeating it at 22 s', () => {
     const p = new FramePacing()
     const first = ride(p, 44000, 1.12)
@@ -459,12 +699,12 @@ describe('frame pacing on a 60 Hz display', () => {
   })
 
   it('does not mistake single long pauses for a change in sustained frame cost', () => {
-    const p = windowed(1440,820,2)
+    const p = windowed(1440, 820, 2)
     let changes = 0
     for (let minute = 0; minute < 20; minute++) {
       for (let third = 0; third < 3; third++) {
         changes += work(p, 19700, 20, 1).changes.length
-        if (p.record(300,4,1.24)) changes++
+        if (p.record(300, 4, 1.24)) changes++
       }
     }
     expect(changes).toBeLessThanOrEqual(18)

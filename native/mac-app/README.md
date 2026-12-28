@@ -30,7 +30,7 @@ Das Argument ist der Pfad zum fertigen Web-Build. Ohne Argument gilt `STROM_DIST
 node native/mac-app/dmg.mjs .cache/strom-app-XXXXXX/Strom.app
 ```
 
-Das Skript legt `Strom-<Version>.dmg` samt SHA-256 neben die App. Im Image liegen Strom, ein Verweis auf „Programme“ und [die Anleitung](<Zuerst lesen.txt>). Die App ist nicht notarisiert. Auf einem anderen Mac muss sie beim ersten Start unter **Datenschutz & Sicherheit** freigegeben werden. Vor einer Veröffentlichung diesen Weg einmal auf einem fremden Mac prüfen, einschließlich der Bluetooth-Suche durch den mitgelieferten Helfer. Die [Produktseite](../../produkt/) beschreibt dieselben Schritte.
+Das Skript legt `Strom-<Version>.dmg` samt SHA-256 neben die App. Im Image liegen Strom, ein Verweis auf „Programme“ und [die englische Anleitung](<Read me first.txt>). Die App ist nicht notarisiert. Auf einem anderen Mac muss sie beim ersten Start unter **Datenschutz & Sicherheit** freigegeben werden. Vor einer Veröffentlichung diesen Weg einmal auf einem fremden Mac prüfen, einschließlich der Bluetooth-Suche durch den mitgelieferten Helfer. Die [Produktseite](../../produkt/) beschreibt dieselben Schritte.
 
 ## Start und Fehler
 

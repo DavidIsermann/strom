@@ -1,0 +1,22 @@
+Strom · Urban Cycling App
+
+This is a very early version. Expect rough edges.
+Deutsche Anleitung: https://jwckr.github.io/strom/?de#laden
+
+You need a Mac with Apple silicon, macOS 13 or later and Google Chrome.
+
+Install
+1. Drag Strom onto the Applications folder.
+2. Open Strom there. The first time, macOS says it cannot verify the app. Click Done.
+3. Open System Settings > Privacy & Security. Further down there is a note about Strom. Click Open Anyway and confirm.
+
+You see this because Strom is not notarised by Apple yet. Only download it from https://github.com/jwckr/strom.
+
+Ride
+Strom opens in Chrome and starts in German. For English, open the gear ("Einstellungen"), then "Bedienung", and click English.
+
+Choose "Demo ride" for a first look without a trainer. To train, pedal briefly and choose "Connect hardware".
+
+Save your ride before you quit Strom through the bicycle in the menu bar. Your rides stay in your Chrome profile on this Mac.
+
+Strom is a training game. Do not use its routes to navigate outside.

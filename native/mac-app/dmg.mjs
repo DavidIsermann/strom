@@ -31,8 +31,8 @@ const stage = mkdtempSync(join(dirname(app), 'dmg-'))
 try {
   // A clone on APFS, so staging takes no additional space.
   run('/bin/cp', '-cR', app, join(stage, 'Strom.app'))
-  symlinkSync('/Applications', join(stage, 'Programme'))
-  copyFileSync(join(sources, 'Zuerst lesen.txt'), join(stage, 'Zuerst lesen.txt'))
+  symlinkSync('/Applications', join(stage, 'Applications'))
+  copyFileSync(join(sources, 'Read me first.txt'), join(stage, 'Read me first.txt'))
   const options = ['-volname', 'Strom', '-srcfolder', stage, '-fs', 'APFS', '-format', 'ULFO']
   run('/usr/bin/hdiutil', 'create', '-quiet', ...options, image)
   run('/usr/bin/hdiutil', 'verify', '-quiet', image)

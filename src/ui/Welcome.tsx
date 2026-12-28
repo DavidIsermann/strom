@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { type CSSProperties, useEffect, useMemo, useRef, useState } from 'react'
 import type { Size } from './lanes'
 import { cities, filmAt, outline } from './welcomeFilm'
 
@@ -109,6 +109,10 @@ export function WelcomeMap({ seconds, size, resume }: { seconds: number; size: S
   const preferred = narrow ? 300 * u : Math.max(300 * u, Math.min(430 * u, size.height - 490 * u))
   const height = Math.min(preferred, Math.max(1, space))
   const labelOnly = height < 85
+  // Keep the marker and name at the same percentage throughout the shot.
+  // Change only the clipping limits when the map collapses to a caption.
+  const top = labelOnly ? Math.max(26, height / 2) : 24 * u + Math.max(14, 24 * u)
+  const limit = labelOnly ? top : Math.max(top, height - 32 * u)
   const maps = useMemo(() => cities.map((c) => outline(c, height)), [height])
   const [seen, see] = useState(city)
   useEffect(() => see(city), [city])
@@ -118,9 +122,7 @@ export function WelcomeMap({ seconds, size, resume }: { seconds: number; size: S
         const { width, lines, points } = maps[i]
         const left = labelOnly ? 0 : width + 36 * u
         const at = points[i === city ? shot : i === seen ? c.shots.length - 1 : 0]
-        const labelY = labelOnly
-          ? Math.max(26, height / 2)
-          : Math.min(height - 32 * u, Math.max(24 * u + Math.max(14, 24 * u), at.y))
+        const y = ((100 * at.y) / height).toFixed(6) + '%'
         return (
           <div key={c.name} className="city" data-on={i === city || undefined}>
             <svg
@@ -131,12 +133,22 @@ export function WelcomeMap({ seconds, size, resume }: { seconds: number; size: S
               {lines.map((d) => (
                 <path key={d} d={d} pathLength={1} />
               ))}
-              <g style={{ transform: `translate(${at.x}px,${at.y}px)` }}>
+              <g style={{ transform: `translate(${((100 * at.x) / width).toFixed(6)}%,${y})` }}>
                 <circle r={16 * u} />
                 <circle r={8 * u} />
               </g>
             </svg>
-            <div className="place" style={{ left, transform: `translateY(${labelY}px)` }}>
+            <div
+              className="place"
+              style={
+                {
+                  left,
+                  height,
+                  '--place-y': y,
+                  transform: `translateY(clamp(${top}px, var(--place-y), ${limit}px))`,
+                } as CSSProperties
+              }
+            >
               <span>{c.name}</span>
               {c.shots.map(({ place }, k) => (
                 <b
