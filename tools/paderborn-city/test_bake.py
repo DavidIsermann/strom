@@ -9,7 +9,7 @@ from shapely import LineString, Polygon, STRtree
 
 sys.path.append(str(Path(__file__).resolve().parents[1] / "nordstadt"))
 import styles  # noqa: E402
-from house import DEEP, House  # noqa: E402
+from house import DEEP, TREAD, House  # noqa: E402
 from lod2 import Solid  # noqa: E402
 from masks import layers  # noqa: E402
 
@@ -84,6 +84,19 @@ class BakeTest(unittest.TestCase):
         self.assertEqual(len(doors), 1)
         # It faces the road in the south.
         self.assertGreater(doors[0].dx * 1 - doors[0].dz * 0, 0.99)
+
+    def test_steps_stand_on_the_ground(self):
+        ground, seen = Slope(0.1), 0
+        for family in (styles.PLASTER, styles.SHOP, styles.POSTWAR):
+            geo = house([solid(-15, 15, 59, 64)], grade=0.1, family=family)
+            steps = np.array([p for p, s in zip(geo.xyz, geo.surfaces) if s[0] == TREAD])
+            if not len(steps):
+                continue
+            seen += 1
+            for x in np.unique(steps[:, 0].round(2)):
+                foot = steps[np.abs(steps[:, 0] - x) < 0.01, 1].min()
+                self.assertLess(foot, float(ground(x, 0)))
+        self.assertGreater(seen, 1)
 
     def test_party_wall_has_no_windows(self):
         a, b = solid(-9, 9, 57, 62), solid(9, 27, 57, 62, 6)

@@ -106,8 +106,8 @@ function reliefs(): Relief[] {
         0.5 +
         0.1 * grit.at(x, y) +
         0.09 * fine.smooth(x, y) +
-        0.13 * patch.smooth(x, y) +
-        0.12 * cloud.smooth(x, y),
+        0.07 * patch.smooth(x, y) +
+        0.05 * cloud.smooth(x, y),
       joint: line,
     }
   }

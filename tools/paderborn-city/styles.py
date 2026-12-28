@@ -20,18 +20,18 @@ TOWN = Polygon([(-520, 330), (-330, 60), (110, -30), (520, 120), (700, 420), (64
 VILLAGES = [(-2080, 6120, 520), (-1670, 7140, 420), (-3757, 4209, 480)]
 
 WALLS = {
-    PLASTER: (0xE9E0CC, 0xE3D3B4, 0xEFEAE0, 0xDDCDB6, 0xE2C08C, 0xF0EBDD, 0xC9D0BF, 0xE6CFA8, 0xDDB9A0, 0xD3D6D3),
+    PLASTER: (0xE9E0CC, 0xE3D3B4, 0xEFEAE0, 0xDDCDB6, 0xE6CD9E, 0xF0EBDD, 0xD0D3BB, 0xE6CFA8, 0xE2BFA5, 0xDCD8CC),
     BRICK: (0xA8695A, 0xB2755F, 0x9C6552, 0xA36A5B, 0xB67F64),
-    SHOP: (0xEDE2C8, 0xE3C587, 0xF0ECE2, 0xDDAE8E, 0xC6CEBB, 0xE8CDB4, 0xDFD3BB, 0xD2A98F, 0xC5CDD0),
+    SHOP: (0xEDE2C8, 0xE8D09C, 0xF0ECE2, 0xE0B596, 0xCFD2B9, 0xE8CDB4, 0xDFD3BB, 0xDDB69B, 0xD6D5CC),
     TIMBER: (0xF2EEE2, 0xEFE8D6, 0xF4F1EA),
-    POSTWAR: (0xE3DED1, 0xD3CCBE, 0xE9E5DC, 0xDCD0B8, 0xC9C6BC, 0xE2D5BE),
+    POSTWAR: (0xEBE0C8, 0xDDCFB4, 0xEFE8D8, 0xE4D0A9, 0xD9CDBB, 0xE8D2B2, 0xDDBFA3),
     OFFICE: (0xC6C5BD, 0xB9B4A6, 0xD5D2C8, 0xAFA79A),
     SHED: (0xC3C5C1, 0xA9AEAF, 0xD3D1C8, 0xB5ADA0),
     FARM: (0xC9BBA0, 0xA46A5A, 0xD9CFBC, 0xA06857),
     CHURCH: (0xCBBFA4, 0xC4B89E, 0xD0C5AC),
 }
 CLAY = (0x9C5540, 0xA65E45, 0x8F5241, 0x80594D)
-GRAPHITE = (0x67686C, 0x5D5F64, 0x706C6B, 0x625B58)
+GRAPHITE = (0x6C6A69, 0x625F5E, 0x746D69, 0x675D57)
 
 
 @dataclass
@@ -232,6 +232,8 @@ def parts(solids, line, aerial):
                 clipped += 1
                 taken = kerb(shape, line, zone)
                 roofs = [piece for roof in roofs for piece in cut(roof, taken)]
+                # Neighbours look at what is left, or their walls stay blank beside the gap.
+                solid.footprint = shapely.force_2d(shape).difference(taken)
                 if sum(r.area for r in roofs) < 0.25 * shape.area or sum(r.area for r in roofs) < 9:
                     dropped += 1
                     continue

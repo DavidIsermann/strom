@@ -6,39 +6,43 @@
 const city = await createPaderbornCity(course, field.ground, exclusions, signal)
 ```
 
-`exclusions` ist eine Liste aus `{ x, z, radius }`. Ein Gebäudeteil entfällt, wenn sein auf ganze Meter gerundeter Grundrissschwerpunkt im Kreis liegt. Für große Bauten wie den Dom mehrere Kreise angeben. Das Ergebnis ist eine `Stage` mit `update`, `setDusk` und `dispose`. Ein Abbruch über `signal` beendet auch den Aufbau ohne Datenpaket.
+`exclusions` kommt aus den [Wahrzeichen](../../src/paderborn/landmarks/index.ts) und ist eine Liste aus `{ x, z, radius }`. Ein Gebäudeteil entfällt, wenn sein auf ganze Meter gerundeter Grundrissschwerpunkt im Kreis liegt. Das Ergebnis ist eine `Stage` mit `update`, `setDusk` und `dispose`. Ein Abbruch über `signal` beendet auch den Aufbau ohne Datenpaket.
 
 ## Auslieferung
 
-`public/paderborn/stadt.bin`, 6.044.954 Bytes, bereits gzip-komprimiert. Als Binärdatei ohne zusätzliches `Content-Encoding: gzip` ausliefern.
+`public/paderborn/stadt.bin`, 7.943.424 Bytes, bereits gzip-komprimiert. Als Binärdatei ohne zusätzliches `Content-Encoding: gzip` ausliefern.
 
 ```text
-bd5029d995f3b3b6f7db53ffe50819a21ae39fb5f04bde3e47570ae85cd53860  paderborn/stadt.bin
+3fdc81224fd17c5c6ccc8c891aa2f3d4e2a9e6d59fbf6299c8a136a5fa887e6d  paderborn/stadt.bin
 ```
 
 Die Datei gehört nicht in Git und steht noch nicht in `scripts/assets.sha256`. Fehlt sie oder ist sie beschädigt, baut [town.ts](../../src/paderborn/town.ts) einfachere Häuser aus [buildings.json](../../src/paderborn/buildings.json) mit denselben gemessenen Höhen.
 
 ## Gemessen und angenähert
 
-| Gemessen                                                       | Angenähert                                                     |
-| -------------------------------------------------------------- | -------------------------------------------------------------- |
-| Grundriss, Traufe, First und Dachflächen aus LoD2              | Fenster, Türen, Läden, Markisen, Balkone, Gauben, Schornsteine |
-| Gebäudefunktion aus LoD2, zum Beispiel Kirche, Garage, Gewerbe | Putz, Klinker oder Fachwerk nach Lage, Funktion und Zufall     |
-| Straßenname aus LoD2, nur für die Auswahl der Ladenzeilen      | Welche Häuser wirklich einen Laden haben                       |
-| Farbrichtwert je Dach als Median aus dem Luftbild              | Wandfarben, Dachdeckung                                        |
-| Höhen absolut als NHN − 100 m                                  | Geschosshöhen, passend zwischen Gelände und Traufe eingeteilt  |
+| Gemessen                                                       | Angenähert                                                                   |
+| -------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| Grundriss, Traufe, First und Dachflächen aus LoD2              | Fenster, Türen, Läden, Balkone, Gauben, Gesimse, Dachüberstände, Steinformat |
+| Gebäudefunktion aus LoD2, zum Beispiel Kirche, Garage, Gewerbe | Putz, Klinker oder Fachwerk nach Lage, Funktion und Zufall                   |
+| Straßenname aus LoD2, nur für die Auswahl der Ladenzeilen      | Welche Häuser wirklich einen Laden haben                                     |
+| Farbrichtwert je Dach als Median aus dem Luftbild              | Wandfarben, Dachdeckung                                                      |
+| Höhen absolut als NHN − 100 m                                  | Geschosshöhen, passend zwischen Gelände und Traufe eingeteilt                |
 
 Straßennamen, Adressen und Kennungen verlassen den Bake nicht.
 
 **Hang.** Die oberen Fensterreihen hängen an der Traufe und laufen um das Haus herum durch. Das Erdgeschoss richtet sich Achse für Achse nach dem Gelände davor, bei Läden je Laden. Wo der Hang ein ganzes Geschoss freigibt, entsteht ein weiteres mit Fenstern. Bleibt ein höherer Sockel, bekommt er Kellerfenster. Die Haustür liegt an der Straßenseite, mit Stufen bis 1,05 m.
 
-**Fassaden.** Rund um Markt, Michaelstraße und Liboristraße gibt es Läden im Erdgeschoss, sonst in der Altstadt Putz, Nachkriegsbauten, Klinker und wenig Fachwerk. In Borchen, Wewer und Hamborn kommen mehr Fachwerk und Höfe mit Scheunentoren dazu. Kirchen haben hohe Bogenfenster, Türme nur Schallöffnungen. Brandwände an Nachbarhäusern bleiben fensterlos.
+**Fassaden.** Rund um Markt, Michaelstraße und Liboristraße gibt es Läden im Erdgeschoss, sonst in der Altstadt Putz, Nachkriegsbauten, Klinker und wenig Fachwerk. In Borchen, Wewer und Hamborn kommen mehr Fachwerk und Höfe mit Scheunentoren dazu. Kirchen haben hohe Bogenfenster, Türme nur Schallöffnungen. Brandwände an Nachbarhäusern bleiben fensterlos. Farbe, Achsmaß, Geschosshöhe und Dach wechseln von Haus zu Haus.
+
+**Material.** [masonry.ts](../../src/paderborn/masonry.ts) berechnet beim Start vier wiederholbare Texturen mit Höhenprofil: Klinkerverband, Bruchstein in wechselnden Lagen, Reibeputz und Dachpfannen. Ziegel und Quader sind so groß wie an den [Wahrzeichen](../../src/paderborn/landmarks/README.md), damit beides am Markt zusammenpasst. [facade.ts](../../src/paderborn/facade.ts) legt sie in echten Metern auf Wand und Dach. Der Sockel besteht aus Kalkstein, manche Ladenhäuser haben eine Steinfront.
+
+**Tiefe.** Der Shader versetzt Fenster und Türen je Bildpunkt um 11 bis 22 cm nach hinten und zeigt Laibung, Sturz und Fensterbank samt Schatten. Als Geometrie gibt es Dachüberstand mit Rinne, Fallrohre, Gesimse, Verdachungen, Sockelkante, Gauben, Balkone und Stufen, jeweils bis 60 m von der Linie. `GRAIN` blendet Steine und Laibungen aus, sobald ein Bildpunkt mehr als 2 bis 6 cm Wand zeigt. Am Boden sorgen Spritzwasser und ein dunkler Saum für den Kontakt zum Gelände. In der Dämmerung streift das Licht der vorhandenen Laternen über die Fassaden.
 
 **Abstand zur Fahrlinie.** Die Spiellinie ist geglättet und verläuft in der Altstadt stellenweise näher an den Häusern als die echte Straße. 104 Gebäudeteile sind deshalb auf 5,05 m Abstand zurückgeschnitten, möglichst mit einer geraden Wand. Acht davon entfallen ganz, weil zu wenig übrig bliebe. Zusätzlich prüft das Laufzeitmodul jedes Dreieck auf 3,05 m Abstand und hält die Alme zwischen ihren Ufern frei. Die kurzen Brücken tragen die Fahrlinie selbst. Ein breiterer Streifen wie am Rhein würde Häuser am Mühlenviertel löschen.
 
 ## Aufbau und Sichtweiten
 
-Format NCT1, Dachtriangulierung, Umgebungsverdeckung und Lichtatlas stammen aus [Nordstadt](../nordstadt/README.md), das Material mit Innenräumen und Abendlicht aus [Havelstadt](../havelstadt/README.md). Beide Module sind unverändert.
+Format NCT1, Dachtriangulierung, Umgebungsverdeckung und Lichtatlas stammen aus [Nordstadt](../nordstadt/README.md) und bleiben dort unverändert. Innenräume und Spiegelungen kommen aus [glass.ts](../../src/city/glass.ts). Wände bekommen ihre Verdeckung ohne das Relief, weil sonst die Traufe die ganze Wand verdunkeln würde.
 
 7.718 Gebäudeteile liegen in 234 Kacheln zu 256 m. Die Konstanten `SIGHT` und `SHADOW_SIGHT` in [city.ts](../../src/paderborn/city.ts) legen die Stufen fest, gemessen bis zum Kachelrand. Jede Stufe wächst im angegebenen Bereich aus dem Boden:
 
@@ -70,14 +74,14 @@ Die ganze Runde bei Tag in der Verfolgerkamera, 1440 × 820, auf einer GTX 750 T
 
 | Ganze Szene                      |    Vorher | Mit `stadt.bin` |
 | -------------------------------- | --------: | --------------: |
-| Zeichenaufrufe, Spitze           |       328 |             265 |
-| Dreiecke, Spitze                 | 1.068.824 |         991.340 |
-| Bilder pro Sekunde               |     59,91 |           59,87 |
+| Zeichenaufrufe, Spitze           |       328 |             281 |
+| Dreiecke, Spitze                 | 1.068.824 |       1.042.680 |
+| Bilder pro Sekunde               |     59,91 |           59,88 |
 | Bildzeit P95                     |   16,7 ms |         16,7 ms |
-| Bilder über 33 ms von 6.816      |         2 |               3 |
-| Grafikspeicher während der Fahrt |   499 MiB |         504 MiB |
+| Bilder über 33 ms von 6.816      |         2 |               1 |
+| Grafikspeicher während der Fahrt |   499 MiB |         678 MiB |
 
-Beim Laden steigt der Grafikspeicher kurz auf 768 MiB, vorher waren es 518 MiB. Das Paket belegt entpackt 36,5 MB. Die Stadt allein braucht höchstens 70 Aufrufe und rund 124.000 Dreiecke, bevor die Kamera etwas ausblendet.
+„Vorher“ ist der Stand vor den LoD2-Häusern. Die rechte Spalte enthält auch die neue Straße, die Wahrzeichen und die gemessene Vegetation, die gleichzeitig dazukamen. Die Spitze beim Grafikspeicher stieg von 518 auf 686 MiB. In einem früheren Lauf mit fast derselben Datei lagen 6 von 6.816 Bildern über 33 ms, das längste brauchte 133 ms. Das Paket belegt entpackt 47,1 MB. Die Stadt allein braucht höchstens 70 Aufrufe und rund 144.000 Dreiecke, bevor die Kamera etwas ausblendet. Auf einem Apple M1 ist noch nichts gemessen.
 
 ## Erzeugung unter Linux
 
@@ -100,7 +104,7 @@ npx vitest run src/paderborn --maxWorkers=1
 STROM_ASSETS="$PWD/public" STROM_FALLBACK=1 npx vitest run tools/clearance -t Haxterberg --maxWorkers=1
 ```
 
-`build.py --around x z radius` backt nur einen Ausschnitt als `probe.bin`. Der Bake rechnet eine gute Minute auf einem Kern. Nach einer Änderung der Fahrlinie oder des Geländes `ground.mjs` und `build.py` erneut ausführen, sonst passen Türen und Sockel nicht mehr. Kleine Geländeänderungen fängt das Laufzeitmodul ab, die Wände reichen 6 m unter den Boden. [landscape.py](../paderborn-course/landscape.py) liest die Umrisse aus `buildings.json`, um Bäume von Häusern fernzuhalten. Deshalb danach auch die Bäume neu erzeugen.
+`build.py --around x z radius` backt nur einen Ausschnitt als `probe.bin`. Der Bake rechnet eine gute Minute auf einem Kern. Nach einer Änderung der Fahrlinie oder des Geländes `ground.mjs` und `build.py` erneut ausführen, sonst passen Türen und Sockel nicht mehr. Kleine Geländeänderungen fängt das Laufzeitmodul ab, die Wände reichen 6 m unter den Boden. Die Pflanzen prüft [plants.py](../paderborn-course/plants.py) gegen dieselben LoD2-Grundrisse und nicht gegen `buildings.json`. Sie müssen nach einem Bake nicht neu entstehen.
 
 ## Quellen
 
@@ -111,6 +115,6 @@ STROM_ASSETS="$PWD/public" STROM_FALLBACK=1 npx vitest run tools/clearance -t Ha
 
 - Kein Haus ist nach einem Foto gestaltet. Wer dort wohnt, erkennt Baukörper, Dach und Lage, nicht die Fassade.
 - Die Zonen für Altstadt und Dörfer sind von Hand gezogene Umrisse in [styles.py](styles.py).
-- Im LoD2 fehlen Dachüberstände, Erker, Arkaden und die meisten Gauben.
+- Im LoD2 fehlen Dachüberstände, Erker, Arkaden und die meisten Gauben. Überstand und Gauben sind ergänzt, Erker und Arkaden nicht.
 - Ohne Paket gibt es weder Läden noch Türen oder Fachwerk, und zusammengesetzte Dächer sind als ein Satteldach vereinfacht.
 - Eine Messung auf einem M1 mit 8 GB steht aus.

@@ -126,6 +126,8 @@ const fragment = /* glsl */ `
         n=side ? -sign(slide.x)*along : vec3(0.,-sign(slide.y),0.);
         shade=side ? .8 : slide.y>0. ? .52 : 1.;
         shade*=1.-.3*min(t.x,t.y);
+        // A jamb only catches the sun if it shines on the front of the wall.
+        sunInReveal=smoothstep(0.,.12,dot(sun,outward));
         outward=n;
         n=normalize((viewMatrix*vec4(n,0.)).xyz);
       } else {
@@ -215,14 +217,14 @@ const fragment = /* glsl */ `
     }
     if(wall || style==6. || style==0.) {
       float height=facadeRise+(wash.b-.5)*1.5;
-      base*=1.+(wash.b-.5)*.55*cover;
+      base*=1.+(wash.b-.5)*(sheet==2. ? .45 : .8)*cover;
       // Rain splash and moss at the foot, then the dark seam where wall and ground meet.
       float foot=1.-smoothstep(.1,1.15,height);
-      base=mix(base,base*vec3(.66,.65,.55),foot*.72);
-      base*=.42+.58*smoothstep(-.05,.62,facadeRise);
+      base=mix(base,base*vec3(.76,.74,.66),foot*.7);
+      base*=.5+.5*smoothstep(-.05,.55,facadeRise);
     }
     if(wall) {
-      base*=.62+.38*smoothstep(.0,.16,abs(uv.y-facadeKind.z));
+      base*=.68+.32*smoothstep(.0,.13,abs(uv.y-facadeKind.z));
       // Streaks run down from the sills and from under the eaves.
       if(close>0. && !plinth && opening.x>0. && q.y<opening.y) {
         float run=smoothstep(opening.x*1.25,opening.x*.9,abs(q.x-.5))*smoothstep(0.,opening.y,q.y);
@@ -294,6 +296,8 @@ export async function facadeMaterial(
   const dusk = new Uniform(false)
   const material = new MeshLambertMaterial({ vertexColors: true })
   material.name = 'Paderborn · Putz, Fachwerk, Klinker und Kalkstein'
+  // The street lamps graze the walls at dusk and bring out their relief.
+  material.userData.roadLight = 'figure'
   material.customProgramCacheKey = () => 'paderborn-city-' + levels.length
   material.onBeforeCompile = (program) => {
     Object.assign(program.uniforms, {

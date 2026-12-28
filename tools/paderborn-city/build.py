@@ -16,7 +16,9 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.append(str(ROOT / "tools/nordstadt"))
 
 from bake import write  # noqa: E402
-from lighting import illuminate  # noqa: E402
+from embreex.mesh_construction import TriangleMesh  # noqa: E402
+from embreex.rtcore_scene import EmbreeScene  # noqa: E402
+from lighting import illuminate, normalize, occlusion  # noqa: E402
 
 import styles  # noqa: E402
 from ground import Ground  # noqa: E402
@@ -34,12 +36,24 @@ def streets(line):
     return STRtree([line, *lines])
 
 
+def open_walls(xyz, tri, normal, sky, quads):
+    """Walls are shaded at their four corners only. An overhang right above the upper two
+    would darken the whole wall, so measure them again without the relief."""
+    scene = EmbreeScene()
+    _mesh = TriangleMesh(scene, xyz, tri)
+    corners = (np.asarray(quads)[:, None] + np.arange(4)).ravel()
+    p = xyz[corners]
+    centre = p.reshape(-1, 4, 3).mean(axis=1).repeat(4, axis=0)
+    sky[corners] = occlusion(scene, p, normal[corners], normalize(centre - p))
+
+
 def build(parts, ground, solids, line):
     tree, roads = neighbours(solids), streets(line)
     cells = defaultdict(list)
     for part in parts:
         cells[part.x // CELL, part.z // CELL].append(part)
     tiles, vertices, triangles, fronts, bottoms = [], [], [], [], []
+    walls, solid = [], []
     offset = 0
     types = Counter()
     for (i, j), group in sorted(cells.items()):
@@ -71,6 +85,8 @@ def build(parts, ground, solids, line):
             pos.append(local.astype("<i2"))
             faces.append(index + count)
             fronts.extend(k + count + offset for k in geo.fronts)
+            walls.extend(k + count + offset for k in geo.quads)
+            solid.append(np.arange(len(index) // 3) < core // 3)
             texture = np.asarray(geo.uv)
             # Tiles are laid out in metres by the shader and need no coordinates.
             texture[np.isin(data[:, 1], (1, 2, 3))] = 0
@@ -94,6 +110,7 @@ def build(parts, ground, solids, line):
     print(f"{sum(len(t[2]) for t in tiles)} parts, {len(tiles)} tiles, {len(xyz)} vertices, {len(tri)} triangles", flush=True)
     assert DEEP == 6  # lighting.py lifts the buried corners by 6.35 m
     normal, sky, sun, atlas = illuminate(xyz, tri, fronts, np.concatenate(bottoms))
+    open_walls(xyz, tri[np.concatenate(solid)], normal, sky, walls)
     # Steps of 5 % are invisible across a wall and save a tenth of the file.
     return tiles, np.round(normal * 42) / 42, np.round(sky * 20) / 20, sun, atlas
 

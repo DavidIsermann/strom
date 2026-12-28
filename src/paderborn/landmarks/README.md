@@ -5,9 +5,10 @@ Das Modul baut die Orte, an denen man die Strecke „Haxterberg und Almetal“ o
 ## Einbindung
 
 ```ts
-import { createLandmarks, replaced } from '../paderborn/landmarks'
+import { createPaderbornCity } from '../paderborn/city'
+import { createLandmarks, exclusions } from '../paderborn/landmarks'
 
-stages.push(await district(field, step, replaced))
+stages.push(await createPaderbornCity(course, field.ground, exclusions, signal))
 stages.push(createLandmarks(course, field))
 ```
 

@@ -9,7 +9,7 @@ from shapely import Point, Polygon
 from shapely.ops import nearest_points
 
 from masks import GARAGE
-from styles import BRICK, CHURCH, FARM, OFFICE, PLASTER, POSTWAR, SHED, SHOP, TIMBER
+from styles import BRICK, CHURCH, CLEAR, FARM, OFFICE, PLASTER, POSTWAR, SHED, SHOP, TIMBER
 
 LOW, HIGH = 2.15, 3.9  # Ground floors stretch between these heights to follow a sloping street
 DEEP = 6  # Buried part of the walls. The light bake samples 35 cm above grade.
@@ -19,7 +19,7 @@ RELIEF, FINE, HOODS = 60, 42, 30  # Relief on facades facing the ride, sills and
 BAY = {PLASTER: 3.05, BRICK: 2.95, SHOP: 3.0, TIMBER: 2.35, POSTWAR: 3.3, OFFICE: 2.3, SHED: 5.6, FARM: 3.9, CHURCH: 4.2}
 STOREY = {PLASTER: 2.8, BRICK: 2.85, SHOP: 3.15, TIMBER: 2.6, POSTWAR: 2.85, OFFICE: 3.5, SHED: 6.5, FARM: 3.6}
 SECTION = {POSTWAR: 5, PLASTER: 6, BRICK: 6, SHOP: 3}  # Bays per staircase or shop
-ZINC, LIME, STONE = 0x8E9394, 0xE4DDCB, 0xBFB49C
+ZINC, LIME, STONE, TREAD = 0x8E9394, 0xE4DDCB, 0xBFB49C, 0xA29B8E
 EAVES = 0.42  # Overhang of pitched roofs, estimated. The survey only has the wall.
 SIGNS = (0x6A2F2B, 0x2F4450, 0x34483A, 0x7B6A4C, 0x3C3B3D, 0x8D3B2C, 0x54607A)
 DOORS = (0x3D4F42, 0x5B2F28, 0x3A4653, 0x4A3B30)
@@ -71,6 +71,9 @@ class House(Mesh):
         for wall in self.walls:
             wall.finish()
         self.eye = nearest_points(part.solid.footprint, line)[1] if part.distance < RELIEF else None
+        # The rider also sees a house on the way there and when looking ahead.
+        here = line.project(self.eye) if self.eye else 0
+        self.eyes = [line.interpolate((here + s) % line.length) for s in (0, -16, 16, -34, 34)] if self.eye else []
         self.eye_level = float(ground(self.eye.x, self.eye.y)) + 1.7 if self.eye else 0
         self.grid(streets)
         for wall in self.walls:
@@ -222,7 +225,7 @@ class House(Mesh):
             return
         part, family = self.part, self.part.family
         left, right = edge[5], edge[5] + edge[4]
-        plain = {BRICK: 6, CHURCH: 6 if part.tower else 0}.get(family, 0)
+        plain = 6 if family == BRICK or family == SHOP and self.seed % 7 == 6 else 0
         if not cols:
             level = self.threshold
             self.panel(wall, left, right, plain, level, self.storey, 0, 0, 0)
@@ -279,12 +282,16 @@ class House(Mesh):
     def dress(self, wall, cols, starts):
         part, family = self.part, self.part.family
         mid = wall.at(wall.width / 2)
-        view = (self.eye.y - mid[1]) * wall.dx - (self.eye.x - mid[0]) * wall.dz
-        distance = math.hypot(self.eye.x - mid[0], self.eye.y - mid[1])
-        if view < 0.3 or distance > RELIEF or wall.width < 1.4:
+        gaps = [
+            math.hypot(p.x - mid[0], p.y - mid[1])
+            for p in self.eyes
+            if (p.y - mid[1]) * wall.dx - (p.x - mid[0]) * wall.dz > 1.5
+        ]
+        distance = min(gaps, default=RELIEF + 1)
+        if distance > RELIEF or wall.width < 1.4:
             return
         # Nothing may stick into a neighbour or towards the riding line.
-        reach = min(0.95, max(0, part.distance - 4.3))
+        reach = min(0.95, max(0, max(part.distance, CLEAR) - 4.3))
         if reach < 0.1 or (self.neighbour(wall, wall.width / 2) and self.neighbour(wall, 0.4)):
             return
 
@@ -348,7 +355,10 @@ class House(Mesh):
                 mid = (k + 0.5) * size
                 door = k in wall.doors
                 if door:
-                    self.door(mid, size, entry, level + storey - entry, grade, ledge, face)
+                    # The steps stand on the ground right in front of the door, not on that of the bay.
+                    spots = (wall.at(mid + side * size * 0.3, out) for side in (-1, 0, 1) for out in (0.1, 0.8))
+                    low = min(float(self.ground(*spot)) for spot in spots)
+                    self.door(mid, size, entry, level + storey - entry, low, reach, ledge, face)
                 if distance > FINE or family in (SHED, FARM, OFFICE):
                     continue
                 w = size * {PLASTER: 0.27, BRICK: 0.25, SHOP: 0.27, TIMBER: 0.2, POSTWAR: 0.31}[family]
@@ -363,7 +373,7 @@ class House(Mesh):
                     if rail and floor and reach > 0.8:
                         base = level + storey * floor
                         ledge(mid - w - 0.3, mid + w + 0.3, base - 0.06, base + 0.1, 0.92, 0xB9B6AC)
-                        ledge(mid - w - 0.27, mid + w + 0.27, base + 0.2, base + 0.98, 0.88, (0xC9C3B2, 0x9FA9A6, 0xB79F83)[self.seed % 3])
+                        ledge(mid - w - 0.27, mid + w + 0.27, base + 0.2, base + 0.98, 0.88, (0xD5CBB4, 0xB4B3A6, 0xBFA688)[self.seed % 3])
                         continue
                     face(CHALK, (mid - w, y, 0.12), (mid + w, y, 0.12), (mid + w, y + 0.08, 0.12), (mid - w, y + 0.08, 0.12))
                     if y < eye + 0.5:
@@ -422,16 +432,18 @@ class House(Mesh):
                 ledge(first * size, k * size, entry - 0.09, entry + 0.01, 0.075, STONE)
             first = k
 
-    def door(self, mid, size, level, storey, grade, ledge, face):
+    def door(self, mid, size, level, storey, grade, reach, ledge, face):
         family = self.part.family
         w = min(1.0, 0.26 * size)
         rise = level - grade
         if family == SHED or family == FARM:
             return
         count = max(0, math.ceil((rise - 0.03) / 0.18))
-        for i in range(min(count, 6)):
-            top = level - i * rise / max(1, count)
-            ledge(mid - w - 0.22, mid + w + 0.22, top - rise / max(1, count) - 0.4, top, 0.42 + 0.27 * i, 0xA29B8E, i + 1 == count)
+        tread = min(0.27, max(0.05, (reach - 0.42) / max(1, count - 1)))
+        for i in range(count):
+            top = level - i * rise / count
+            # Every step is a block down into the ground.
+            ledge(mid - w - 0.22, mid + w + 0.22, grade - 0.3, top, min(0.42, reach) + tread * i, TREAD, True)
         if family == SHOP:
             return
         cap = level + storey * 0.86
