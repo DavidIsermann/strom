@@ -14,7 +14,7 @@ Drei bis acht Menschen stehen neben dem Ziel, blicken in Fahrtrichtung zur ankom
 
 Zwei Dreiergruppen und ein Paar stehen höchstens 11 m vor oder hinter der Linie. Passt eine Gruppe nicht, rückt sie weiter oder wechselt die Seite. Aus einer Dreiergruppe kann ein Paar werden. Zwischen zwei Standplätzen bleiben mindestens 90 cm, auch in der Kurveninnenseite. Die vordere Gruppe hat eine winkende Person dabei. Bei weniger als drei Personen bleibt das Ziel leer.
 
-[zones.ts](./zones.ts) nennt den freien Streifen für jeden Meter der fünf Runden. Er stammt aus einer Vermessung der kompletten Szenen und hält Abstand zu:
+[zones.ts](./zones.ts) nennt den freien Streifen für jeden Meter der sechs Runden. Er stammt aus einer Vermessung der kompletten Szenen und hält Abstand zu:
 
 - Fahrbahn aller Runden und Richtungen, Fahrkameras und freier Kamera
 - Bauten, Bäumen, Fußwegen, Kaikanten, Böschungen und Wasser
@@ -40,8 +40,9 @@ Grundlage der Ausschnitte sind die Daten der [OpenStreetMap-Mitwirkenden](https:
 | Große Schleife         | 23 %      | 23 %            | 54 %    |
 | Havelrunde             | 27 %      | 29 %            | 44 %    |
 | Haxterberg und Almetal | 78,3 %    | 15,2 %          | 6,5 %   |
+| Paderborner Seentour   | 61,6 %    | 3,5 %           | 34,9 %  |
 
-Stichprobe der Zielpositionen im Spiel. Der Gewinn durch die Einzelplätze, gemessen alle 17 m:
+Stichprobe der Zielpositionen im Spiel. Auf der Seentour wurden ab Meter 3 alle 17 m insgesamt 1.522 Ziele geprüft. Der Gewinn durch die Einzelplätze, gemessen alle 17 m:
 
 | Ziele mit mindestens drei Personen | nur Streifen | mit Einzelplätzen |
 | ---------------------------------- | ------------ | ----------------- |

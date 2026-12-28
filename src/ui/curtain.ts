@@ -23,6 +23,11 @@ const stills: Record<RouteId, Record<Profile['light'], Still>> = {
     sunset: still('heuss', 0.53, 0.555, 1.8),
     dusk: still('ausklang', 0.62, 0.5, 1.1),
   },
+  seentour: {
+    day: still('seentour-day', 0.701, 0.452, 1.075),
+    sunset: still('seentour-sunset', 0.701, 0.452, 1.075),
+    dusk: still('seentour-dusk', 0.707, 0.651, 1.075),
+  },
   haxterberg: {
     day: still('haxterberg-day', 0.707, 0.493, 1.075),
     sunset: still('haxterberg-sunset', 0.707, 0.493, 1.075),
@@ -34,7 +39,14 @@ const stills: Record<RouteId, Record<Profile['light'], Still>> = {
     dusk: still('heerstrasse', 0.495, 0.72, 1.25),
   },
 }
-export const routeOrder: readonly RouteId[] = ['city', 'long', 'north', 'havel', 'haxterberg']
+export const routeOrder: readonly RouteId[] = [
+  'city',
+  'long',
+  'north',
+  'havel',
+  'haxterberg',
+  'seentour',
+]
 export const neighbour = (id: RouteId, by: 1 | -1) =>
   routeOrder[(routeOrder.indexOf(id) + by + routeOrder.length) % routeOrder.length]
 

@@ -29,7 +29,7 @@ function structures(course: Circuit, ground: Ground) {
     { get: (_, key) => (key === 'getImageData' ? () => ({ data: [] }) : () => {}) },
   )
   vi.stubGlobal('document', { createElement: () => ({ getContext: () => context }) })
-  if (course.id === 'haxterberg') return [createValleyRoad(course)]
+  if (course.region === 'paderborn') return [createValleyRoad(course)]
   if (course.id === 'havel')
     return [createHavelweg(course, ground), createHavelBridges(course, underpasses, ground)]
   if (course.id === 'long')

@@ -43,11 +43,12 @@ const named: Record<Circuit['id'], string[]> = {
     'Rheinbrücke Uerdingen',
     'Kaiserswerth',
   ],
+  seentour: ['Maspernplatz', 'Fischteiche', 'Waldsee', 'Lippesee', 'Schloss Neuhaus', 'Padersee'],
   haxterberg: ['Maspernplatz', 'Haxterberg', 'Schloß Hamborn', 'Borchen', 'Wewer'],
   havel: ['Havelchaussee', 'Grunewaldturm', 'Stößenseebrücke', 'Heerstraße', 'Messe Süd'],
 }
-const margin = { city: 2400, north: 2400, long: 3400, havel: 2900, haxterberg: 2700 }
-const turn = { city: 0.62, north: 0.55, long: -0.42, havel: 0.5, haxterberg: 0.3 }
+const margin = { city: 2400, north: 2400, long: 3400, havel: 2900, haxterberg: 2700, seentour: 2300 }
+const turn = { city: 0.62, north: 0.55, long: -0.42, havel: 0.5, haxterberg: 0.3, seentour: 0.58 }
 
 function survey(course: Circuit) {
   const points = Array.from({ length: steps }, (_, i) => {
@@ -353,7 +354,11 @@ export function RoutePage(props: RoutePageProps) {
   const land = surveyOf(course)
   const profileScale = Math.min(u, height / (narrow || height < 540 ? 1350 : 900))
   const mapBottom = narrow ? height * (plan ? 0.445 : 0.47) : height - profileScale * 268
-  const settled = useMemo(() => frame(land, size, mapBottom), [land, size, mapBottom])
+  // Keep the western tip of PB 1 above “All places” even in a tall
+  // window. The start controls stay at the same height in design pixels.
+  const frameBottom =
+    course.id === 'seentour' && !narrow && !live && !plan ? Math.min(mapBottom, 840 * u) : mapBottom
+  const settled = useMemo(() => frame(land, size, frameBottom), [land, size, frameBottom])
   const by = turned?.course === course ? turned.by : 0
   const barBottom = live
     ? (narrow ? 18 * u + Math.max(40, 42 * u) : 52 * u + Math.max(20, 24 * u)) + 4

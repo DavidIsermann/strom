@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { signposts } from './signs'
 import { overpasses } from '../paderborn-course'
 import type { Circuit } from '../world/course'
 import { disposeGroup, StreetObjects, Surface } from '../world/geometry'
@@ -142,87 +143,6 @@ function viaducts(root: T.Group, objects: StreetObjects, course: Circuit, { grou
     'A 33 und B 64',
     true,
   )
-}
-
-const signs = [
-  [22, 'Haxterberg', 'route'],
-  [304, 'Markt', 'route'],
-  [1210, 'Haxterberg', 'route'],
-  [3288, 'Flugplatz', 'route'],
-  [4861, 'Flugplatz Haxterberg', 'place'],
-  [5586, 'Haxterberg', 'place'],
-  [6826, 'Haxtergrund', 'place'],
-  [8018, 'Schloß Hamborn', 'route'],
-  [8505, 'Schloß Hamborn', 'town'],
-  [10188, 'Borchen', 'route'],
-  [13651, 'Borchen', 'town'],
-  [14710, 'Altenau', 'water'],
-  [15175, 'Alme', 'water'],
-  [17286, 'Wewer', 'town'],
-  [18350, 'Paderborn', 'route'],
-  [21498, 'Paderborn', 'town'],
-  [23835, 'Maspernplatz', 'route'],
-] as const
-
-function signposts(root: T.Group, objects: StreetObjects, course: Circuit, { ground }: Field) {
-  const panel = new T.Group()
-  panel.name = 'PB 3 · Wegweiser'
-  root.add(panel)
-  // Shared atlas with a generous gutter to keep mip levels from bleeding.
-  const canvas = document.createElement('canvas')
-  canvas.width = 1024
-  canvas.height = 2048
-  const g = canvas.getContext('2d')!
-  const texture = new T.CanvasTexture(canvas)
-  texture.colorSpace = T.SRGBColorSpace
-  texture.anisotropy = 4
-  const material = new T.MeshStandardMaterial({ map: texture, roughness: 0.72 })
-  signs.forEach(([s, name, kind], i) => {
-    const col = i % 2,
-      row = Math.floor(i / 2)
-    const route = kind === 'route'
-    const ink = kind === 'town' ? '#171a1c' : route ? '#b32327' : '#ffffff'
-    g.save()
-    g.translate(col * 512 + 16, row * 208 + 16)
-    g.fillStyle =
-      kind === 'town' ? '#ffd03c' : kind === 'water' ? '#155489' : route ? '#fffdf9' : '#724332'
-    g.fillRect(0, 0, 480, 176)
-    g.strokeStyle = g.fillStyle = ink
-    g.lineWidth = 7
-    g.beginPath()
-    g.roundRect(10, 10, 460, 156, 15)
-    g.stroke()
-    g.textAlign = 'center'
-    g.textBaseline = 'middle'
-    g.font = 'bold 66px Arial, sans-serif'
-    if (route) {
-      g.fillText('PB 3', 79, 89, 108)
-      g.fillRect(148, 35, 5, 106)
-    }
-    g.fillText(name, route ? 304 : 240, 91, route ? 264 : 418)
-    g.restore()
-    const p = course.at(s),
-      q = offset(p, 6.45),
-      yaw = Math.atan2(p.dx, p.dz)
-    q.y = ground(q.x, q.z)
-    const w = kind === 'place' ? 3.02 : 2.43,
-      h = (w * 176) / 480
-    objects.beam({ ...q, y: q.y - 0.4 }, { ...q, y: q.y + 2.75 }, 0.06, 0x868988)
-    objects.box({ ...q, y: q.y + 2.54 }, w + 0.02, h + 0.02, 0.08, yaw, 0x989b99)
-    const geo = new T.PlaneGeometry(w, h)
-    const uv = geo.attributes.uv
-    for (let k = 0; k < uv.count; k++)
-      uv.setXY(
-        k,
-        (col * 512 + 16 + 480 * uv.getX(k)) / 1024,
-        1 - (row * 208 + 16 + 176 * (1 - uv.getY(k))) / 2048,
-      )
-    const face = new T.Mesh(geo, material)
-    face.position.set(q.x - 0.052 * p.dx, q.y + 2.54, q.z - 0.052 * p.dz)
-    face.rotation.y = yaw + Math.PI
-    face.name = name
-    panel.add(face)
-  })
 }
 
 export function places(course: Circuit, field: Field) {

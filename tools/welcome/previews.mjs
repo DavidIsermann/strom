@@ -16,9 +16,8 @@ const ff = (...args) =>
   execFileSync('ffmpeg', ['-nostdin', '-loglevel', 'error', '-threads', '1', ...args])
 function finish(source, target, shot) {
   const { filter } = loop(shot.frames)
-  // Keep the optional Paderborn preview pack small.
-  // Spend more time encoding to keep the three downloads small.
-  const compact = shot.route === 'haxterberg'
+  // Spend more time encoding the optional Paderborn downloads.
+  const compact = shot.route === 'haxterberg' || shot.route === 'seentour'
   ff(
     '-f',
     'mjpeg',

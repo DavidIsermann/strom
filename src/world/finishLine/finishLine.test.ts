@@ -34,7 +34,7 @@ function lateral(course: Circuit, metres: number, eye: XYZ) {
 function pavement(course: Circuit) {
   vi.spyOn(TextureLoader.prototype, 'load').mockImplementation(() => new Texture<HTMLImageElement>())
   const road =
-    course.id === 'haxterberg'
+    course.region === 'paderborn'
       ? createValleyRoad(course)
       : course.id === 'havel'
         ? createHavelweg(course, () => -3)

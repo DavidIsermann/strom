@@ -1,3 +1,5 @@
+import { overpasses as lakeBridges } from '../paderborn/crossings.json' with { type: 'json' }
+import { surfaceAt } from '../paderborn-course/seentour'
 import { overpasses } from '../paderborn-course'
 import { car, carAt, track, tramAt, tramSpeed } from '../bridges/tramMotion'
 import { createService, cruise } from '../havelverkehr/line218'
@@ -215,24 +217,38 @@ function havelSound(course: Circuit, banks: Path[]) {
 
 export function mapSound(course: Circuit) {
   const { eastBank, westBank, basins, bridges } = course.geography
-  const banks = [new Path(eastBank, false), new Path(westBank, false), ...basins.map((b) => new Path(b))]
-  if (course.id === 'haxterberg') {
+  const banks = [
+    ...[eastBank, westBank].filter((b) => b.length > 1).map((b) => new Path(b, false)),
+    ...basins.map((b) => new Path(b)),
+  ]
+  if (course.region === 'paderborn') {
+    const lakes = course.id === 'seentour'
     // Church square, open fields and the wooded valley, without Rhine shipping.
     return (distance: number) => {
       const d = wrap(distance, course.length)
       const zone = (a: number, b: number, edge = 80) => fade(1 + Math.min(d - a, b - d) / edge)
       const p = course.at(d)
       const bank = nearest(banks, p)
-      const fields = Math.max(zone(3390, 8050), zone(9200, 13500), zone(15300, 17500))
-      const under = Math.max(...overpasses.map(({ at }) => zone(at - 18, at + 18, 12)))
+      const fields = lakes
+        ? Math.max(zone(2550, 9650), zone(11030, 12330), zone(14500, 20900), zone(22090, 24950))
+        : Math.max(zone(3390, 8050), zone(9200, 13500), zone(15300, 17500))
+      const under = lakes
+        ? Math.max(...lakeBridges.map(({ at, width }) => zone(at - width / 2, at + width / 2, 9)))
+        : Math.max(...overpasses.map(({ at }) => zone(at - 18, at + 18, 12)))
       const bridge = course.viaduct(d)
       return {
         water: fade(1 - bank.gap / 70) * 0.42,
         bank: pan(p, bank.point, 7),
-        cafe: Math.max(zone(450, 820), zone(8520, 8850), zone(14400, 14600)) * 0.42,
+        cafe: lakes
+          ? Math.max(zone(2810, 3010), zone(21550, 21900)) * 0.32
+          : Math.max(zone(450, 820), zone(8520, 8850), zone(14400, 14600)) * 0.42,
         dike: fields,
         traffic: Math.max(0.23 * (1 - fields), 0.58 * under),
-        paving: Math.max(zone(195, 780), zone(8550, 8840), zone(23150, 23400)) * 0.7,
+        paving: lakes
+          ? surfaceAt(d) === 'paving'
+            ? 0.7
+            : 0
+          : Math.max(zone(195, 780), zone(8550, 8840), zone(23150, 23400)) * 0.7,
         port: 0,
         yardSide: 0,
         roadSide: -0.5,

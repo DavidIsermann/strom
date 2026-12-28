@@ -77,6 +77,7 @@ const expected = {
   north: [19, 21],
   long: [46, 50],
   havel: [32, 37],
+  seentour: [33, 38],
   haxterberg: [33, 38],
 }
 for (const course of Object.values(circuits))

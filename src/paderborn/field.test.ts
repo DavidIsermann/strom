@@ -2,10 +2,11 @@ import { expect, it } from 'vitest'
 import { eastBank, overpasses, westBank } from '../paderborn-course'
 import { circuits } from '../world/course'
 import { offset, Path } from '../world/path'
+import grid from './relief.json'
 import { createField } from './field'
 
 const course = circuits.haxterberg
-const { ground } = createField(course)
+const { ground } = createField(course, grid)
 const alme = new Path(
   eastBank.map((p, i) => ({ x: (p.x + westBank[i].x) / 2, z: (p.z + westBank[i].z) / 2, y: p.y })),
   false,

@@ -14,7 +14,7 @@ node tools/welcome/cut.mjs
 
 `render.mjs` gehört zum Produktfilm in `tools/film`. `auftakt.mp4` und `auftakt.webp` kommen wie alle Bilder über das Datenpaket und nicht ins Repository. Wer Reihenfolge oder Startpunkt ändert, ändert beide Listen. `welcomeFilm.test.ts` vergleicht sie.
 
-## Filme der fünf Strecken
+## Filme der sechs Strecken
 
 Die Seite nach **Workout starten** hat pro Strecke und Tageszeit einen eigenen Film und ein erstes Bild. [Die Aufnahmeliste](routes.mjs) enthält Einstieg in Metern, Tageszeit, lokale Szenenzeit, Leistung und Beispielausrüstung. Die Aufnahmen zeigen verschiedene Abschnitte einer Runde. Das gewählte Outfit und der eigene Startpunkt gelten beim Fahren und in der 3D-Vorschau der Umkleide.
 
@@ -30,11 +30,11 @@ python3 tools/rides/gpu_job.py --wait 1200 --seconds 360 ~/.cache/strom-review/f
   nice -n 16 node tools/welcome/previews.mjs city-sunset havel-day
 ```
 
-Der Befehl erzeugt ein neues Verzeichnis unter `~/.cache/strom-review` und gibt dessen Pfad aus. Mit `--all` anstelle der beiden Namen werden alle fünfzehn Filme neu erstellt. Dafür das Zeitlimit auf dem Testrechner erhöhen. Das Werkzeug schreibt weder ins Datenpaket noch in eine installierte App. Die Aufnahmen brauchen keinen Bluetooth-Zugriff und kein persönliches Browserprofil.
+Der Befehl erzeugt ein neues Verzeichnis unter `~/.cache/strom-review` und gibt dessen Pfad aus. Mit `--all` anstelle der beiden Namen werden alle achtzehn Filme neu erstellt. Dafür das Zeitlimit auf dem Testrechner erhöhen. Das Werkzeug schreibt weder ins Datenpaket noch in eine installierte App. Die Aufnahmen brauchen keinen Bluetooth-Zugriff und kein persönliches Browserprofil.
 
 ### Paderborn
 
-Die neun optionalen Dateien für Haxterberg und Almetal liegen außerhalb des veröffentlichten Datenpakets. Bis zur Aufnahme ins Paket bleibt `scripts/assets.sha256` unverändert. Ohne das vollständige Set zeigt die App das Höhenprofil der Runde als Hintergrund. Nach dem Ergänzen von Dateien den Entwicklungsserver neu starten oder neu bauen.
+Für beide Strecken gibt es je neun optionale Dateien außerhalb des veröffentlichten Datenpakets. Bis zur Aufnahme ins Paket bleibt `scripts/assets.sha256` unverändert. Die App prüft die beiden Pakete getrennt. Fehlt eines oder ist es unvollständig, erscheint auf dieser Strecke eine Illustration des Höhenprofils oder der Seen. Nach dem Ergänzen von Dateien den Entwicklungsserver neu starten oder neu bauen.
 
 Das [Vorschaupaket auf dem Fork](https://github.com/DavidIsermann/strom/releases/tag/paderborn-previews-v1) umfasst 17.567.757 Byte. Die [Einzelprüfsummen](paderborn.sha256) beschreiben die drei H.264-Filme, die JPEG-Startbilder und die WebP-Bilder für die Berichte. Diese Befehle laden das Archiv im Projektverzeichnis herunter, prüfen es und spielen die Dateien ein.
 
@@ -59,9 +59,23 @@ mkdir -p public/scenes
 cp "$AUSGABE"/haxterberg-* public/scenes/
 ```
 
+#### Paderborner Seentour
+
+Das [Seentour-Paket](https://github.com/DavidIsermann/strom/releases/tag/seentour-previews-v1) enthält die Fahrt am Padersee, die Franz Dirksmeyer-Brücke am Lippesee und Schloss Neuhaus. Die 17.680.320 Byte umfassen drei stumme H.264-Filme und je ein JPEG und WebP pro Film. Die [neun Prüfsummen](seentour.sha256) gehören zu diesem Archiv. Es lässt sich einzeln oder zusätzlich zu Haxterberg installieren.
+
+```sh
+mkdir -p .cache public &&
+  curl -fL 'https://github.com/DavidIsermann/strom/releases/download/seentour-previews-v1/seentour-previews.tar.gz' -o .cache/seentour-previews.tar.gz &&
+  echo '46b3ca92a34a72d3ca52466aee5fdf6237ed87bb11a58e03f7852ee18a0279c0  .cache/seentour-previews.tar.gz' | shasum -a 256 -c - &&
+  tar -xzf .cache/seentour-previews.tar.gz -C public &&
+  (cd public && shasum -a 256 -c ../tools/welcome/seentour.sha256)
+```
+
+Zum eigenen Rendern in den obigen Befehlen `haxterberg` durch `seentour` ersetzen. Die Menükamera zeigt die Ufer links vom Rad und hebt beim Schloss den Blick zu den Türmen. Der Startfilm bleibt unverändert.
+
 ### Prüfung
 
-Der [Filmtest](check.mjs) prüft die 13 Filme des veröffentlichten Datenpakets und vorhandene Paderborn-Aufnahmen. Unvollständige Paare aus Film und Startbild führen zu einem Fehler. Mit `--all` sind alle 16 Filme erforderlich. Explizit genannte Aufnahmen müssen immer vorhanden sein.
+Der [Filmtest](check.mjs) prüft die 13 Filme des veröffentlichten Datenpakets und vorhandene Paderborn-Aufnahmen. Unvollständige Paare aus Film und Startbild führen zu einem Fehler. Mit `--all` sind alle 19 Filme erforderlich. Explizit genannte Aufnahmen müssen immer vorhanden sein.
 
 ```sh
 node tools/welcome/check.mjs public/scenes

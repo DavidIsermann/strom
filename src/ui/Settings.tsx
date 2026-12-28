@@ -560,8 +560,8 @@ export function Settings({
               OpenStreetMap contributors
             </a>{' '}
             {t(
-              '(ODbL). Paderborn basiert auf dem Geofabrik-Auszug für den Regierungsbezirk Detmold und den Höhenmodellen DGM1 und DOM1 von Geobasis NRW. Gelände und Gebäude von Geobasis NRW und der Landeshauptstadt Düsseldorf (DL-DE Zero 2.0). Berliner Gelände, Sommerluftbilder und Gebäudemodelle von',
-              '(ODbL). Paderborn uses the Geofabrik extract for the Detmold region and the DGM1 and DOM1 height models from Geobasis NRW. Terrain and buildings by Geobasis NRW and the City of Düsseldorf (DL-DE Zero 2.0). Terrain, summer aerial images and building models of Berlin by',
+              '(ODbL). Paderborn basiert auf dem Geofabrik-Auszug für den Regierungsbezirk Detmold sowie den Höhenmodellen DGM1 und DOM1 und den digitalen Orthophotos von Geobasis NRW. Gelände und Gebäude von Geobasis NRW und der Landeshauptstadt Düsseldorf (DL-DE Zero 2.0). Berliner Gelände, Sommerluftbilder und Gebäudemodelle von',
+              '(ODbL). Paderborn uses the Geofabrik extract for the Detmold region and the DGM1 and DOM1 height models and digital orthophotos from Geobasis NRW. Terrain and buildings by Geobasis NRW and the City of Düsseldorf (DL-DE Zero 2.0). Terrain, summer aerial images and building models of Berlin by',
             )}{' '}
             <a href="https://gdi.berlin.de/" target="_blank" rel="noreferrer">
               Geoportal Berlin

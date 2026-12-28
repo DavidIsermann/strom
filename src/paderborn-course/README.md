@@ -1,5 +1,7 @@
 # Haxterberg und Almetal
 
+Die zweite Paderborner Runde ist die [Paderborner Seentour](Seentour.md). Beide starten am Maspernplatz und nutzen dieselbe Karte.
+
 Die Paderborner Runde `haxterberg` läuft im Uhrzeigersinn vom Maspernplatz über den Flugplatz in den Haxtergrund und über Schloß Hamborn, Borchen und Wewer zurück. Die gefahrene Linie misst **24.524,58 m mit 246,74 m Aufstieg**. Ihr höchster Punkt liegt bei 247,84 m über NHN nahe Kilometer 5,60.
 
 ## Welche Strecke Strom fährt
@@ -52,9 +54,9 @@ Die vier erzeugten Dateien sind eingecheckt. Nur für den Nachbau werden Python,
 uv run --python 3.12 tools/paderborn-course/prepare.py .cache/pb
 uv run --python 3.12 tools/paderborn-course/generate.py .cache/pb --check
 uv run --python 3.12 tools/paderborn-course/landscape.py .cache/pb --check
-uv run --python 3.13 tools/cartography/generate.py .cache/pb/paderborn.osm.pbf --region paderborn --output .cache/pb/map-check.json
-cmp .cache/pb/map-check.json src/cartography/paderborn.json
 ```
+
+Für die [gemeinsame Karte](Seentour.md#nachbau) wird der nach Norden erweiterte OSM-Ausschnitt der Seentour benötigt.
 
 Zum Aktualisieren zuerst die Fahrlinie und dann die Szene ohne `--check` erzeugen, die Karte ohne `--output`. Nach einer Änderung der Linie Einstiege, Anstiege, Brücken, Gegenverkehr, [Ziellinie](../world/finishLine/README.md), [Zuschauer](../world/finishCrowd/README.md) und Kamerabereiche erneut prüfen.
 

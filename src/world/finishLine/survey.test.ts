@@ -53,7 +53,9 @@ function inspection(course: Circuit) {
       }
       for (const [bit, low, high] of [
         [1, 0.35, 1.45],
-        [2, 1.45, 4.1],
+        // A slim panel set low under a bridge reaches 2.88 m with its slanted cap.
+        [2, 1.45, 2.96],
+        [4, 2.96, 4.1],
       ])
         bins(
           clip(

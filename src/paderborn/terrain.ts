@@ -3,7 +3,7 @@ import { disposeGroup, Surface } from '../world/geometry'
 import type { Circuit } from '../world/course'
 import type { Checkpoint } from '../world/assembly'
 import { seeded } from '../world/path'
-import { cells, depth, north, step, west, width, type Field } from './field'
+import type { Field } from './field'
 
 const palette = [0x87964e, 0x708741, 0xabaf56, 0xc3a766, 0x8c8a78, 0x91a158, 0x4e622f, 0x557061].map(
   (n) => new T.Color(n),
@@ -29,8 +29,13 @@ export function grain(seed: number, amount: number) {
 }
 
 /** Farmland is sampled every 24 m. In cells along the road and the river
- * the grid tightens to 3 m, returning to the same bilinear edges at the seam. */
+ * the grid tightens to 3 m, or 1.5 m in the Dubelohstraße cutting. */
 function tile(field: Field, x0: number, z0: number, size: number, material: T.Material) {
+  const {
+    grid: { x: west, z: north, cells, step },
+    width,
+    depth,
+  } = field
   const coords: number[] = [],
     colors: number[] = [],
     indices: number[] = [],
@@ -47,14 +52,14 @@ function tile(field: Field, x0: number, z0: number, size: number, material: T.Ma
       z = north + j * step
     coords.push(x, field.ground(x, z), z)
     uv.push(x / 8, z / 8)
-    const c = palette[cells[Math.round(j)][Math.round(i)] % 10]
+    const c = palette[((cells[Math.round(j)][Math.round(i)] % 10) + 10) % 10]
     const light = 0.85 + rand() * 0.21
     colors.push(c.r * light, c.g * light, c.b * light)
     return n
   }
   for (let j = z0; j < Math.min(z0 + size, depth); j++) {
     for (let i = x0; i < Math.min(x0 + size, width); i++) {
-      const count = field.detailed(i, j) ? 8 : 1
+      const count = field.subdivisions(i, j)
       for (let z = 0; z < count; z++)
         for (let x = 0; x < count; x++) {
           const a = i + x / count,
@@ -90,6 +95,7 @@ export async function landscape(course: Circuit, field: Field, step: Checkpoint)
     map: grain(438, 0.52),
   })
   material.userData.roadLight = true
+  const { width, depth } = field
   const span = 24
   try {
     for (let j = 0; j < depth; j += span) {
@@ -100,11 +106,12 @@ export async function landscape(course: Circuit, field: Field, step: Checkpoint)
     const stream = new Surface(6)
     for (let i = 1; i < left.length; i++)
       stream.quad(left[i - 1], right[i - 1], right[i], left[i], 0, i, 9, 1)
-    stream.build(
-      root,
-      new T.MeshStandardMaterial({ color: 0x537a78, roughness: 0.27, side: T.DoubleSide }),
-      'Alme',
-    )
+    if (left.length)
+      stream.build(
+        root,
+        new T.MeshStandardMaterial({ color: 0x537a78, roughness: 0.27, side: T.DoubleSide }),
+        'Alme',
+      )
     return {
       root,
       update() {},

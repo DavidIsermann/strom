@@ -2,9 +2,10 @@ import { existsSync } from 'node:fs'
 import { expect, test } from '@playwright/test'
 import { enter } from './start'
 
-const paderbornFilms = ['day', 'sunset', 'dusk'].every((light) =>
-  ['jpg', 'mp4', 'webp'].every((ext) => existsSync(`dist/scenes/haxterberg-${light}.${ext}`)),
-)
+const films = (route: string) =>
+  ['day', 'sunset', 'dusk'].every((light) =>
+    ['jpg', 'mp4', 'webp'].every((ext) => existsSync(`dist/scenes/${route}-${light}.${ext}`)),
+  )
 
 test('plays only the chosen route and leaves the terrain and WebGL cold while browsing', async ({
   page,
@@ -13,7 +14,9 @@ test('plays only the chosen route and leaves the terrain and WebGL cold while br
   const loads: string[] = []
   page.on('request', (req) => {
     if (
-      /\/(terrain|havel-terrain|twin|facades)\/|\/assets\/paderborn-(relief|umgebung)-/.test(req.url())
+      /\/(terrain|havel-terrain|twin|facades)\/|\/assets\/(paderborn|seentour)-(relief|umgebung)-/.test(
+        req.url(),
+      )
     )
       loads.push(req.url())
   })
@@ -42,11 +45,12 @@ test('plays only the chosen route and leaves the terrain and WebGL cold while br
       ['north', 2],
       ['havel', 3],
       ['haxterberg', 4],
+      ['seentour', 5],
     ] as const) {
       const selector = page.locator('.route-shapes button').nth(index)
       if ((await selector.getAttribute('aria-pressed')) !== 'true') await selector.click()
       await expect(page.getByRole('button', { name: 'Losfahren', exact: true })).toBeEnabled()
-      if (id === 'haxterberg' && !paderbornFilms) {
+      if ((id === 'haxterberg' || id === 'seentour') && !films(id)) {
         const image = page.locator('.scene[data-current] img')
         await expect(image).toHaveAttribute('src', /^data:image\/svg\+xml,/)
         await expect(image).toHaveCSS('opacity', '1')
@@ -140,8 +144,8 @@ test('keeps the riding scene underneath quick selections and opens the course no
     }
     sample()
   })
-  await button('Haxterberg und Almetal').click()
-  await expect(page.locator('.scene[data-route=haxterberg]')).toHaveAttribute('data-current', 'true')
+  await button('Paderborner Seentour').click()
+  await expect(page.locator('.scene[data-route=seentour]')).toHaveAttribute('data-current', 'true')
   await expect(page.locator('.scene[data-offscreen]')).toHaveCount(0)
 
   await page.keyboard.press('ArrowRight')

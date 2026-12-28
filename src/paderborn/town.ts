@@ -4,8 +4,9 @@ import type { Checkpoint } from '../world/assembly'
 import { disposeGroup, Surface } from '../world/geometry'
 import { Path, seeded } from '../world/path'
 import type { Field } from './field'
-import { buildings, streets, trees } from './sites.json'
 import { grain } from './terrain'
+
+type Sites = { buildings: number[][]; streets: number[][]; trees: number[][] }
 
 /** One shared window atlas. The night mask illuminates individual rooms. */
 function facade(emission: boolean) {
@@ -114,6 +115,10 @@ function house(
     // Schloß Hamborn. Keep the colour draws above stable for the rest of the town.
     color.setHex(0xb9ac98)
     slate.setHex(0x454954)
+  } else if (kind === 4 || kind === 5) {
+    // The white outbuildings at Schloss Neuhaus have slate and tile roofs.
+    color.setHex(0xf7eed9)
+    slate.setHex(kind === 4 ? 0x585960 : 0x99432c)
   }
   const axis = new T.Vector2()
   for (let i = 0; i < outline.length; i++) {
@@ -201,9 +206,9 @@ function house(
   }
 }
 
-export async function district(field: Field, step: Checkpoint) {
+export async function district(field: Field, step: Checkpoint, { buildings, streets }: Sites) {
   const root = new T.Group()
-  root.name = 'Paderborn · Altstadt, Hamborn, Borchen und Wewer'
+  root.name = 'Paderborn · Bebauung und Seitenstraßen'
   const material = new T.MeshStandardMaterial({
     map: facade(false),
     emissiveMap: facade(true),
@@ -296,7 +301,7 @@ export async function district(field: Field, step: Checkpoint) {
   }
 }
 
-export function woodland({ ground }: Field) {
+export function woodland({ ground }: Field, { trees }: Sites, broadleaf = false) {
   const forest = createTrees(
     trees.map(([a, b, h]): Plant => {
       const x = a / 10,
@@ -306,7 +311,12 @@ export function woodland({ ground }: Field) {
         z,
         y: ground(x, z) - 0.23,
         height: h / 10,
-        kind: h < 40 ? 'bush' : h > 158 ? 'poplar' : 'plane',
+        kind:
+          h < 40
+            ? 'bush'
+            : h > 158 && (!broadleaf || Math.abs(a % 7) === 0 || h > 237)
+              ? 'poplar'
+              : 'plane',
       }
     }),
   )

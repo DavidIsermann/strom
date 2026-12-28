@@ -149,6 +149,7 @@ const pictures: Record<RouteId, string[]> = {
   long: ['kaiserswerth', 'uerdingen-nacht', 'ilverich'],
   north: ['heuss', 'hafen', 'ausklang'],
   haxterberg: ['haxterberg-day', 'haxterberg-sunset', 'haxterberg-dusk'],
+  seentour: ['seentour-day', 'seentour-sunset', 'seentour-dusk'],
   havel: ['steinlanke', 'grunewaldturm', 'heerstrasse'],
 }
 const pictureOf = ({ route, startedAt }: Entry) =>

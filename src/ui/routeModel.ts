@@ -77,7 +77,14 @@ export function atlasView(
   const bottom = compact ? 24 : 47
   const padding = width < 500 ? 45 : 109
   const diagonal = Math.atan2(width - padding * 2, Math.max(1, height - top - bottom))
-  const bearing = { city: 0.11, north: 0.54, long: 0.54, havel: 0.36, haxterberg: 0.88 }[course.id]
+  const bearing = {
+    city: 0.11,
+    north: 0.54,
+    long: 0.54,
+    havel: 0.36,
+    haxterberg: 0.88,
+    seentour: -0.52,
+  }[course.id]
   const angle = north ? 0 : -Math.max(0, Math.min(1.11, diagonal) - bearing)
   const c = Math.cos(angle),
     s = Math.sin(angle)

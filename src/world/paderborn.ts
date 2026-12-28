@@ -1,6 +1,8 @@
 import type { LoadingManager } from 'three'
 import { createCyclingLife } from '../cycling-life'
 import { airfield } from '../paderborn/airfield'
+import sites from '../paderborn/sites.json'
+import grid from '../paderborn/relief.json'
 import { createField } from '../paderborn/field'
 import { places } from '../paderborn/places'
 import { createValleyRoad, streetLights } from '../paderborn/road'
@@ -20,18 +22,18 @@ export async function paderborn(
   const stages: Stage[] = []
   try {
     await step('terrain')
-    const field = createField(course)
+    const field = createField(course, grid)
     stages.push(await landscape(course, field, step))
     await step('route')
     stages.push(createValleyRoad(course, manager))
     await step('buildings')
-    stages.push(await district(field, step))
+    stages.push(await district(field, step, sites))
     await step('places')
     stages.push(streetLights(course))
     stages.push(airfield(course, field))
     stages.push(places(course, field))
     await step()
-    stages.push(woodland(field))
+    stages.push(woodland(field, sites))
     await step('people')
     stages.push(createCyclingLife(course, field.ground))
     if (installFinish) stages.push(installFinish(field.ground))

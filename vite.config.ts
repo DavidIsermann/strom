@@ -2,15 +2,20 @@ import { existsSync } from 'node:fs'
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vitest/config'
 
+function previews(route: string) {
+  return ['day', 'sunset', 'dusk'].every((light) =>
+    ['jpg', 'mp4', 'webp'].every((ext) =>
+      existsSync(new URL(`./public/scenes/${route}-${light}.${ext}`, import.meta.url)),
+    ),
+  )
+}
+
 export default defineConfig({
   cacheDir: process.env.VITEST ? 'node_modules/.vite-vitest' : 'node_modules/.vite',
   plugins: [react()],
   define: {
-    'import.meta.env.STROM_PADERBORN_PREVIEWS': ['day', 'sunset', 'dusk'].every((light) =>
-      ['jpg', 'mp4', 'webp'].every((ext) =>
-        existsSync(new URL(`./public/scenes/haxterberg-${light}.${ext}`, import.meta.url)),
-      ),
-    ),
+    'import.meta.env.STROM_PADERBORN_PREVIEWS': previews('haxterberg'),
+    'import.meta.env.STROM_SEENTOUR_PREVIEWS': previews('seentour'),
   },
   server: {
     watch: { ignored: ['**/renders/**', '**/test-results/**', '**/.cache/**'] },
@@ -24,6 +29,8 @@ export default defineConfig({
       output: {
         codeSplitting: {
           groups: [
+            { name: 'seentour-relief', test: /\/src\/paderborn\/lake-relief\.json$/ },
+            { name: 'seentour-umgebung', test: /\/src\/paderborn\/lake-sites\.json$/ },
             { name: 'paderborn-relief', test: /\/src\/paderborn\/relief\.json$/ },
             { name: 'paderborn-umgebung', test: /\/src\/paderborn\/sites\.json$/ },
             { name: 'berliner-kreuzungen', test: /\/src\/eichkamp\/paving\.json(?:\?raw)?$/ },

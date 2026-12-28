@@ -36,6 +36,7 @@ const views: Record<RouteId, string> = {
   long: 'kaiserswerth',
   north: 'heuss',
   haxterberg: 'haxterberg-sunset',
+  seentour: 'seentour-sunset',
   havel: 'steinlanke',
 }
 const rest = t(' Die übrige Auswertung bleibt gültig.', ' The rest of the analysis stays valid.')

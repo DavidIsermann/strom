@@ -14,6 +14,7 @@ import { circuits, type Circuit } from '../../src/world/course'
 import type { Terrain } from '../../src/world/ground'
 import type { Stage } from '../../src/world/renderer'
 import { havel } from '../../src/world/havel'
+import { seentour } from '../../src/world/seentour'
 import { paderborn } from '../../src/world/paderborn'
 import { urban } from '../../src/world/urban'
 import { grunewald } from './grunewald'
@@ -399,11 +400,11 @@ async function checkHavel(fallback: boolean) {
   }
 }
 
-async function checkPaderborn(fallback: boolean) {
-  const course = circuits.haxterberg
+async function checkPaderborn(fallback: boolean, course = circuits.haxterberg) {
+  const lakes = course.id === 'seentour'
   headless(course, fallback)
   const woodland = vi.spyOn(trees, 'createTrees')
-  const all = await paderborn(course, new T.LoadingManager(), async () => {})
+  const all = await (lakes ? seentour : paderborn)(course, new T.LoadingManager(), async () => {})
   try {
     const checks = inspection(course, true)
     const forest = woodland.mock.results[0].value
@@ -415,12 +416,23 @@ async function checkPaderborn(fallback: boolean) {
     }
     for (const { mesh, label, foliage } of vegetation(course, forest, woodland.mock.calls[0][0]))
       checks.scan(mesh, { label, foliage })
-    expect(checks.totals['Flugplatz Paderborn-Haxterberg']).toBeGreaterThan(0)
+    expect(
+      checks.totals[lakes ? 'Paderborn · Seen, Lippe und Pader' : 'Flugplatz Paderborn-Haxterberg'],
+    ).toBeGreaterThan(0)
     await finishInspection(course, fallback, checks)
   } finally {
     for (const stage of all) stage.dispose()
   }
 }
+
+describe(circuits.seentour.title, () => {
+  it('live road, terrain, water and town', () => checkPaderborn(false, circuits.seentour), 120_000)
+  it.skipIf(process.env.STROM_FALLBACK !== '1')(
+    'live offline scene',
+    () => checkPaderborn(true, circuits.seentour),
+    120_000,
+  )
+})
 
 describe(circuits.haxterberg.title, () => {
   it('live road, terrain, town, airfield and valley', () => checkPaderborn(false), 120_000)

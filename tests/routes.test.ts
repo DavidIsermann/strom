@@ -18,7 +18,17 @@ describe.each(Object.values(circuits))('$title', (course) => {
       expect(stops.map((s) => s.name)).toEqual(
         expect.arrayContaining(['Rheinkilometer 759', 'Blick zur Arena']),
       )
-    } else if (course.region === 'paderborn') {
+    } else if (course.id === 'seentour') {
+      expect(stops.map((s) => s.name)).toEqual(
+        expect.arrayContaining([
+          'Maspernplatz',
+          'Fischteiche',
+          'Lippesee',
+          'Schloss Neuhaus',
+          'Padersee',
+        ]),
+      )
+    } else if (course.id === 'haxterberg') {
       expect(stops.map((s) => s.name)).toEqual(
         expect.arrayContaining(['Maspernplatz', 'Flugplatz Haxterberg', 'Borchen', 'Wewer']),
       )

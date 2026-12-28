@@ -84,3 +84,89 @@ test('picks the airfield on the Paderborn map, climbs, saves and replays the rid
   expect((await journal(page))[0][0]).toMatchObject({ route: 'haxterberg', startM: entry.startM })
   expect(errors).toEqual([])
 })
+
+test('keeps the selected lake crossing distinct from the other Paderborn ride', async ({ page }) => {
+  test.setTimeout(135_000)
+  const errors: string[] = []
+  page.on('pageerror', (e) => errors.push(e.message))
+  page.on('console', (item) => captureError(errors, item))
+  const lakes = 'Paderborner Seentour'
+  const bridge = 'Franz Dirksmeyer-Brücke'
+  const button = (name: string) => page.getByRole('button', { name, exact: true })
+  const plan = page.getByRole('dialog', { name: 'Strecken' })
+  const ready = async () => {
+    await expect(page.locator('main')).toHaveAttribute('data-world', 'ready', { timeout: 45_000 })
+    await expect(page.locator('canvas.world')).toHaveAttribute('aria-label', '3D-Fahrt · ' + lakes)
+  }
+  await page.goto('/')
+  await enter(page)
+  await button(title).click()
+  await button(lakes).click()
+  await expect(button(title)).toHaveAttribute('aria-pressed', 'false')
+  await expect(button(lakes)).toHaveAttribute('aria-pressed', 'true')
+  await button('Strecke').click()
+  await expect(plan.getByRole('img', { name: 'Streckenkarte · ' + lakes })).toBeVisible()
+  await expect(plan.getByTestId('route-place')).toContainText('Maspernplatz')
+  // The western tip used to cross the arrows and “All places”. The painted
+  // route has its own transparent canvas above the background map.
+  const desktop = page.viewportSize()!
+  for (const [width, height] of [
+    [1440, 900],
+    [900, 1025],
+    [520, 360],
+    [320, 568],
+  ]) {
+    await page.setViewportSize({ width, height })
+    await expect(button('Alle Orte')).toBeInViewport({ ratio: 1 })
+    await expect
+      .poll(() =>
+        plan.evaluate((root) => {
+          const canvas = root.querySelector<HTMLCanvasElement>('.route-lanes')!
+          if (canvas.clientWidth !== innerWidth) return false
+          const first = root.querySelector('.route-go button[aria-label]')!.getBoundingClientRect()
+          const last = root.querySelector('.route-go .quiet')!.getBoundingClientRect()
+          const scale = canvas.width / canvas.clientWidth
+          const { data } = canvas
+            .getContext('2d')!
+            .getImageData(
+              first.left * scale,
+              first.top * scale,
+              (last.right - first.left) * scale,
+              first.height * scale,
+            )
+          return !data.some((value, i) => i % 4 === 3 && value)
+        }),
+      )
+      .toBe(true)
+  }
+  await page.setViewportSize(desktop)
+  await startAt(page, /^Franz Dirksmeyer-Brücke /)
+
+  await page.reload()
+  await expect(page).toHaveTitle('Strom — Paderborn')
+  await enter(page)
+  await expect(button(lakes)).toHaveAttribute('aria-pressed', 'true')
+  await tryRoute(page)
+  await ready()
+  await expect(page.locator('.location')).toContainText(bridge)
+  await expect(page.getByRole('img', { name: /^Anstieg ·/ })).toHaveCount(0)
+  await expect(page.locator('.mini-map .map-art')).toHaveAttribute(
+    'aria-label',
+    'Streckenkarte · ' + lakes,
+  )
+  await expect.poll(async () => (await journal(page))[1].length, { timeout: 18_000 }).toBeGreaterThan(0)
+  await button('Beenden').click()
+  await button('Fahrt speichern').click()
+  await expect(button('3D-Rückblick')).toBeVisible()
+  const [[entry]] = await journal(page)
+  expect(entry).toMatchObject({ route: 'seentour', source: 'demo', status: 'saved' })
+  expect(entry.startM).toBeGreaterThan(17090)
+  expect(entry.startM).toBeLessThan(17100)
+  await button('3D-Rückblick').click()
+  await ready()
+  await button('Zur Auswertung').click()
+  await button('Fahren').click()
+  await button('Strecke').click()
+  await expect(plan.getByTestId('route-place')).toContainText('Maspernplatz')
+  expect(errors).toEqual([])
+})

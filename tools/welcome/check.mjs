@@ -109,7 +109,12 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     const video = file + '.mp4'
     const poster = file + (shot === opening ? '.webp' : '.jpg')
     // The published release predates Paderborn. An incomplete pair or explicit request still fails.
-    if (!names.length && shot.route === 'haxterberg' && !existsSync(video) && !existsSync(poster))
+    if (
+      !names.length &&
+      (shot.route === 'haxterberg' || shot.route === 'seentour') &&
+      !existsSync(video) &&
+      !existsSync(poster)
+    )
       continue
     const check = inspectFilm(video, poster, shot)
     console.log(

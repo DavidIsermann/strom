@@ -6,7 +6,9 @@ describe.each(Object.values(circuits))('$title climbs', (course) => {
   it('covers sustained rises in order, right up to the surveyed crest', () => {
     let last = 0
     const list = climbs(course)
-    expect(list.length).toBe(course.id === 'havel' ? 5 : course.id === 'haxterberg' ? 3 : 2)
+    expect(list.length).toBe(
+      course.id === 'seentour' ? 0 : course.id === 'havel' ? 5 : course.id === 'haxterberg' ? 3 : 2,
+    )
     for (const { from, to, rise } of list) {
       expect(from).toBeGreaterThan(last)
       expect(to).toBeLessThan(course.length)

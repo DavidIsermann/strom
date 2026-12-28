@@ -9,16 +9,18 @@ it('covers every course and light once and ships a matched film and poster', () 
   const files = (path) => parseIndex(readFileSync(path, 'utf8')).map(({ name }) => name)
   const pack = files('scripts/assets.sha256')
   const paderborn = files('tools/welcome/paderborn.sha256')
+  const lakes = files('tools/welcome/seentour.sha256')
   expect(paderborn).toHaveLength(9)
+  expect(lakes).toHaveLength(9)
   const ids = Object.keys(circuits).flatMap((route) =>
     ['day', 'sunset', 'dusk'].map((light) => route + '-' + light),
   )
   expect(previews.map((shot) => shot.id).sort()).toEqual(ids.sort())
   for (const { id, route, from, frames, light } of previews) {
-    const set = route === 'haxterberg' ? paderborn : pack
+    const set = route === 'haxterberg' ? paderborn : route === 'seentour' ? lakes : pack
     expect(set).toContain('scenes/' + id + '.jpg')
     expect(set).toContain('scenes/' + id + '.mp4')
-    if (set === paderborn) expect(set).toContain('scenes/' + id + '.webp')
+    if (set !== pack) expect(set).toContain('scenes/' + id + '.webp')
     expect(from).toBeGreaterThanOrEqual(0)
     expect(from).toBeLessThan(circuits[route].length)
     expect(loop(frames).count / fps).toEqual(light === 'day' ? 15.2 : 13.2)

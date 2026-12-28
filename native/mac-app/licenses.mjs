@@ -33,7 +33,8 @@ const note = `Strom · abgeleitete Kartendaten
 Diese Dateien enthalten bearbeitete Auszüge aus OpenStreetMap, teils ergänzt um amtliche Höhen-,
 Gebäude- und Vegetationsdaten aus Nordrhein-Westfalen, Düsseldorf und Berlin.
 Für Paderborn stammen die Kartendaten aus dem Geofabrik-Auszug Detmold vom 27.12.2026
-und die Höhen aus DGM1 und DOM1 von Geobasis NRW (2023, DL-DE Zero 2.0).
+und die Höhen aus DGM1 und DOM1 von Geobasis NRW (2022 und 2023, DL-DE Zero 2.0).
+Für die Seentour wurden auch die digitalen Orthophotos von Geobasis NRW vom 06.04. und 25.06.2024 verwendet (DL-DE Zero 2.0).
 
 © OpenStreetMap-Mitwirkende, https://www.openstreetmap.org/copyright
 Lizenz dieser Datensammlung: Open Database License (ODbL) 1.0,

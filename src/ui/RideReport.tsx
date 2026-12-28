@@ -61,6 +61,7 @@ const views = {
   long: 'kaiserswerth',
   north: 'heuss',
   haxterberg: 'haxterberg-sunset',
+  seentour: 'seentour-sunset',
   havel: 'steinlanke',
 }
 /** Resolution of the lanes. About one value every three pixels. */

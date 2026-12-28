@@ -6,7 +6,7 @@
 
 ![Riding into the evening sun on the Rhine promenade in Düsseldorf](medien/sonne.jpg)
 
-## Three cities, five loops
+## Three cities, six loops
 
 | Loop                   | Where                 | Distance | Climbing |
 | ---------------------- | --------------------- | -------- | -------- |
@@ -15,10 +15,11 @@
 | Große Rheinschleife    | Düsseldorf to Krefeld | 36.9 km  | 65 m     |
 | Havelrunde             | Berlin                | 22.1 km  | 153 m    |
 | Haxterberg und Almetal | Paderborn             | 24.5 km  | 247 m    |
+| Paderborner Seentour   | Paderborn             | 25.9 km  | 66 m     |
 
 Roads, elevation and buildings come from open map and survey data, rebuilt for the game.
 
-To ride [Haxterberg und Almetal](src/paderborn-course/README.md), [run this checkout](#build-it-yourself). The published 0.1.1 installer predates the Paderborn loop. You can add the optional [menu films and report images](tools/welcome/README.md#paderborn) before building.
+To ride [Haxterberg und Almetal](src/paderborn-course/README.md) or [Paderborner Seentour](src/paderborn-course/Seentour.md), [run this checkout](#build-it-yourself). The published 0.1.1 installer predates both Paderborn loops. You can add the optional [menu films and report images](tools/welcome/README.md#paderborn) before building.
 
 ## Your ride
 

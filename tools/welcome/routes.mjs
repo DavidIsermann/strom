@@ -18,16 +18,19 @@ export const previews = [
   shot('north', 'day', 2830, 170, 187, 'man', 'leader'), // Über den Rhein
   shot('havel', 'day', 8720, 227, 182, 'woman', 'rhein'), // Havelchaussee
   shot('haxterberg', 'day', 6440, 156, 171, 'woman', 'leader'), // Abfahrt in den Haxtergrund
+  shot('seentour', 'day', 23675, 156, 171, 'woman', 'leader'), // Padersee
   shot('city', 'sunset', 1205, 208, 180, 'woman', 'leader'), // Hafenkran
   shot('long', 'sunset', 28252, 218, 189, 'man', 'rhein'), // Kaiserpfalz
   shot('north', 'sunset', 9480, 196, 179, 'woman', 'leader'), // Rheinwiesen
   shot('havel', 'sunset', 13426, 183, 181, 'man', 'rhein'), // Havelufer
   shot('haxterberg', 'sunset', 4792, 142, 184, 'man', 'rhein'), // Flugplatz
+  shot('seentour', 'sunset', 17026, 142, 184, 'man', 'rhein'), // Franz Dirksmeyer-Brücke
   shot('city', 'dusk', 8530, 298, 173, 'woman', 'rhein'), // Stadtbahn
   shot('long', 'dusk', 1880, 129, 185, 'man', 'leader'), // Flutlicht
   shot('north', 'dusk', 1440, 210, 184, 'man', 'leader'), // Medienhafen
   shot('havel', 'dusk', 19315, 155, 162, 'woman', 'leader'), // Westend
   shot('haxterberg', 'dusk', 349, 199, 181, 'woman', 'leader'), // Michaelstraße
+  shot('seentour', 'dusk', 21445, 199, 181, 'woman', 'leader'), // Schloss Neuhaus
 ]
 
 export function selection(ids) {
