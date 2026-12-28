@@ -2,7 +2,7 @@
 # requires-python = ">=3.13"
 # dependencies = ["osmium==4.4.0", "shapely==2.2.0"]
 # ///
-"""Bake local SVG paths from the Rhine or Havel OSM extract. See src/cartography/README.md."""
+"""Bake local SVG paths from a regional OSM extract. See src/cartography/README.md."""
 
 import argparse
 import json
@@ -18,10 +18,12 @@ OUTPUT = Path(__file__).resolve().parents[2] / "src/cartography/map.json"
 # Leave room for a square overview centred on the long course.
 BOUNDS = {
     "rhine": geo.box(-14000, -17500, 5000, 3500),
+    "grafenberg": geo.box(-3500, -8800, 12000, 4900),
     "havel": geo.box(-7100, -5350, 5350, 9250),
 }
 PROJECTIONS = {
     "rhine": (6.77, 51.23, 69700, 111250),
+    "grafenberg": (6.77, 51.23, 69700, 111250),
     "havel": (13.25, 52.49, 67900, 111270),
 }
 AREA_KEYS = ("landuse", "natural", "leisure", "waterway")
@@ -217,6 +219,8 @@ def build(raw, region):
             raise ValueError("No Rhine area found. Supply the complete Düsseldorf extract.")
         focus = rhine.simplify(40).buffer(2500).union(geo.box(-4300, -3500, 2300, 3000))
         focus = focus.intersection(geo.box(-10800, -16000, 2500, 3200))
+        if region == "grafenberg":
+            focus = geo.box(-500, -6500, 9600, 1800)
         raw["water"].extend(g for g in raw["river"] if g.area <= 100000)
     geo.prepare(focus)
     raw["parks"].extend(g for g in raw["grass"] if g.area >= 10000)
@@ -245,7 +249,7 @@ if __name__ == "__main__":
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
     if args.output is None:
-        args.output = OUTPUT.with_name("havel.json") if args.region == "havel" else OUTPUT
+        args.output = OUTPUT if args.region == "rhine" else OUTPUT.with_name(args.region + ".json")
     data = {
         "attribution": "© OpenStreetMap contributors",
         "license": "https://opendatacommons.org/licenses/odbl/1-0/",
