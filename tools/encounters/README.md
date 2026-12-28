@@ -16,6 +16,10 @@ Ohne `STROM_ASSETS` verwendet [groundFor](ground.ts) das echte Ersatzgelände. M
 
 Die Fahrzeugprüfung liest Position und Neigung der im Spiel platzierten Fahrzeuge. Sie prüft in überlappenden Sichtbereichen in Schritten von 125 ms die beiden Fahrtrichtungen auf der AVUS über 20 Sekunden, geparkte Autos und die Verkehrsströme in Westend und Eichkamp über 40 Sekunden sowie einen ganzen Umlauf der S-Bahn am Messedamm über 112 Sekunden. Jede Fahrzeughülle umfasst zusätzlich einen halben Zeitschritt in beide Fahrtrichtungen. Diese Stichproben ergänzen die feste Geometrieprüfung. Sie decken keine beliebigen Zeitkombinationen aller Fahrzeuge untereinander ab.
 
+## Haxterberg und Almetal
+
+[Die Prüfung der Paderborner Passanten](paderborn.ts) führt alle Gehenden, Laufenden, Stehenden und Sitzenden sowie drei Hunde mit Leine über den ganzen Fahrkorridor. Die parkenden Autos stehen fest. Sie gehören zur [statischen Prüfung](../clearance/README.md), die dafür alle Plätze auf einmal zeigt.
+
 ## Befund auf 8c2a5c3
 
 Alle Radbegegnungen blieben mit beiden Höhenmodellen frei. Die Tabelle zeigt die kleinste Reserve zwischen den Hüllkörpern je Kurs in Metern. Die drei Geschwindigkeiten beziehen sich auf den Spieler. Ein Paar zählt als eine Begegnung mit zwei Rädern.

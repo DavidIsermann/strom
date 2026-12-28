@@ -7,6 +7,7 @@ import * as groves from '../../src/nordgruen/render'
 import { readSites } from '../../src/nordgruen/plan'
 import roadside from '../../src/nordgruen/sites.csv?raw'
 import * as banks from '../../src/revetments/profiles'
+import type { createParking } from '../../src/paderborn/life'
 import { createRiverLife } from '../../src/riverlife'
 import * as trees from '../../src/trees'
 import { country } from '../../src/world/country'
@@ -415,9 +416,14 @@ async function checkPaderborn(fallback: boolean) {
     const open = stage('Paderborn · Hecken und Straßenbäume')
     // Grasses and herbs live on the graphics chip. src/paderborn/vegetation checks each footprint.
     const verge = stage('Paderborn · Wegrain und Waldboden')
+    // Walkers are swept along their paths in tools/encounters, like the bikes.
+    const walkers = stage('Paderborn · Menschen')
+    const parking = stage('Paderborn · Parkende Autos') as ReturnType<typeof createParking>
+    parking.showAll()
     for (const stage of all) {
       // Moving bikes are swept against the player separately in tools/encounters.
-      if (stage === forest || stage === open || stage === verge || 'sidePass' in stage) continue
+      if (stage === forest || stage === open || stage === verge || stage === walkers) continue
+      if ('sidePass' in stage) continue
       checks.scan(stage.root, { terrain: stage.root.name === 'Paderborn · Gelände' })
     }
     for (const { mesh, label, foliage } of vegetation(course, open, hedges.mock.calls[0][0]))
@@ -431,6 +437,8 @@ async function checkPaderborn(fallback: boolean) {
     }
     expect(checks.totals['Flugplatz Paderborn-Haxterberg']).toBeGreaterThan(0)
     expect(checks.totals['Paderborn · Wahrzeichen']).toBeGreaterThan(0)
+    for (const name of ['Straßenlaternen', 'Straßenmöbel', 'Ortstafeln und Wegweiser', 'Parkende Autos'])
+      expect(checks.totals['Paderborn · ' + name], name).toBeGreaterThan(0)
     await finishInspection(course, fallback, checks)
   } finally {
     for (const stage of all) stage.dispose()

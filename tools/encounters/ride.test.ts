@@ -6,6 +6,7 @@ import { offset, Path } from '../../src/world/path'
 import { athlete, encounters, fleet, footprint, lap, player, separation } from './bikes'
 import { berlinVehicles, berlinVisitors } from './berlin'
 import { groundFor } from './ground'
+import { paderbornVisitors } from './paderborn'
 import { people } from './people'
 import { sweep } from './sweep'
 import { bridges, ferry, flight, ships } from './vehicles'
@@ -129,6 +130,14 @@ for (const course of Object.values(circuits))
       }, 60_000)
       return
     }
+    if (course.id === 'haxterberg')
+      it('keeps walkers, runners and dogs off the full rider corridor', () => {
+        sweep(course, (test) => {
+          const counts = paderbornVisitors(course, test)
+          console.info(course.id, counts)
+          expect(counts).toEqual({ walk: 102, run: 17, sit: 43, stand: 57, dogs: 3 })
+        })
+      })
     if (course.region !== 'duesseldorf') return
     it('sweeps every walking segment and turn, including stationary visitors', () => {
       // Only the quay artwork needs a browser.

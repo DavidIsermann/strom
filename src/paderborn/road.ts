@@ -1,7 +1,7 @@
 import * as T from 'three'
 import type { Circuit } from '../world/course'
 import { bakedSurface, disposeGroup, StreetObjects, Surface } from '../world/geometry'
-import { offset, type XYZ } from '../world/path'
+import { offset } from '../world/path'
 import { EDGE, laneAt, lanes } from './lanes'
 import { grain } from './terrain'
 
@@ -206,49 +206,26 @@ export function createValleyRoad(course: Circuit, manager?: T.LoadingManager) {
   }
 }
 
-/** Street lights stop at the edge of town. Reflectors mark the descent in their place. */
-export function streetLights(course: Circuit) {
+/** Railings of the bridges over the Alme and the railway. */
+export function railings(course: Circuit) {
   const root = new T.Group()
-  root.name = 'Paderborn · Straßenlaternen und Brückengeländer'
-  const poles = new StreetObjects()
-  const lamps: XYZ[] = []
-  for (let s = 12; s < course.length; s += 33) {
-    const p = course.at(s)
-    const dir = Math.floor(s / 33) % 2 ? 1 : -1
-    const angle = Math.atan2(p.dx, p.dz)
-    if (course.viaduct(s)) continue
-    if (town(s)) {
-      const side = dir * 5.05
-      const foot = offset(p, side, -0.55)
-      poles.beam(foot, offset(p, side, 5.75), 0.064, 0x44494a)
-      poles.beam(offset(p, side, 5.5), offset(p, dir * 3.86, 5.87), 0.049, 0x414446)
-      poles.box(offset(p, dir * 3.66, 5.85), 0.86, 0.13, 0.32, angle, 0x363f40)
-      poles.box(offset(p, dir * 3.66, 5.77), 0.74, 0.043, 0.25, angle, 0xffefcf)
-      lamps.push(offset(p, dir * 3.66, 5.72))
-    } else if ((s > 5650 && s < 6900) || (s > 10300 && s < 13700)) {
-      for (const r of [-5, 5]) {
-        poles.box(offset(p, r, 0.29), 0.13, 1.14, 0.085, angle, 0xe1dfd1)
-        poles.box(offset(p, r, 0.63), 0.14, 0.27, 0.09, angle, 0x292a2b)
-        poles.box(offset(p, r, 0.64), 0.075, 0.14, 0.095, angle, 0xffdc9e)
-      }
-    }
-  }
+  root.name = 'Paderborn · Brückengeländer'
+  const posts = new StreetObjects()
   for (const { from, to } of course.geography.spans) {
     const n = Math.ceil((to - from) / 2)
     for (const r of [-3.6, 3.6])
       for (let i = 0; i < n; i++) {
         const a = course.at(from + ((to - from) * i) / n),
           b = course.at(from + ((to - from) * (i + 1)) / n)
-        poles.beam(offset(a, r, -0.23), offset(a, r, 1.14), 0.045, 0x475358, false)
+        posts.beam(offset(a, r, -0.23), offset(a, r, 1.14), 0.045, 0x475358, false)
         for (const h of [0.31, 0.72, 1.12])
-          poles.beam(offset(a, r, h), offset(b, r, h), h === 1.12 ? 0.055 : 0.023, 0x5b6568)
-        if (i === n - 1) poles.beam(offset(b, r, -0.23), offset(b, r, 1.14), 0.045, 0x475358, false)
+          posts.beam(offset(a, r, h), offset(b, r, h), h === 1.12 ? 0.055 : 0.023, 0x5b6568)
+        if (i === n - 1) posts.beam(offset(b, r, -0.23), offset(b, r, 1.14), 0.045, 0x475358, false)
       }
   }
-  poles.build(root, new T.MeshStandardMaterial({ roughness: 0.7 }))
+  posts.build(root, new T.MeshStandardMaterial({ roughness: 0.7 }))
   return {
     root,
-    lamps,
     update() {},
     dispose() {
       disposeGroup(root)

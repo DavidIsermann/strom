@@ -3,11 +3,13 @@ import { createCyclingLife } from '../cycling-life'
 import { airfield } from '../paderborn/airfield'
 import { createField } from '../paderborn/field'
 import { createLandmarks, replaced, exclusions } from '../paderborn/landmarks'
+import * as life from '../paderborn/life'
 import { places } from '../paderborn/places'
-import { createValleyRoad, streetLights } from '../paderborn/road'
+import { createValleyRoad, railings } from '../paderborn/road'
 import { landscape } from '../paderborn/terrain'
 import { district } from '../paderborn/town'
 import { vegetation } from '../paderborn/vegetation'
+import { loadPortraits } from '../portraits'
 import type { Checkpoint } from './assembly'
 import type { Circuit } from './course'
 import type { InstallFinish } from './finishScene'
@@ -20,6 +22,9 @@ export async function paderborn(
   installFinish?: InstallFinish,
 ): Promise<Stage[]> {
   const stages: Stage[] = []
+  // Decode the optional faces while the road and the houses are built.
+  const portraits = loadPortraits()
+  let ownedByCrowd = false
   try {
     await step('terrain')
     const field = createField(course)
@@ -29,18 +34,31 @@ export async function paderborn(
     await step('buildings')
     stages.push(await district(field, step, replaced))
     await step('places')
-    stages.push(streetLights(course))
+    stages.push(railings(course))
+    const level = life.createLevel(course, field)
+    stages.push(life.streetLights(course, level))
+    stages.push(life.createStreet(course, level))
+    stages.push(life.createSigns(course, level))
+    stages.push(life.createParking(course, level))
+    await step()
     stages.push(airfield(course, field))
     stages.push(places(course, field))
     stages.push(createLandmarks(course, field))
     await step()
-    stages.push(...(await vegetation(course, field.ground, exclusions, step)))
+    stages.push(...(await vegetation(course, field.ground, [...exclusions, ...life.exclusions], step)))
     await step('people')
+    stages.push(life.createPassers(course, level, await portraits))
+    ownedByCrowd = true
     stages.push(createCyclingLife(course, field.ground))
     if (installFinish) stages.push(installFinish(field.ground))
     return stages
   } catch (error) {
     for (const stage of stages) stage.dispose()
+    if (!ownedByCrowd)
+      for (const face of (await portraits) ?? []) {
+        face.geometry.dispose()
+        face.map.dispose()
+      }
     throw error
   }
 }
