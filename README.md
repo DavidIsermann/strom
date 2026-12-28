@@ -1,0 +1,50 @@
+<p align="center"><img src="medien/strom-marke.svg" width="120" alt="Strom logo"></p>
+<h1 align="center">Strom</h1>
+<p align="center"><b>The urban cycling app for your indoor trainer.</b><br>Ride through Düsseldorf and Berlin in 3D, right on your Mac.</p>
+<p align="center"><b>Version 0.1 for Mac is on its way.</b> The download will appear under <a href="../../releases">Releases</a>.</p>
+
+![Riding along the Rhine in Düsseldorf](medien/rheinufer.jpg)
+
+## Two cities, four loops
+
+| Loop                | Where                   | Distance | Climbing |
+| ------------------- | ----------------------- | -------- | -------- |
+| Rheinrunde          | Düsseldorf              | 9.1 km   | 32 m     |
+| Löricker Runde      | Düsseldorf              | 13.2 km  | 35 m     |
+| Große Rheinschleife | Düsseldorf to Uerdingen | 36.9 km  | 65 m     |
+| Havelrunde          | Berlin                  | 22.1 km  | 153 m    |
+
+Roads, elevation and buildings come from open map and survey data, rebuilt for the game.
+
+## Your ride
+
+![Cockpit with power, speed, time and map](medien/cockpit.webp)
+
+- Ride freely, hold a power target or stay in your heart rate range.
+- Set minutes or kilometres and ride for a finish line.
+- Open live statistics mid-ride. Look at charts, splits and climbs afterwards, or replay the ride in 3D.
+- Choose from seven jerseys and set up colours, name and number.
+- Your rides stay in the browser on your Mac. No account needed.
+
+![Kit room with jerseys and colours](medien/umkleide.webp)
+
+## Install
+
+You need a Mac with Apple silicon, macOS 13 or later and Google Chrome. To train, add a Bluetooth trainer (FTMS). The demo ride works without one.
+
+1. Download the `.dmg` from the [latest release](../../releases/latest), open it and drag Strom onto the folder next to it.
+2. Open Strom. macOS says it cannot verify the app. Click **Done**.
+3. In **System Settings > Privacy & Security**, choose **Open Anyway** next to Strom. You do this once, because Strom is not notarised by Apple yet.
+
+## What 0.1 cannot do yet
+
+- The app is in German for now.
+- Strom can control resistance, but this has not been tried on a real trainer yet. The app always asks first.
+- Riding together only works on the same local network.
+- On smaller Macs the picture can briefly stutter in large windows.
+
+## Data and licences
+
+Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), available under the [ODbL](https://opendatacommons.org/licenses/odbl/1-0/). Terrain and buildings: Geobasis NRW, City of Düsseldorf and Geoportal Berlin. The data derived from OpenStreetMap and all licence texts ship with the app, under **Lizenzen und Kartendaten** in the menu bar.
+
+Strom is a game. Do not use its routes to navigate outside.
