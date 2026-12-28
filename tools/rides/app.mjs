@@ -22,7 +22,7 @@ const build = await realpath(resolve(env.STROM_DIST ?? 'dist'))
 const html = await readFile(join(build, 'index.html'))
 const version = createHash('sha256').update(html).digest('hex').slice(0, 12)
 const report = resolve(env.STROM_REPORT ?? join(homedir(), '.cache/strom-review/app-' + Date.now()))
-const goals = { city: 9150, north: 13230, long: 36905, havel: 22131, haxterberg: 24528 }
+const goals = { city: 9150, north: 13230, long: 36905, havel: 22131, haxterberg: 24528, seentour: 25876 }
 const routes = env.COURSES?.trim().split(/\s+/) ?? Object.keys(goals)
 const watts = Number(env.WATTS ?? 177)
 const until = Number(env.UNTIL ?? 0)
@@ -343,7 +343,10 @@ async function ride(route) {
     await page.getByRole('slider', { name: 'Tempo auf der Strecke und an der Rolle' }).waitFor()
     assert.match(await page.locator('.trainer-speed').innerText(), /Rolle · Ø [23]\d,\d km\/h/)
     const ascents = []
-    if (finish >= goals[route]) {
+    if (route === 'seentour') {
+      // PB 1 has no timed climb, so the report must omit this tab.
+      assert.equal(await page.getByRole('button', { name: 'Anstiege', exact: true }).count(), 0)
+    } else if (finish >= goals[route]) {
       await click('Anstiege')
       const climbs = page.locator('.ride-sections')
       const rows = climbs.locator('.report-climbs li')

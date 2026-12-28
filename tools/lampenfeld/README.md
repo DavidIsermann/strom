@@ -1,6 +1,6 @@
 # Lampenfeld
 
-Prüft, ob das Laternenlicht am Boden während der Fahrt an seinem Ort bleibt. Der Test lädt die Lampen aller fünf Kurse mit den Funktionen der App. Er braucht weder Browser noch Grafikchip.
+Prüft, ob das Laternenlicht am Boden während der Fahrt an seinem Ort bleibt. Der Test lädt die Lampen aller Kurse mit den Funktionen der App. Er braucht weder Browser noch Grafikchip.
 
 ```sh
 STROM_ASSETS="$HOME/.cache/strom-assets" npx vitest run tools/lampenfeld/ride.test.ts --maxWorkers=1 --reporter=verbose

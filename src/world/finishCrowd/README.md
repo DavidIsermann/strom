@@ -14,7 +14,7 @@ Drei bis acht Menschen stehen neben dem Ziel, blicken in Fahrtrichtung zur ankom
 
 Zwei Dreiergruppen und ein Paar stehen höchstens 11 m vor oder hinter der Linie. Passt eine Gruppe nicht, rückt sie weiter oder wechselt die Seite. Aus einer Dreiergruppe kann ein Paar werden. Zwischen zwei Standplätzen bleiben mindestens 90 cm, auch in der Kurveninnenseite. Die vordere Gruppe hat eine winkende Person dabei. Bei weniger als drei Personen bleibt das Ziel leer.
 
-[zones.ts](./zones.ts) nennt den freien Streifen für jeden Meter der fünf Runden. Er stammt aus einer Vermessung der kompletten Szenen und hält Abstand zu:
+[zones.ts](./zones.ts) nennt den freien Streifen für jeden Meter der sechs Runden. Er stammt aus einer Vermessung der kompletten Szenen und hält Abstand zu:
 
 - Fahrbahn aller Runden und Richtungen, [Gegenrädern](../finishLine/README.md), Fahrkameras und freier Kamera
 - Bauten, Bäumen, Fußwegen, Kaikanten, Böschungen und Wasser
@@ -44,6 +44,8 @@ Grundlage der Ausschnitte sind die Daten der [OpenStreetMap-Mitwirkenden](https:
 | Haxterberg und Almetal | 67,9 %    | 19,3 %          | 12,8 %  |
 
 Die [Stichprobe](./crowd.test.ts) beginnt bei 3 m und prüft alle 37 m mit dem vollständigen Datenpaket. Die nächste Tabelle zeigt den Gewinn durch die Einzelplätze alle 17 m.
+
+Für die Seentour ergaben sich bei 1.522 Zielen im Abstand von 17 m ab Meter 3 an 61,4 % aller Stellen acht Personen, an 3,7 % drei bis sieben und an 34,9 % keine.
 
 | Ziele mit mindestens drei Personen | nur Streifen | mit Einzelplätzen |
 | ---------------------------------- | ------------ | ----------------- |
@@ -93,7 +95,7 @@ STROM_CROWD_WRITE=1 nice -n 18 npx vitest run src/world/finishCrowd/zones.test.t
 nice -n 18 npx vitest run src/world/finishCrowd/zones.test.ts --maxWorkers=1
 ```
 
-Für Paderborn müssen die Plätze mit beiden Gebäudemodellen frei bleiben. Mit `paderborn/stadt.bin` im Datenpaket den ersten Vitest-Befehl durch diesen ersetzen. Beide Durchgänge verwenden dasselbe Raster. Im Protokoll müssen einmal `LoD2 package` und einmal `fallback` stehen.
+Am Haxterberg müssen die Plätze mit beiden Gebäudemodellen frei bleiben. Mit `paderborn/stadt.bin` im Datenpaket den ersten Vitest-Befehl durch diesen ersetzen. Beide Durchgänge verwenden dasselbe Raster. Im Protokoll müssen einmal `LoD2 package` und einmal `fallback` stehen.
 
 ```sh
 STROM_FALLBACK=1 nice -n 18 npx vitest run src/world/finishCrowd/survey.test.ts -t Haxterberg --maxWorkers=1

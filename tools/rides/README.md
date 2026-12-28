@@ -1,6 +1,6 @@
 # Fahrt durch die vollständige 3D-Szene
 
-`npm run test:rides` baut den aktuellen Renderer im Speicher, öffnet Chrome in einem leeren Testprofil und fährt alle fünf Kurse nacheinander. Alle Anfragen werden direkt aus dem Build und dem lokalen Datenverzeichnis beantwortet. Die Fahrt greift weder auf einen Netzwerkserver noch auf reale Bluetooth-Geräte oder den persönlichen Trainingsspeicher zu.
+`npm run test:rides` baut den aktuellen Renderer im Speicher, öffnet Chrome in einem leeren Testprofil und fährt alle Kurse nacheinander. Alle Anfragen werden direkt aus dem Build und dem lokalen Datenverzeichnis beantwortet. Die Fahrt greift weder auf einen Netzwerkserver noch auf reale Bluetooth-Geräte oder den persönlichen Trainingsspeicher zu.
 
 Vorab `npm ci`, `npm run assets:sync` und `npm run assets:check` ausführen. Für einen abweichenden Paketpfad die Variable `STROM_ASSETS` auf dessen Wurzel setzen. Fehlende Dateien zählen in dieser Prüfung als Fehler, auch wenn sie in der App durch Ersatzgeometrie aufgefangen würden.
 
@@ -56,7 +56,7 @@ Der Grafiktest prüft zusätzlich den Arbeitsspeicher unter Linux. Er startet er
 
 | Umgebungsvariable            | Bedeutung                                                                                                                      |
 | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| `COURSES`                    | Leerzeichengetrennte Liste aus `city north long havel haxterberg`                                                              |
+| `COURSES`                    | Leerzeichengetrennte Liste aus `city north long havel haxterberg seentour`                                                     |
 | `FROM`, `UNTIL`              | In Metern ab Kursanfang. Ende 0 fährt bis kurz nach dem Rundenschluss.                                                         |
 | `STEP`                       | Sekundenschritt pro Frame bis 0,25. Bei 0 folgt die Physik dem Bildtakt mit einer Obergrenze von 0,5 s für einzelne Aussetzer. |
 | `WATTS`                      | Mittlere Leistung in Watt, standardmäßig 177 mit sinusförmiger Variation von ±13 W                                             |
@@ -138,7 +138,7 @@ COURSES=city START_M=290 TARGET_M=250 UNTIL=310 PULSE=band npm run test:app-ride
 COURSES=city START_M=290 TARGET_M=250 UNTIL=310 PULSE=band SHOW_FINISH=0 npm run test:app-rides
 # Den zeitgesteuerten Zieleinlauf prüfen
 COURSES=north START_M=470 TARGET_MINUTES=1 UNTIL=630 PULSE=band npm run test:app-rides
-# Alle fünf Runden vollständig und ohne geplante Unterbrechungen
+# Alle Runden vollständig und ohne geplante Unterbrechungen
 STROM_REPORT="$PWD/.cache/app-laps" npm run test:app-rides
 # Nur Berlin in der Dämmerung, mit einer Unterbrechung
 COURSES=havel LIGHT=dusk DROP=1 STROM_REPORT="$PWD/.cache/berlin-dusk" npm run test:app-rides

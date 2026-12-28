@@ -72,6 +72,8 @@ export default defineConfig({
       output: {
         codeSplitting: {
           groups: [
+            { name: 'seentour-relief', test: /\/src\/paderborn\/lake-relief\.json$/ },
+            { name: 'seentour-umgebung', test: /\/src\/paderborn\/lake-sites\.json$/ },
             { name: 'paderborn-relief', test: /\/src\/paderborn\/relief\.json$/ },
             { name: 'paderborn-umgebung', test: /\/src\/paderborn\/(buildings|trees|streets)\.json$/ },
             { name: 'berliner-kreuzungen', test: /\/src\/eichkamp\/paving\.json(?:\?raw)?$/ },

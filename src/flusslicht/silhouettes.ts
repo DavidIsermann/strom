@@ -3,7 +3,7 @@ import { forestHorizon, treeGrowth } from '../trees/coverage'
 import { reflectedTrees } from './treeCards'
 import { eastBank, westBank } from '../course'
 
-type Shore = readonly { x: number; z: number }[]
+type Shore = readonly { x: number; z: number; waterLine?: number }[]
 type Banks = { eastBank: Shore; westBank: Shore; basins?: readonly Shore[] }
 const cityBanks: Banks = { eastBank, westBank }
 
@@ -82,7 +82,8 @@ function banks({ eastBank, westBank, basins }: Banks, mouth?: THREE.Object3D) {
       if (gap && i > gap.from && i < gap.to) continue
       const start = vertices.length / 3
       const height = gap && i >= gap.to && i <= gap.low ? lowBank : shore === eastBank ? 4.8 : 3.4
-      vertices.push(p.x, 0, p.z, p.x, height, p.z)
+      const base = p.waterLine ?? 0
+      vertices.push(p.x, base, p.z, p.x, p.waterLine === undefined ? height : base + 0.85, p.z)
       colors.push(0.06, 0.069, 0.069, 0.24, 0.24, 0.18)
       if (i && i !== gap?.to) indices.push(start - 2, start - 1, start, start, start - 1, start + 1)
     }
@@ -163,13 +164,13 @@ function lowShore(geo: THREE.BufferGeometry, tone: number) {
   return result
 }
 
-export function silhouettes(sun: THREE.Vector3) {
+export function silhouettes(sun: THREE.Vector3, waterLevel = { value: 0 }) {
   const scene = new THREE.Scene()
   const dusk = { value: false }
   const material = new THREE.ShaderMaterial({
     side: THREE.DoubleSide,
     vertexColors: true,
-    uniforms: { sunlight: { value: sun }, dusk },
+    uniforms: { sunlight: { value: sun }, dusk, waterLevel },
     vertexShader: /* glsl */ `
       uniform vec3 sunlight;
       varying vec3 tint;
@@ -234,13 +235,14 @@ export function silhouettes(sun: THREE.Vector3) {
     fragmentShader: /* glsl */ `
       varying vec3 tint;
       varying float height;
+      uniform float waterLevel;
       uniform bool dusk;
       #ifdef TREE_CARD
         varying vec2 leafUv;
         uniform sampler2D leaves;
       #endif
       void main() {
-        if (height < 0.) discard;
+        if (height < waterLevel) discard;
         vec3 rgb = tint;
         #ifdef TREE_CARD
           vec4 leaf = texture2D(leaves,leafUv);

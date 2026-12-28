@@ -16,6 +16,7 @@ import { circuits, type Circuit } from '../../src/world/course'
 import type { Terrain } from '../../src/world/ground'
 import type { Stage } from '../../src/world/renderer'
 import { havel } from '../../src/world/havel'
+import { seentour } from '../../src/world/seentour'
 import { paderborn } from '../../src/world/paderborn'
 import { urban } from '../../src/world/urban'
 import { grunewald } from './grunewald'
@@ -403,6 +404,34 @@ async function checkHavel(fallback: boolean) {
     for (const stage of all) stage.dispose()
   }
 }
+
+async function checkSeentour(fallback: boolean) {
+  const course = circuits.seentour
+  headless(course, fallback)
+  const woodland = vi.spyOn(trees, 'createTrees')
+  const all = await seentour(course, new T.LoadingManager(), async () => {})
+  try {
+    const checks = inspection(course, true)
+    const forest = woodland.mock.results[0].value
+    expect(all).toContain(forest)
+    for (const stage of all) {
+      // Moving bikes are swept against the player separately in tools/encounters.
+      if (stage === forest || 'sidePass' in stage) continue
+      checks.scan(stage.root, { terrain: stage.root.name === 'Paderborn · Gelände' })
+    }
+    for (const { mesh, label, foliage } of vegetation(course, forest, woodland.mock.calls[0][0]))
+      checks.scan(mesh, { label, foliage })
+    expect(checks.totals['Paderborn · Seen, Lippe und Pader']).toBeGreaterThan(0)
+    await finishInspection(course, fallback, checks)
+  } finally {
+    for (const stage of all) stage.dispose()
+  }
+}
+
+describe(circuits.seentour.title, () => {
+  it('live road, terrain, water and town', () => checkSeentour(false), 120_000)
+  it.skipIf(process.env.STROM_FALLBACK !== '1')('live offline scene', () => checkSeentour(true), 120_000)
+})
 
 async function checkPaderborn(fallback: boolean) {
   const course = circuits.haxterberg

@@ -6,7 +6,7 @@ Acht ruhige Einstellungen aus Düsseldorf und Berlin, zusammen 36 Sekunden in ei
 
 Das geprüfte Datenpaket liefert den fertigen Film samt Startbild. `auftakt.mp4` und `auftakt.webp` kommen wie alle Bilder über das Datenpaket und nicht ins Repository. Die [Anleitung zur Aufnahme](Aufnahme.md) beschreibt Kamera, Standbilder, Clips und Schnitt. Wer Reihenfolge oder Startpunkt ändert, ändert beide Listen. `welcomeFilm.test.ts` vergleicht sie.
 
-## Filme der fünf Strecken
+## Filme der sechs Strecken
 
 Die Seite nach **Workout starten** hat pro Strecke und Tageszeit einen eigenen Film und ein erstes Bild. [Die Aufnahmeliste](routes.mjs) enthält Einstieg in Metern, Tageszeit, lokale Szenenzeit, Leistung und Beispielausrüstung. Die Aufnahmen zeigen verschiedene Abschnitte einer Runde. Das gewählte Outfit und der eigene Startpunkt gelten beim Fahren und in der 3D-Vorschau der Umkleide.
 
@@ -22,7 +22,7 @@ python3 tools/rides/gpu_job.py --wait 1200 --seconds 360 ~/.cache/strom-review/f
   nice -n 16 node tools/welcome/previews.mjs city-sunset havel-day
 ```
 
-Der Befehl legt ein neues Verzeichnis an und gibt dessen Pfad aus. Mit `STROM_FILM_OUTPUT` lässt sich der Zielordner wählen. Ohne Angabe verwendet das Werkzeug `~/.cache/strom-review`. Mit `--all` anstelle der beiden Namen werden alle fünfzehn Filme neu erstellt. Dafür das Zeitlimit auf dem Testrechner erhöhen. Das Werkzeug schreibt weder ins Datenpaket noch in eine installierte App. Die Aufnahmen brauchen keinen Bluetooth-Zugriff und kein persönliches Browserprofil.
+Der Befehl legt ein neues Verzeichnis an und gibt dessen Pfad aus. Mit `STROM_FILM_OUTPUT` lässt sich der Zielordner wählen. Ohne Angabe verwendet das Werkzeug `~/.cache/strom-review`. Mit `--all` anstelle der beiden Namen werden alle achtzehn Filme neu erstellt. Dafür das Zeitlimit auf dem Testrechner erhöhen. Das Werkzeug schreibt weder ins Datenpaket noch in eine installierte App. Die Aufnahmen brauchen keinen Bluetooth-Zugriff und kein persönliches Browserprofil.
 
 ### Paderborn
 
@@ -66,9 +66,25 @@ done
 node tools/welcome/check.mjs "$AUSGABE" haxterberg-day haxterberg-sunset haxterberg-dusk
 ```
 
+#### Paderborner Seentour
+
+Das [Seentour-Paket](https://github.com/DavidIsermann/strom/releases/tag/seentour-previews-v1) enthält die Fahrt am Padersee, die Franz Dirksmeyer-Brücke am Lippesee und Schloss Neuhaus. Die 17.680.320 Byte umfassen drei stumme H.264-Filme und je ein JPEG und WebP pro Film. Die [neun Prüfsummen](seentour.sha256) gehören zu diesem Archiv. Es lässt sich einzeln oder zusätzlich zu Haxterberg installieren.
+
+```sh
+mkdir -p .cache public &&
+  curl -fL 'https://github.com/DavidIsermann/strom/releases/download/seentour-previews-v1/seentour-previews.tar.gz' -o .cache/seentour-previews.tar.gz &&
+  echo '46b3ca92a34a72d3ca52466aee5fdf6237ed87bb11a58e03f7852ee18a0279c0  .cache/seentour-previews.tar.gz' | shasum -a 256 -c - &&
+  tar -xzf .cache/seentour-previews.tar.gz -C public &&
+  (cd public && shasum -a 256 -c ../tools/welcome/seentour.sha256)
+```
+
+Zum eigenen Rendern `node tools/welcome/previews.mjs seentour-day seentour-sunset seentour-dusk` ausführen. Die Menükamera zeigt die Ufer links vom Rad und hebt beim Schloss den Blick zu den Türmen. Der Startfilm bleibt unverändert.
+
+Nach der Installation die Web-App neu bauen. Für jede Lichtstimmung verwendet Strom die vorhandenen Dateien. Ohne Bild zeigt es eine gezeichnete Ansicht, ohne Film bleibt das Bild stehen.
+
 ### Prüfung
 
-Der [Filmtest](check.mjs) prüft ohne Auswahl oder mit `--all` den Einstiegsfilm und alle 15 Streckenfilme samt Startbildern. Einzelne Aufnahmen lassen sich mit ihrem Namen prüfen. Fehlt ein Film oder sein Startbild, schlägt die Prüfung fehl.
+Der [Filmtest](check.mjs) prüft ohne Auswahl den Einstiegsfilm, die 15 Streckenfilme des Datenpakets und vorhandene optionale Aufnahmen samt Startbildern. Mit `--all` sind alle 19 Filme erforderlich. Einzelne Aufnahmen lassen sich mit ihrem Namen prüfen. Fehlt ein Film oder sein Startbild, schlägt die Prüfung fehl.
 
 ```sh
 node tools/welcome/check.mjs public/scenes

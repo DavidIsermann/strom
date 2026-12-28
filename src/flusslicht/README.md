@@ -22,6 +22,10 @@ scene.userData.riverBanks = { eastBank, westBank, basins }
 
 Die Ufer sind offene Linien aus Punkten mit `x` und `z` in Metern. Das optionale `basins` ist ein Array geschlossener Hafenpolygone ohne doppelten Endpunkt. Eine neue Objektreferenz löst beim nächsten Spiegelbild einen Neubau der vereinfachten Ufer aus. Diese Linien bestimmen ausschließlich die gespiegelte Uferkante. Der tatsächliche Umriss des Wassers ergibt sich weiterhin aus dem Gelände.
 
+### Paderborner Seentour
+
+Die [Seen und Flussarme](../paderborn/lakes.ts) haben eigene Wasserspiegel. Eine gemeinsame Geometrie enthält die ausgesparten Inseln und die Höhe jedes Ufers. Die nächste Uferkante zur Kamera bestimmt die Spiegelebene. Andere Höhen verwenden die Himmelsreflexion. Für Rhein und Havel bleibt die Ebene auf y = 0.
+
 ### Hafeneinfahrt
 
 Die Uferlinie der Stadtrunde läuft gerade über die offene Düsseldorfer Hafeneinfahrt. Im Spiegelbild stand dort eine 4,8 m hohe Wand auf dem Wasser, ebenso vor der flachen Lausward. Steht die Gruppe `Hafenmund` in der Szene, ändert `silhouettes.ts` das Ostufer:

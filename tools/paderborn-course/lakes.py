@@ -425,7 +425,7 @@ def build(cache, check):
         ("lake-sites", {"buildings": houses, "trees": trees, "streets": streets}),
         ("lakes", {"water": water}),
         ("shores", waterfront(cache, imagery, relief, path, water)),
-        ("crossings", {"overpasses": overpasses, "lights": lights}),
+        ("lake-crossings", {"overpasses": overpasses, "lights": lights}),
     ]:
         dest = DEST / (name + ".json")
         source = {"attribution": course["attribution"], **data}

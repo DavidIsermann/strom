@@ -11,6 +11,7 @@ export const banner = {
   slim: 0.4,
   /** Height of the panel above the riding line. Raised panels clear the railings on the bridges. */
   low: 0.62,
+  lowered: 0.45,
   raised: 1.5,
   height: 2.33,
   /** Distance between the panel and the centre of its pole. */
@@ -30,7 +31,7 @@ const depth = 2.5,
 const shifts = [0, ...Array.from({ length: 2 * slip }, (_, i) => [(i + 1) / 2, -(i + 1) / 2]).flat()]
 
 /** One stretch of the course with the same free place beside it. `centre` is a distance to the riding line. */
-export type Mount = { from: number; centre: number; width: number; raised: boolean }
+export type Mount = { from: number; centre: number; width: number; raised: boolean; lowered?: boolean }
 export type Mast = {
   side: Side
   /** Cross-section in which the mast stands. Usually that of the line itself. */
@@ -45,15 +46,16 @@ export type Mast = {
 }
 export type Placement = { at: number; section: Section; road: Carriageway; masts: Mast[] }
 
-/** The table reads `metres centre-in-decimetres kind`: w wide, s slim, r raised over a railing, - none. */
+/** The table reads `metres centre-in-decimetres kind`: w wide, s slim, r raised over a railing, u under a bridge, - none. */
 export function readMounts(table: string): Mount[] {
   return table.split(' ').map((entry) => {
-    const [, from, centre, kind] = /^(\d+):(\d*)([wsr-])$/.exec(entry)!
+    const [, from, centre, kind] = /^(\d+):(\d*)([wsru-])$/.exec(entry)!
     return {
       from: +from,
       centre: +centre / 10,
       width: kind === '-' ? 0 : kind === 'w' ? banner.wide : banner.slim,
       raised: kind === 'r',
+      lowered: kind === 'u',
     }
   })
 }
@@ -107,7 +109,8 @@ function mast(course: Circuit, s: number, side: Side, ground: Ground): Mast | un
       }
     if (foot < -depth) return
   }
-  return { side, section, centre, pole, width, bottom: raised ? banner.raised : banner.low, foot }
+  const bottom = raised ? banner.raised : mount.lowered ? banner.lowered : banner.low
+  return { side, section, centre, pole, width, bottom, foot }
 }
 
 /**

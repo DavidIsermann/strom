@@ -62,6 +62,18 @@ describe('public and development data', () => {
     expect(world.missingScenes).toEqual(previews.missingScenes)
   })
 
+  it('detects individual files from the optional Paderborner Seentour download', async () => {
+    const empty = await installedAssets(project)
+    const photo = 'seentour-day.webp'
+    expect(empty.missingScenes).toContain(photo)
+    await writeFile(join(installed, 'scenes', photo), 'view')
+    const partial = await installedAssets(project)
+    expect(partial.id).not.toEqual(empty.id)
+    expect(partial.baseOnly).toBe(true)
+    expect(partial.missingScenes).toEqual(empty.missingScenes.filter((name) => name !== photo))
+    expect(partial.missingScenes).toContain('seentour-day.mp4')
+  })
+
   it('accepts a verified public pack offline and distinguishes it from the current pack', () => {
     expect(run(['sync'])).toContain('0 Dateien übernommen')
     expect(run(['check'])).toContain('Veröffentlichtes Paket')
