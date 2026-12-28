@@ -20,7 +20,7 @@ Roads, elevation and buildings come from open map and survey data, rebuilt for t
 
 ## Your ride
 
-![Cockpit with power, speed, time and map](medien/cockpit.webp)
+![Cockpit with power, speed, time and map](medien/cockpit-en.webp)
 
 - Ride freely, hold a power target or stay in your heart rate range.
 - Set minutes or kilometres and ride for a finish line.
@@ -28,7 +28,7 @@ Roads, elevation and buildings come from open map and survey data, rebuilt for t
 - Choose from seven jerseys and set up colours, name and number.
 - Your rides stay in the browser on your Mac. No account needed.
 
-![Kit room with jerseys and colours](medien/umkleide.webp)
+![Kit room with jerseys and colours](medien/umkleide-en.webp)
 
 ## Install
 
