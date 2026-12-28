@@ -2,7 +2,8 @@
 # requires-python = ">=3.12"
 # dependencies = ["osmium==4.4.0", "numpy==2.5.5", "scipy==1.18.1", "rasterio==1.5.2", "pyproj==3.8.0", "shapely==2.2.0"]
 # ///
-"""Bake a lightweight survey for the Paderborn scene, independent of the release pack."""
+"""Bake a lightweight survey for the Paderborn scene, independent of the release pack.
+Trees and hedges come from plants.py, buildings from tools/paderborn-city."""
 
 import argparse
 import json
@@ -10,13 +11,10 @@ from pathlib import Path
 
 import numpy as np
 import osmium as osm
-import rasterio
 import shapely as geo
 from itinerary import WAYS
 from rasterio.features import rasterize
 from rasterio.transform import Affine
-from scipy.ndimage import gaussian_filter, maximum_filter
-from scipy.spatial import cKDTree
 from shapely.affinity import affine_transform
 from survey import DX, DZ, LAT, LON, ROOT, Relief, project
 
@@ -53,11 +51,9 @@ def read(cache, track):
     roads = track.buffer(88)
     geo.prepare(roads)
     way_ids = set(map(abs, WAYS))
-    fields, trees, streets = [], [], []
+    fields, streets = [], []
     for obj in source:
         if obj.is_node():
-            if obj.tags.get("natural") == "tree":
-                trees.append(project(obj.lon, obj.lat))
             continue
         if obj.is_way():
             road = obj.tags.get("highway")
@@ -94,127 +90,17 @@ def read(cache, track):
         )
         if shape.area > 100:
             fields.append((shape, cover))
-    return fields, trees, streets
-
-
-def surveyed():
-    """Outlines from tools/paderborn-city/lite.py, behind the two leading values that plants() skips."""
-    rows = json.loads((DEST / "buildings.json").read_text())["buildings"]
-    return [[0, 0, *row[4:]] for row in rows]
+    return fields, streets
 
 
 def quantize(coords):
     return np.rint(np.array(coords) * 10).astype(int).ravel().tolist()
 
 
-def airfield_verge(cache, relief, route):
-    """Tree crowns along the west side of the airfield, away from buildings."""
-    # The western approach has scattered trees and a gap in the middle.
-    # Match the peaks in the 1 m canopy to the nearest point of the riding line.
-    index = cKDTree(route)
-    metres = np.r_[0, np.cumsum(np.linalg.norm(np.diff(route, axis=0), axis=1))]
-    tops = {}
-    for e, n in [(483, 5725), (483, 5726), (484, 5725)]:
-        tile = f"1_32_{e}_{n}_1_nw_2023.tif"
-        with rasterio.open(cache / "dom" / ("dom" + tile)) as dom, rasterio.open(
-            cache / "dgm" / ("dgm" + tile)
-        ) as dgm:
-            assert dom.crs == dgm.crs and dom.transform == dgm.transform
-            canopy = gaussian_filter(dom.read(1) - dgm.read(1), 0.85)
-        y, x = np.nonzero((maximum_filter(canopy, 7) == canopy) & (canopy > 4))
-        lon, lat = relief.utm.transform(
-            e * 1000 + x + 0.5, (n + 1) * 1000 - y - 0.5, direction="INVERSE"
-        )
-        points = np.column_stack(project(lon, lat))
-        gaps, indices = index.query(points)
-        for i, gap, p, h in zip(indices, gaps, points, canopy[y, x]):
-            if 4660 < metres[i] < 5500 and 1 < gap < 15 and (i not in tops or h > tops[i][2]):
-                # Keep the measured station and side, leaving room for the cycling cameras.
-                pos = route[i] + (p - route[i]) * max(1, 9.5 / gap)
-                tops[i] = (*pos, h)
-    return list(tops.values())
-
-
-def plants(fields, trees, route, houses, streets, crowns, alme):
-    """Sample actual tree nodes, then fill the woods, parks and hedgerows beside the track."""
-    rng = np.random.default_rng(1069752)
-    index = cKDTree(route)
-    xy = np.array(trees)
-    gap = index.query(xy)[0]
-    xy = xy[(gap > 7.6) & (gap < 140)]
-    height = rng.uniform(7, 15, len(xy))
-    batches = [np.column_stack((xy, height))]
-    for shape, cover in fields:
-        if cover not in (1, 6):
-            continue
-        x1, z1, x2, z2 = shape.bounds
-        if x1 > 3200 or z1 > 8100 or x2 < -4450 or z2 < -1200:
-            continue
-        density = 42 if cover == 6 else 165
-        points = rng.uniform((x1, z1), (x2, z2), (min(80000, round((x2 - x1) * (z2 - z1) / density)), 2))
-        points = points[geo.contains_xy(shape, *points.T)]
-        dist = index.query(points)[0]
-        keep = (dist > 8.5) & (dist < 500) & (rng.random(len(points)) < np.minimum(1, (95 / dist) ** 1.5))
-        h = rng.uniform(8, 18, keep.sum())
-        batches.append(np.column_stack((points[keep], h)))
-    # An irregular hedge interspersed with occasional trees, leaving the summit open.
-    for sign in (-1, 1):
-        p = route[::3]
-        tangent = np.roll(p, -1, axis=0) - np.roll(p, 1, axis=0)
-        right = tangent[:, ::-1] * [-1, 1] / np.linalg.norm(tangent, axis=1)[:, None]
-        d = np.arange(len(p)) * 10.5
-        rural = (
-            ((d > 3660) & (d < 4660))
-            | ((d > 6100) & (d < 8080))
-            | ((d > 9550) & (d < 13350))
-            | ((d > 15300) & (d < 17600))
-            | ((d > 18100) & (d < 20200))
-        )
-        is_tree = rng.random(len(p)) < 0.29
-        gap = np.where(is_tree, rng.uniform(9, 17, len(p)), rng.uniform(6, 8, len(p)))
-        h = np.where(is_tree, rng.uniform(7, 14, len(p)), rng.uniform(1, 2.8, len(p)))
-        # Tall shrubs spread laterally at the height of the photo camera
-        # and the crowd. Reserve the full verge, including on tight bends.
-        room = np.where(is_tree, 8, 5.1 + 1.45 * h)
-        q = p + right * sign * np.maximum(gap, room + 0.2)[:, None]
-        mask = rural & (np.sin(d / 106 + sign * 2) > -0.34) & (index.query(q)[0] > room)
-        batches.append(np.column_stack((q[mask], h[mask])))
-    # In the built-up stretches plant small groups in open gardens. Leave
-    # room for the pavement and entrances, including on the inside of a bend.
-    occupied = geo.STRtree(
-        [geo.Polygon(np.array(row[2:]).reshape(-1, 2) / 10) for row in houses]
-        + [geo.LineString(np.array(line[1:]).reshape(-1, 2) / 10).buffer(line[0] / 2) for line in streets]
-        + [geo.LineString(np.array(alme)[:, :2] / 10).buffer(4.5)]
-    )
-    for sign in (-1, 1):
-        p = route[::4]
-        d = np.arange(len(p)) * 14
-        built = (
-            (d < 3560)
-            | ((d > 8140) & (d < 9220))
-            | ((d > 13420) & (d < 15160))
-            | ((d > 17100) & (d < 18100))
-            | (d > 20500)
-        )
-        tangent = np.roll(p, -1, axis=0) - np.roll(p, 1, axis=0)
-        right = tangent[:, ::-1] * [-1, 1] / np.linalg.norm(tangent, axis=1)[:, None]
-        q = p + right * sign * rng.uniform(8.5, 23, len(p))[:, None]
-        q = q[built & (index.query(q)[0] > 8.5)]
-        distance = occupied.query_nearest(geo.points(q), return_distance=True, all_matches=False)[1]
-        q = q[distance > 3]
-        batches.append(np.column_stack((q, rng.uniform(5, 11, len(q)))))
-    # Apply the same exclusion to the entire scene, including woodland and roadside hedges.
-    # Test rounded positions so the coordinates sent to the renderer still clear the asphalt.
-    wood = np.rint(np.vstack([*batches, crowns]) * 10).astype(int)
-    gaps = occupied.query_nearest(geo.points(wood[:, :2] / 10), return_distance=True, all_matches=False)[1]
-    return wood[gaps > np.where(wood[:, 2] < 40, 1.6, 0.65)].tolist()
-
-
 def build(cache, check):
     course = json.loads((ROOT / "src/paderborn-course/data.json").read_text())
     path = np.cumsum(np.array(course["deltas"]), axis=0)[:, :2] / 1000
-    fields, trees, streets = read(cache, geo.LinearRing(path))
-    houses = surveyed()
+    fields, streets = read(cache, geo.LinearRing(path))
     relief = Relief(cache)
     x, z = np.meshgrid(X + STEP * np.arange(WIDTH), Z + STEP * np.arange(DEPTH))
     heights = relief(np.column_stack((x.ravel(), z.ravel()))).reshape(x.shape)
@@ -229,11 +115,8 @@ def build(cache, check):
     cover[square & (cover == 0)] = 4
     table = np.rint(heights * 10).astype(int) * 10 + cover
     grid = {"x": X, "z": Z, "step": STEP, "cells": table.tolist()}
-    crowns = airfield_verge(cache, relief, path)
-    wood = plants(fields, trees, path, houses, streets, crowns, course["alme"])
     for name, data in [
         ("relief", grid),
-        ("trees", {"trees": wood}),
         ("streets", {"streets": streets}),
     ]:
         dest = DEST / (name + ".json")
@@ -245,7 +128,7 @@ def build(cache, check):
         else:
             dest.write_text(text)
         print(name, dest.stat().st_size)
-    print(len(houses), "buildings,", len(wood), "plants,", len(streets), "side roads")
+    print(len(streets), "side roads")
 
 
 if __name__ == "__main__":

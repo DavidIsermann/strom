@@ -1,5 +1,4 @@
 import * as T from 'three'
-import { createTrees, type Plant } from '../trees'
 import type { Checkpoint } from '../world/assembly'
 import type { Stage } from '../world/renderer'
 import { disposeGroup, Surface } from '../world/geometry'
@@ -7,7 +6,6 @@ import { Path, seeded } from '../world/path'
 import type { Field } from './field'
 import { buildings } from './buildings.json'
 import { streets } from './streets.json'
-import { trees } from './trees.json'
 import { grain } from './terrain'
 
 /** One shared window atlas. The night mask illuminates individual rooms. */
@@ -305,6 +303,12 @@ function centre(outline: Point[]) {
   return { x: x / (3 * area), z: z / (3 * area) }
 }
 
+/** True if a landmark stands in place of this house. */
+export function replaced(row: number[], sites: readonly { x: number; z: number; radius: number }[]) {
+  const { x, z } = centre(footprint(row))
+  return sites.some((e) => (e.x - x) ** 2 + (e.z - z) ** 2 <= e.radius ** 2)
+}
+
 /** Houses for an installation without the data package. Same survey, simple facades. */
 export async function fallback(
   ground: Ground,
@@ -330,10 +334,7 @@ export async function fallback(
   })
   const lots = new Map<string, number[][]>()
   for (const row of buildings) {
-    if (exclusions.length) {
-      const { x, z } = centre(footprint(row))
-      if (exclusions.some((e) => (e.x - x) ** 2 + (e.z - z) ** 2 <= e.radius ** 2)) continue
-    }
+    if (replaced(row, exclusions)) continue
     const cell = Math.floor(row[4] / 10 / CELL) + ',' + Math.floor(row[5] / 10 / CELL)
     const group = lots.get(cell)
     if (group) group.push(row)
@@ -432,22 +433,4 @@ export function sideStreets({ ground }: Field): Stage {
       disposeGroup(root)
     },
   }
-}
-
-export function woodland({ ground }: Field) {
-  const forest = createTrees(
-    trees.map(([a, b, h]): Plant => {
-      const x = a / 10,
-        z = b / 10
-      return {
-        x,
-        z,
-        y: ground(x, z) - 0.23,
-        height: h / 10,
-        kind: h < 40 ? 'bush' : h > 158 ? 'poplar' : 'plane',
-      }
-    }),
-  )
-  forest.root.name = 'Paderborn · Alleen, Hecken und Talwald'
-  return forest
 }

@@ -7,7 +7,8 @@ import { createLandmarks, exclusions } from '../paderborn/landmarks'
 import { places } from '../paderborn/places'
 import { createValleyRoad, streetLights } from '../paderborn/road'
 import { landscape } from '../paderborn/terrain'
-import { sideStreets, woodland } from '../paderborn/town'
+import { sideStreets } from '../paderborn/town'
+import { vegetation } from '../paderborn/vegetation'
 import type { Checkpoint } from './assembly'
 import type { Circuit } from './course'
 import type { InstallFinish } from './finishScene'
@@ -36,7 +37,7 @@ export async function paderborn(
     stages.push(places(course, field))
     stages.push(createLandmarks(course, field))
     await step()
-    stages.push(woodland(field))
+    stages.push(...(await vegetation(course, field.ground, exclusions, step)))
     await step('people')
     stages.push(createCyclingLife(course, field.ground))
     if (installFinish) stages.push(installFinish(field.ground))

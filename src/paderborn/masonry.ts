@@ -54,7 +54,7 @@ function reliefs(): Relief[] {
     const far = Math.min(width - (u - Math.floor(u / width) * width), 16 - v)
     const inside = ramp(0.6, 2.4, Math.min(edge, far + 0.4))
     const own = units.at(column, row + header * 29)
-    const burnt = own < -0.4 ? -0.16 : 0
+    const burnt = own < -0.4 ? -0.08 : 0
     return {
       height: inside * (2.3 + own) + 0.5 * grit.at(x, y) * inside,
       tone: 0.5 + 0.24 * own + burnt + 0.09 * fine.smooth(x, y) + 0.07 * grit.at(x, y),

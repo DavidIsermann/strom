@@ -59,18 +59,6 @@ export const exclusions: { x: number; z: number; radius: number }[] = [
   [99, 323.9, 1.5],
 ].map(([x, z, radius]) => ({ x, z, radius }))
 
-/** Filter for the rows of buildings.json: height, kind, then x and z in decimetres. */
-export function replaced(row: number[]) {
-  const n = (row.length - 2) / 2
-  let x = 0,
-    z = 0
-  for (let i = 2; i < row.length; i += 2) {
-    x += row[i] / 10 / n
-    z += row[i + 1] / 10 / n
-  }
-  return exclusions.some((c) => Math.hypot(x - c.x, z - c.z) < c.radius)
-}
-
 export function createLandmarks(course: Circuit, field: Field): Stage {
   const root = new Group()
   root.name = 'Paderborn · Wahrzeichen'

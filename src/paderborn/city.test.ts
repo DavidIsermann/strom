@@ -69,10 +69,10 @@ describe('Paderborn city', () => {
     const material = mesh.material as MeshLambertMaterial
     material.onBeforeCompile(program as never, {} as never)
     expect(program.vertexShader).toContain('riseFromGround(transformed);')
-    expect(program.fragmentShader).toContain('float occupied=style==10.')
-    expect(program.uniforms.havelDusk.value).toBe(false)
+    expect(program.fragmentShader).toContain('float occupied=style==10. && part>0.')
+    expect(program.uniforms.facadeDusk.value).toBe(false)
     city.setDusk?.(true)
-    expect(program.uniforms.havelDusk.value).toBe(true)
+    expect(program.uniforms.facadeDusk.value).toBe(true)
     const disposed = [mesh.geometry, material].map((item) => vi.spyOn(item, 'dispose'))
     city.dispose()
     city.dispose()

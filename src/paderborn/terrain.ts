@@ -3,13 +3,10 @@ import { disposeGroup, Surface } from '../world/geometry'
 import type { Circuit } from '../world/course'
 import type { Checkpoint } from '../world/assembly'
 import { seeded } from '../world/path'
-import { cells, depth, north, step, west, width, type Field } from './field'
+import { depth, north, step, west, width, type Field } from './field'
+import { groundMaterial } from './vegetation/ground'
 
-const palette = [0x87964e, 0x708741, 0xabaf56, 0xc3a766, 0x8c8a78, 0x91a158, 0x4e622f, 0x557061].map(
-  (n) => new T.Color(n),
-)
-
-/** Repeating fine grain for the grass and stubble, also in the offline build. */
+/** Repeating fine grain for paths, roofs and verges, also in the offline build. */
 export function grain(seed: number, amount: number) {
   const random = seeded(seed)
   const size = 256
@@ -32,11 +29,8 @@ export function grain(seed: number, amount: number) {
  * the grid tightens to 3 m, returning to the same bilinear edges at the seam. */
 function tile(field: Field, x0: number, z0: number, size: number, material: T.Material) {
   const coords: number[] = [],
-    colors: number[] = [],
-    indices: number[] = [],
-    uv: number[] = []
+    indices: number[] = []
   const vertices = new Map<number, number>()
-  const rand = seeded((z0 + 1) * 65537 + x0)
   function vertex(i: number, j: number) {
     const key = (j * 4096 + i) * 8
     const found = vertices.get(key)
@@ -46,10 +40,6 @@ function tile(field: Field, x0: number, z0: number, size: number, material: T.Ma
     const x = west + i * step,
       z = north + j * step
     coords.push(x, field.ground(x, z), z)
-    uv.push(x / 8, z / 8)
-    const c = palette[cells[Math.round(j)][Math.round(i)] % 10]
-    const light = 0.85 + rand() * 0.21
-    colors.push(c.r * light, c.g * light, c.b * light)
     return n
   }
   for (let j = z0; j < Math.min(z0 + size, depth); j++) {
@@ -70,8 +60,6 @@ function tile(field: Field, x0: number, z0: number, size: number, material: T.Ma
   }
   const geo = new T.BufferGeometry()
   geo.setAttribute('position', new T.Float32BufferAttribute(coords, 3))
-  geo.setAttribute('color', new T.Float32BufferAttribute(colors, 3))
-  geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
   geo.setIndex(indices)
   geo.computeVertexNormals()
   geo.computeBoundingSphere()
@@ -84,16 +72,11 @@ function tile(field: Field, x0: number, z0: number, size: number, material: T.Ma
 export async function landscape(course: Circuit, field: Field, step: Checkpoint) {
   const root = new T.Group()
   root.name = 'Paderborn · Gelände'
-  const material = new T.MeshStandardMaterial({
-    vertexColors: true,
-    roughness: 1,
-    map: grain(438, 0.52),
-  })
-  material.userData.roadLight = true
+  const soil = await groundMaterial()
   const span = 24
   try {
     for (let j = 0; j < depth; j += span) {
-      for (let i = 0; i < width; i += span) root.add(tile(field, i, j, span, material))
+      for (let i = 0; i < width; i += span) root.add(tile(field, i, j, span, soil.material))
       if (j % (span * 3) === 0) await step()
     }
     const { westBank: left, eastBank: right } = course.geography
@@ -110,10 +93,12 @@ export async function landscape(course: Circuit, field: Field, step: Checkpoint)
       update() {},
       dispose() {
         disposeGroup(root)
+        soil.dispose()
       },
     }
   } catch (e) {
     disposeGroup(root)
+    soil.dispose()
     throw e
   }
 }
