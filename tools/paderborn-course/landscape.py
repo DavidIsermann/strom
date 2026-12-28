@@ -43,9 +43,9 @@ def kind(tags):
     return 0
 
 
-def read(cache, track):
+def read(cache, track, file="paderborn.osm.pbf", itinerary=WAYS, landmarks=None, airfield=True):
     source = (
-        osm.FileProcessor(cache / "paderborn.osm.pbf", thread_pool=osm.io.ThreadPool(1))
+        osm.FileProcessor(cache / file, thread_pool=osm.io.ThreadPool(1))
         .with_locations("sparse_mem_array")
         .with_areas(osm.filter.KeyFilter(*TYPES))
         .with_filter(osm.filter.KeyFilter(*TYPES, "highway"))
@@ -56,7 +56,7 @@ def read(cache, track):
     keep_free = track.buffer(5.5)
     for area in (corridor, roads, keep_free):
         geo.prepare(area)
-    way_ids = set(map(abs, WAYS))
+    way_ids = set(map(abs, itinerary))
     fields, houses, trees, streets = [], [], [], []
     for obj in source:
         if obj.is_node():
@@ -101,9 +101,13 @@ def read(cache, track):
             if shape.area > 100:
                 fields.append((shape, cover))
             continue
+        if landmarks is not None and obj.orig_id() in landmarks:
+            # Hand-built sights still exclude treetops from the surface model.
+            landmarks[obj.orig_id()] = shape
+            continue
         if bldg in ("roof", "greenhouse", "carport", "hut", "shed", "garages", "garage"):
             continue
-        if not corridor.intersects(shape) and obj.tags.get("aeroway") != "hangar":
+        if not corridor.intersects(shape) and not (airfield and obj.tags.get("aeroway") == "hangar"):
             continue
         for part in shape.geoms:
             if part.area < 32 or not part.is_valid:
@@ -129,6 +133,9 @@ def read(cache, track):
             if obj.from_way() and obj.orig_id() == 101340973:
                 # Schloß Hamborn. DOM1 puts the eaves at 11–12 m and the ridge at 16–17 m.
                 metres, style = 11.5, 3
+            if obj.from_way() and obj.orig_id() in (127169137, 127169138, 160826374, 173566716):
+                # Reithalle, Marstall and Schlosswache in the Neuhaus park.
+                style = 4 if obj.tags.get("roof:colour") == "grey" else 5
             houses.append(
                 [
                     round(np.clip(metres, 3.5, 28) * 10),

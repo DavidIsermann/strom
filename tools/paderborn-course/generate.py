@@ -18,19 +18,23 @@ from shapely import LineString
 from survey import DATUM, DX, DZ, LAT, LON, ROOT, Relief, project
 
 
-def itinerary(cache):
-    reader = osm.FileProcessor(cache / "paderborn.osm.pbf").with_locations("sparse_mem_array")
+def route_ways(source, order, clips=None, extra_surfaces=()):
+    reader = osm.FileProcessor(source).with_locations("sparse_mem_array")
     ways = {}
     for w in reader.with_filter(osm.filter.EntityFilter(osm.osm.WAY)).with_filter(
-        osm.filter.IdFilter(list(map(abs, WAYS)))
+        osm.filter.IdFilter(list(map(abs, order)))
     ):
         ways[w.id] = (dict(w.tags), [(n.ref, *project(n.lon, n.lat)) for n in w.nodes])
-    nodes, bridges = [], []
-    for wid in WAYS:
+    for wid in order:
         t, points = ways[abs(wid)]
         if wid < 0:
             points = points[::-1]
-        one = t.get("oneway:bicycle", t.get("oneway"))
+        if clips and wid in clips:
+            refs = [p[0] for p in points]
+            a, b = clips[wid]
+            points = points[refs.index(a) : refs.index(b) + 1]
+            assert len(points) > 1, wid
+        one = t.get("oneway:bicycle", t.get("oneway", "yes" if t.get("junction") == "roundabout" else None))
         assert one not in (("yes", "1", "true") if wid < 0 else ("-1",)), wid
         assert t["highway"] in {
             "track",
@@ -40,18 +44,25 @@ def itinerary(cache):
             "service",
             "unclassified",
             "tertiary",
+            "secondary",
             "living_street",
             "residential",
             "footway",
         }, wid
-        assert t.get("surface") in (None, "sett", "asphalt", "concrete", "paving_stones", "wood"), wid
+        assert t.get("surface") in (None, "sett", "asphalt", "concrete", "paving_stones", "wood", *extra_surfaces), wid
         assert t.get("bicycle") not in ("no", "private", "dismount", "use_sidepath"), wid
         if t["highway"] in ("pedestrian", "footway") or t.get("access") in ("private", "no", "destination"):
             assert t.get("bicycle") in ("yes", "designated"), wid
+        yield t, points
+
+
+def itinerary(cache):
+    nodes, bridges = [], []
+    for t, points in route_ways(cache / "paderborn.osm.pbf", WAYS):
         if t.get("bridge") == "yes":
             bridges.append((points[0][0], points[-1][0]))
         if nodes:
-            assert nodes[-1] == points[0], wid
+            assert nodes[-1] == points[0], points[0][0]
         nodes.extend(points[bool(nodes) :])
     assert nodes[-1] == nodes[0]
     nodes.pop()

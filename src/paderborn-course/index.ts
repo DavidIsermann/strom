@@ -1,4 +1,5 @@
 import { offset, Path, tangent, type XYZ } from '../world/path'
+import { unpack } from './deltas'
 import survey from './data.json' with { type: 'json' }
 
 const { alme, decks, deltas } = survey
@@ -12,18 +13,7 @@ export const project = (lat: number, lon: number, y = 0): XYZ => ({
   y,
 })
 
-function unpack() {
-  let x = 0,
-    z = 0,
-    y = 0
-  return deltas.map(([east, south, rise]) => {
-    x += east
-    z += south
-    y += rise
-    return { x: x / 1000, z: z / 1000, y: y / 1000 }
-  })
-}
-export const route = unpack()
+export const route = unpack(deltas)
 const path = new Path(route)
 export const segments = [
   { name: 'Maspernplatz', index: 0 },
