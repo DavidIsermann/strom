@@ -11,7 +11,7 @@ npm run assets:sync
 npm run dev
 ```
 
-[Entwicklungsansicht](http://localhost:5187/entdecken/). Die Bilder und Lichtwerte in `public/panorama/` bleiben außerhalb von Git. Den Satz vom 28. Dezember gibt es unter macOS und Linux zusätzlich unter `~/.local/share/strom/references/entdecken-20261228/panorama`. Dort prüfen auf dem Mac `shasum -a 256 -c ../media.sha256` und unter Linux `sha256sum -c ../media.sha256` die zehn Dateien. Fehlt eine Aufnahme, überspringt die Seite diese Station bis zum nächsten Formatwechsel. Beim Drehen des Displays bleibt der Ort unter der Fahrerin erhalten.
+[Entwicklungsansicht](http://localhost:5187/entdecken/). Die Bilder und Lichtwerte in `public/panorama/` bleiben außerhalb von Git. Fehlt eine Aufnahme, überspringt die Seite diese Station bis zum nächsten Formatwechsel. Beim Drehen des Displays bleibt der Ort unter der Fahrerin erhalten.
 
 Scrollen bewegt den Bildwechsel in beide Richtungen. Die Pfeiltasten links und rechts wechseln die Szene, die vier Markierungen wählen sie direkt. Die übrigen Scrolltasten bleiben beim Browser. Die Pause hält die Trittbewegung an. Bei reduzierter Bewegung beginnt die Seite im Stand und schaltet die Szenen ohne Wischeffekt um. Ohne WebGL 2 übernimmt das freigestellte Standbild dieselbe Fläche.
 

@@ -64,7 +64,7 @@ Zum Übertragen vom Rechenrechner und zum erneuten Packen aus den zwei lokalen
 WAV-Mastern mit Python, NumPy und FFmpeg stehen folgende Befehle zur Verfügung.
 
 ```sh
-rsync -az host:.cache/strom-assets/atmo/ public/atmo/
+npm run assets:sync
 python3 tools/ambience/pack.py stadt-und-rad.wav cafe-und-deich.wav
 ```
 

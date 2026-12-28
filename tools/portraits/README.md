@@ -23,7 +23,7 @@ Der zweite Befehl lädt das Originalpaket und die benötigten Morphziele.
 Der dritte Befehl schneidet je Variante ausschließlich Kopf und Hals aus, passt Augen,
 Haare, Augenbrauen und Wimpern an und rechnet auf der GPU 192 Tiefenbilder pro Variante.
 Mit `--proof` und einem Verzeichnis außerhalb des Projekts entstehen lokale Kontrollbilder.
-Auf dem Mac genügt danach `rsync -az host:.cache/strom-assets/portraits/ public/portraits/`.
+Fertige Porträts holt `npm run assets:sync`.
 Die großen Quelldateien, das Paket und Renderbilder bleiben außerhalb von Git.
 
 ## Laufzeit

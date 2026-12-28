@@ -134,6 +134,7 @@ Zum Wiederherstellen im Zielbrowser unter **Dashboard → Sicherung → Sicherun
 
 ## Weiterentwicklung
 
+- [Eine neue Stadt hinzufügen](Adding-a-city.md) und [Datenquellen](Data-sources.md), beide auf Englisch
 - [Architektur](Architektur.md)
 - [Stadtstrecken](../src/course/README.md), [Nordschleife](../src/long-course/README.md) und [Havelrunde](../src/havel-course/README.md)
 - [Trainingsauswertung](../src/trends/README.md) und [Testfahrten im Renderer](../tools/rides/README.md)

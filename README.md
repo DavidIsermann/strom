@@ -84,7 +84,11 @@ node native/mac-app/build.mjs
 | `tools`                                   | Scripts that turn open map and survey data into the world                        |
 | `docs`                                    | Developer notes, mostly in German. Start with [Entwicklung](docs/Entwicklung.md) |
 
-Bug reports and ideas are welcome as [issues](../../issues). This repository receives a snapshot with every release.
+## Add your city
+
+You can bring your own city to Strom. [Adding a city](docs/Adding-a-city.md) explains the whole way, from the first research and open survey data to buildings, trees and the comparison with aerial images. [Data sources](docs/Data-sources.md) lists where to find the data. If you work with a coding agent, it finds the ground rules in [AGENTS.md](AGENTS.md).
+
+Bug reports and ideas are welcome as [issues](../../issues). This repository receives a snapshot with every release, so we carry accepted pull requests over by hand.
 
 ## Licences
 
