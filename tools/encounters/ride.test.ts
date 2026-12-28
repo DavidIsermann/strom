@@ -135,7 +135,7 @@ for (const course of Object.values(circuits))
         sweep(course, (test) => {
           const counts = paderbornVisitors(course, test)
           console.info(course.id, counts)
-          expect(counts).toEqual({ walk: 101, run: 17, sit: 43, stand: 57, dogs: 3 })
+          expect(counts).toEqual({ walk: 102, run: 17, sit: 43, stand: 57, dogs: 3 })
         })
       })
     if (course.region !== 'duesseldorf') return

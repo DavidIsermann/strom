@@ -479,7 +479,7 @@ class Builder:
     def hedges(self):
         """Measured hedges, open in front of every door and clear of trunks and furniture."""
         out, length = [], 0
-        stations = [s for s in np.arange(0, self.line.length, 3) if self.line.lane(s)[0] in ("street", "square")]
+        stations = [s for s in np.arange(0, self.line.length, 3) if self.line.lane(s)[0] == "street"]
         half = 0.35
         # The drawn pavement is wider than some real ones, so a hedge may move behind its edge.
         rim = EDGE + 0.05 + half
@@ -488,6 +488,9 @@ class Builder:
         paths = geo.STRtree([box(d[:2] + 6 * d[2:], d[2:], 12, 1.5) for d in doors])
         fences = geo.STRtree([g for g in self.site.placed if g.length > 2.4 and g.area / g.length < 0.09])
         for line, height in front_gardens.hedges(self, stations):
+            # On the squares these lines are planters and café chairs, not hedges.
+            if any(self.line.lane(self.line.project(p)[0])[0] == "square" for p in line.coords):
+                continue
             points = []
             for p in geo.segmentize(line, 2).coords:
                 s, right, gap = self.line.project(p)
