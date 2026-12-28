@@ -2,6 +2,7 @@ import type { LoadingManager } from 'three'
 import { createCyclingLife } from '../cycling-life'
 import { airfield } from '../paderborn/airfield'
 import { createField } from '../paderborn/field'
+import { createLandmarks, replaced } from '../paderborn/landmarks'
 import { places } from '../paderborn/places'
 import { createValleyRoad, streetLights } from '../paderborn/road'
 import { landscape } from '../paderborn/terrain'
@@ -25,11 +26,12 @@ export async function paderborn(
     await step('route')
     stages.push(createValleyRoad(course, manager))
     await step('buildings')
-    stages.push(await district(field, step))
+    stages.push(await district(field, step, replaced))
     await step('places')
     stages.push(streetLights(course))
     stages.push(airfield(course, field))
     stages.push(places(course, field))
+    stages.push(createLandmarks(course, field))
     await step()
     stages.push(woodland(field))
     await step('people')

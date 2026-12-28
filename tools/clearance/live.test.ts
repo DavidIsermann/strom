@@ -416,6 +416,7 @@ async function checkPaderborn(fallback: boolean) {
     for (const { mesh, label, foliage } of vegetation(course, forest, woodland.mock.calls[0][0]))
       checks.scan(mesh, { label, foliage })
     expect(checks.totals['Flugplatz Paderborn-Haxterberg']).toBeGreaterThan(0)
+    expect(checks.totals['Paderborn · Wahrzeichen']).toBeGreaterThan(0)
     await finishInspection(course, fallback, checks)
   } finally {
     for (const stage of all) stage.dispose()

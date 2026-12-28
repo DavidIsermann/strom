@@ -203,7 +203,7 @@ function house(
   }
 }
 
-export async function district(field: Field, step: Checkpoint) {
+export async function district(field: Field, step: Checkpoint, skip = (_row: number[]) => false) {
   const root = new T.Group()
   root.name = 'Paderborn · Altstadt, Hamborn, Borchen und Wewer'
   const material = new T.MeshStandardMaterial({
@@ -234,7 +234,9 @@ export async function district(field: Field, step: Checkpoint) {
     for (const group of lots.values()) {
       const wall = empty(),
         roof = empty()
-      for (const row of group) house(row, field.ground, wall, roof, rand)
+      // Skipped houses still take their colour draws, so the others keep theirs.
+      for (const row of group)
+        house(row, field.ground, skip(row) ? empty() : wall, skip(row) ? empty() : roof, rand)
       mesh(root, wall, material, 'Fassaden')
       mesh(root, roof, slate, 'Dächer')
       count += group.length
