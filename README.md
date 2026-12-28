@@ -1,18 +1,19 @@
 <p align="center"><img src="medien/strom-marke.svg" width="120" alt="Strom logo"></p>
 <h1 align="center">Strom</h1>
 <p align="center"><b>The urban cycling app for your indoor trainer.</b><br>Ride through Düsseldorf and Berlin in 3D, right on your Mac.</p>
+<p align="center"><i>Very early version 0.1</i></p>
 <p align="center"><b>Version 0.1 for Mac is on its way.</b> The download will appear under <a href="../../releases">Releases</a>.</p>
 
-![Riding along the Rhine in Düsseldorf](medien/rheinufer.jpg)
+![Riding into the evening sun on the Rhine promenade in Düsseldorf](medien/sonne.jpg)
 
 ## Two cities, four loops
 
-| Loop                | Where                   | Distance | Climbing |
-| ------------------- | ----------------------- | -------- | -------- |
-| Rheinrunde          | Düsseldorf              | 9.1 km   | 32 m     |
-| Löricker Runde      | Düsseldorf              | 13.2 km  | 35 m     |
-| Große Rheinschleife | Düsseldorf to Uerdingen | 36.9 km  | 65 m     |
-| Havelrunde          | Berlin                  | 22.1 km  | 153 m    |
+| Loop                | Where                 | Distance | Climbing |
+| ------------------- | --------------------- | -------- | -------- |
+| Rheinrunde          | Düsseldorf            | 9.1 km   | 32 m     |
+| Löricker Runde      | Düsseldorf            | 13.2 km  | 35 m     |
+| Große Rheinschleife | Düsseldorf to Krefeld | 36.9 km  | 65 m     |
+| Havelrunde          | Berlin                | 22.1 km  | 153 m    |
 
 Roads, elevation and buildings come from open map and survey data, rebuilt for the game.
 
@@ -36,12 +37,14 @@ You need a Mac with Apple silicon, macOS 13 or later and Google Chrome. To train
 2. Open Strom. macOS says it cannot verify the app. Click **Done**.
 3. In **System Settings > Privacy & Security**, choose **Open Anyway** next to Strom. You do this once, because Strom is not notarised by Apple yet.
 
-## What 0.1 cannot do yet
+## This is a very early version
 
-- The app is in German for now.
-- Strom can control resistance, but this has not been tried on a real trainer yet. The app always asks first.
-- Riding together only works on the same local network.
-- On smaller Macs the picture can briefly stutter in large windows.
+Strom 0.1 is a first look. Expect rough edges, and please [open an issue](../../issues) when something breaks.
+
+- **One trainer so far.** We have checked a single indoor trainer, and only reading its power and speed. Resistance control has only run in simulation. The app asks before it takes over.
+- **Garmin, Apple and other brands are untested.** Watches, sensors and trainers with standard Bluetooth profiles may work. There is no Apple Watch app.
+- **No online multiplayer yet.** Two people can ride together only on the same local network. Riding with friends in other places is planned.
+- **Mac and Chrome only.** On smaller Macs the picture can stutter in large windows.
 
 ## Data and licences
 
