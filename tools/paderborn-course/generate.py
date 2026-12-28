@@ -31,8 +31,8 @@ DECKS = [
     [(-14, 23.86), (0, 24.06), (28, 24.03), (35, 23.94)],  # Heinz-Nixdorf-Ring
     [(-4, 6.36), (1, 6.12), (7, 6.17), (11, 6.24)],  # Pader
 ]
-# The cycle bridge beside the B 64 starts well before the mapped way.
-LONGER = {5: -14}
+# DGM1 falls towards the water before the mapped start of these two bridges over the Alme.
+LONGER = {4: -4, 5: -14}
 
 # Between Markt and Grube the mapped way hugs the western wall and the rounded corner would
 # cut through a house. LoD2 leaves a lane of 9 m, so ride in the middle of it.

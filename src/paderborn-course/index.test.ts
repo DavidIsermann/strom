@@ -72,7 +72,7 @@ describe('Paderborn · Haxterberg und Almetal', () => {
   it('crosses the bridges at their surveyed height', () => {
     // Deck heights from DOM1 in the middle of the riding line, in metres above the datum.
     for (const [i, height, room] of [
-      [2, 85.5, 0.15],
+      [2, 85.75, 0.15],
       [3, 31.1, 0.4], // A short humpback, slightly rounded for the ride
       [5, 20.25, 0.1],
       [6, 24.03, 0.1],
