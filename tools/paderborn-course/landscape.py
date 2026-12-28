@@ -6,7 +6,6 @@
 
 import argparse
 import json
-import re
 from pathlib import Path
 
 import numpy as np
@@ -51,13 +50,10 @@ def read(cache, track):
         .with_filter(osm.filter.KeyFilter(*TYPES, "highway"))
     )
     factory = osm.geom.WKBFactory()
-    corridor = track.buffer(260)
     roads = track.buffer(88)
-    keep_free = track.buffer(5.5)
-    for area in (corridor, roads, keep_free):
-        geo.prepare(area)
+    geo.prepare(roads)
     way_ids = set(map(abs, WAYS))
-    fields, houses, trees, streets = [], [], [], []
+    fields, trees, streets = [], [], []
     for obj in source:
         if obj.is_node():
             if obj.tags.get("natural") == "tree":
@@ -90,53 +86,21 @@ def read(cache, track):
             continue
         if not obj.is_area():
             continue
-        bldg = obj.tags.get("building")
         cover = kind(obj.tags)
-        if not bldg and not cover:
+        if obj.tags.get("building") or not cover:
             continue
         shape = affine_transform(
             geo.from_wkb(factory.create_multipolygon(obj)), [DX, 0, 0, -DZ, -LON * DX, LAT * DZ]
         )
-        if not bldg:
-            if shape.area > 100:
-                fields.append((shape, cover))
-            continue
-        if bldg in ("roof", "greenhouse", "carport", "hut", "shed", "garages", "garage"):
-            continue
-        if not corridor.intersects(shape) and obj.tags.get("aeroway") != "hangar":
-            continue
-        for part in shape.geoms:
-            if part.area < 32 or not part.is_valid:
-                continue
-            distance = part.distance(track)
-            if distance > 110 and part.area < 150:
-                continue
-            if keep_free.intersects(part):
-                # Clip the occasional projecting facade where an indoor bend was rounded.
-                part = max(geo.get_parts(part.difference(keep_free)), key=lambda g: g.area, default=None)
-                if part is None or part.area < 36:
-                    continue
-            outline = part.simplify(0.52 if distance < 75 else 1.6)
-            if outline.geom_type != "Polygon" or outline.distance(track) < 4.9:
-                continue
-            floors = obj.tags.get("building:levels", "")
-            height = re.match(r"[0-9.]+", obj.tags.get("height", ""))
-            high = bldg in ("church", "cathedral", "chapel")
-            flat = obj.tags.get("roof:shape") == "flat" or bldg in ("industrial", "commercial", "warehouse")
-            levels = int(floors) if floors.isdigit() else 3 if part.area > 240 and not flat else 2
-            metres = float(height.group()) if height else 15 if high else levels * 3.25 + 0.5
-            style = 2 if high else 0 if flat else 1
-            if obj.from_way() and obj.orig_id() == 101340973:
-                # Schloß Hamborn. DOM1 puts the eaves at 11–12 m and the ridge at 16–17 m.
-                metres, style = 11.5, 3
-            houses.append(
-                [
-                    round(np.clip(metres, 3.5, 28) * 10),
-                    style,
-                    *quantize(list(outline.exterior.coords)[:-1]),
-                ]
-            )
-    return fields, houses, trees, streets
+        if shape.area > 100:
+            fields.append((shape, cover))
+    return fields, trees, streets
+
+
+def surveyed():
+    """Outlines from tools/paderborn-city/lite.py, behind the two leading values that plants() skips."""
+    rows = json.loads((DEST / "buildings.json").read_text())["buildings"]
+    return [[0, 0, *row[4:]] for row in rows]
 
 
 def quantize(coords):
@@ -249,7 +213,8 @@ def plants(fields, trees, route, houses, streets, crowns, alme):
 def build(cache, check):
     course = json.loads((ROOT / "src/paderborn-course/data.json").read_text())
     path = np.cumsum(np.array(course["deltas"]), axis=0)[:, :2] / 1000
-    fields, houses, trees, streets = read(cache, geo.LinearRing(path))
+    fields, trees, streets = read(cache, geo.LinearRing(path))
+    houses = surveyed()
     relief = Relief(cache)
     x, z = np.meshgrid(X + STEP * np.arange(WIDTH), Z + STEP * np.arange(DEPTH))
     heights = relief(np.column_stack((x.ravel(), z.ravel()))).reshape(x.shape)
@@ -268,7 +233,6 @@ def build(cache, check):
     wood = plants(fields, trees, path, houses, streets, crowns, course["alme"])
     for name, data in [
         ("relief", grid),
-        ("buildings", {"buildings": houses}),
         ("trees", {"trees": wood}),
         ("streets", {"streets": streets}),
     ]:

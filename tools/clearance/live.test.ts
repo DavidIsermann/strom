@@ -408,6 +408,11 @@ async function checkPaderborn(fallback: boolean) {
     const checks = inspection(course, true)
     const forest = woodland.mock.results[0].value
     expect(all).toContain(forest)
+    const city = all.find((s) => s.root.name === 'Paderborn · Altstadt, Hamborn, Borchen und Wewer')!
+    // Without the package the first run checks the same simple houses as the second.
+    const packed = !fallback && existsSync(join(assets, 'paderborn/stadt.bin'))
+    expect(city.root.children.some((mesh) => mesh.name === 'Paderborn 0')).toBe(packed)
+    console.info('Paderborn buildings:', packed ? 'LoD2 package' : 'fallback')
     for (const stage of all) {
       // Moving bikes are swept against the player separately in tools/encounters.
       if (stage === forest || 'sidePass' in stage) continue
