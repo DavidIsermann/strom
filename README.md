@@ -2,6 +2,7 @@
 <h1 align="center">Strom</h1>
 <p align="center"><b>The urban cycling app for your indoor trainer.</b><br>Ride through Düsseldorf and Berlin in 3D, right on your Mac.</p>
 <p align="center"><i>Very early version 0.1</i></p>
+<p align="center"><a href="https://jwckr.github.io/strom/"><b>See it in motion</b></a></p>
 <p align="center"><b>Version 0.1 for Mac is on its way.</b> The download will appear under <a href="../../releases">Releases</a>.</p>
 
 ![Riding into the evening sun on the Rhine promenade in Düsseldorf](medien/sonne.jpg)
@@ -42,7 +43,7 @@ You need a Mac with Apple silicon, macOS 13 or later and Google Chrome. To train
 Strom 0.1 is a first look. Expect rough edges, and please [open an issue](../../issues) when something breaks.
 
 - **One trainer so far.** We have checked a single indoor trainer, and only reading its power and speed. Resistance control has only run in simulation. The app asks before it takes over.
-- **Garmin, Apple and other brands are untested.** Watches, sensors and trainers with standard Bluetooth profiles may work. There is no Apple Watch app.
+- **WHOOP works, other brands are untested.** Heart rate from a WHOOP band has been tested and works. Watches, sensors and trainers from Garmin, Apple and other brands have not been tried yet. Devices with standard Bluetooth profiles may work. There is no Apple Watch app.
 - **No online multiplayer yet.** Two people can ride together only on the same local network. Riding with friends in other places is planned.
 - **Mac and Chrome only.** On smaller Macs the picture can stutter in large windows.
 
