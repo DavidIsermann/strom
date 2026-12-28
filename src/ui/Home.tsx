@@ -1,3 +1,4 @@
+import { hasFilm } from './routeMedia'
 import { t } from '../i18n'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from 'react'
 import { circuits, type RouteId } from '../world/course'
@@ -26,7 +27,7 @@ import {
   SunHorizon,
   MoonStars,
 } from './icons'
-import { km, elapsed } from './format'
+import { km, elapsed, routeLines } from './format'
 import { LanePainter, lean, measure, track, type Light } from './lanes'
 import { Curtain, neighbour, routeOrder } from './curtain'
 import { settle, useMenuReturn } from './menuReturn'
@@ -243,7 +244,7 @@ export function Home(props: HomeProps) {
 
   const { u, width, height, narrow } = size
   const { top } = track(size)
-  const words = shown.title.split(' ')
+  const words = routeLines(shown.title)
   const longest = Math.max(...words.map((w) => w.length))
   const heading = narrow
     ? Math.min(92 * u, (width - 56 * u) / (longest * 0.49))
@@ -364,13 +365,15 @@ export function Home(props: HomeProps) {
             <div>
               <div className="take">
                 <img alt="" draggable={false} />
-                {(!welcome || !film || props.backdrop) && (course.id === id || picked === id) && (
-                  <RouteFilm
-                    key={ride.light}
-                    src={'/scenes/' + id + '-' + ride.light + '.mp4'}
-                    paused={props.pauseFilm}
-                  />
-                )}
+                {hasFilm(id) &&
+                  (!welcome || !film || props.backdrop) &&
+                  (course.id === id || picked === id) && (
+                    <RouteFilm
+                      key={ride.light}
+                      src={'/scenes/' + id + '-' + ride.light + '.mp4'}
+                      paused={props.pauseFilm}
+                    />
+                  )}
               </div>
               <i />
             </div>

@@ -7,7 +7,13 @@ const empty = localMap({ shared: [], near: [], overview: [] })
 const maps: Partial<Record<Region, Promise<void>>> = {}
 const ready: Partial<Record<Region, Layer>> = {}
 
-// The two coordinate systems overlap around (0,0). Never draw a cached base from the
+const layers = {
+  berlin: () => import('../cartography/berlin'),
+  duesseldorf: () => import('../cartography'),
+  paderborn: () => import('../cartography/paderborn'),
+} satisfies Record<Region, () => Promise<{ cartography: Layer }>>
+
+// The local coordinate systems overlap around (0,0). Never draw a cached base from the
 // other city. Route, bridges and marker remain interactive during a slow or failed import.
 export function useCartography(region: Region) {
   const [, refresh] = useReducer((n: number) => n + 1, 0)
@@ -16,9 +22,7 @@ export function useCartography(region: Region) {
     if (data) return
     let alive = true
     const load = () => {
-      const job = (maps[region] ??= (
-        region === 'berlin' ? import('../cartography/berlin') : import('../cartography')
-      )
+      const job = (maps[region] ??= layers[region]()
         .then((module) => {
           ready[region] = module.cartography
         })

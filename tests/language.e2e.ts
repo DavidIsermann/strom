@@ -15,7 +15,9 @@ async function readable(page: Page) {
   })
 }
 async function expectEnglish(page: Page) {
-  const left = (await readable(page)).split('\n').filter((line) => german.test(line))
+  // Keep the official route name in both languages, including its conjunction.
+  const text = (await readable(page)).replaceAll('Haxterberg und Almetal', '')
+  const left = text.split('\n').filter((line) => german.test(line))
   expect(left).toEqual([])
 }
 
@@ -37,6 +39,7 @@ test('switches to English in the settings and keeps it, with every page translat
 
   await button('Start workout').click()
   await expect(button('Plan route')).toBeVisible()
+  await expect(button('Haxterberg und Almetal')).toBeVisible()
   await expectEnglish(page)
   for (const name of ['Route', 'Dashboard', 'Kit room']) {
     await button(name).click()

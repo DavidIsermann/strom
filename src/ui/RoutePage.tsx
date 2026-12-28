@@ -26,7 +26,7 @@ import { useCartography } from './mapData'
 import { atlasRiver, elevation, type Stop } from './routeModel'
 import { along, clamp, colors, mix, type Point, type Size } from './lanes'
 import { useLanePage } from './lanePage'
-import { distance, grade, km } from './format'
+import { distance, grade, km, routeLines } from './format'
 import './route-page.css'
 
 const steps = 400,
@@ -43,10 +43,11 @@ const named: Record<Circuit['id'], string[]> = {
     'Rheinbrücke Uerdingen',
     'Kaiserswerth',
   ],
+  haxterberg: ['Maspernplatz', 'Haxterberg', 'Schloß Hamborn', 'Borchen', 'Wewer'],
   havel: ['Havelchaussee', 'Grunewaldturm', 'Stößenseebrücke', 'Heerstraße', 'Messe Süd'],
 }
-const margin = { city: 2400, north: 2400, long: 3400, havel: 2900 }
-const turn = { city: 0.62, north: 0.55, long: -0.42, havel: 0.5 }
+const margin = { city: 2400, north: 2400, long: 3400, havel: 2900, haxterberg: 2700 }
+const turn = { city: 0.62, north: 0.55, long: -0.42, havel: 0.5, haxterberg: 0.3 }
 
 function survey(course: Circuit) {
   const points = Array.from({ length: steps }, (_, i) => {
@@ -133,13 +134,13 @@ function paintGround(
   line(paths.minor, 'rgba(190,225,210,.32)', 1.3)
   line(paths.rail, 'rgba(190,225,210,.16)', 1.2, [7, 6])
   line(paths.major, 'rgba(215,240,228,.6)', 2.2)
-  if (course.region !== 'berlin') {
+  if (course.region === 'duesseldorf') {
     const river = atlasRiver()
     area(river, '#136a69')
     line(river, 'rgba(95,208,170,.5)', 1.6)
   }
   const bridges =
-    course.region === 'berlin'
+    course.region !== 'duesseldorf'
       ? course.geography.bridges
       : [...circuits.city.geography.bridges, ...circuits.long.geography.bridges]
   line(
@@ -335,7 +336,9 @@ export function RoutePage(props: RoutePageProps) {
     props
   const { page, canvas: laneCanvas, painter, size: measured } = useLanePage()
   // A phone on its side has room for a map beside the text, but not below it.
-  const stacked = !live || measured.width < 520 || measured.width < measured.height * 1.16
+  const landscape = measured.width >= 520 && measured.width >= measured.height * 1.16
+  const compact = landscape && measured.height < 630 && !live && !plan
+  const stacked = !landscape || (!live && !compact)
   const size = useMemo(
     () => (measured.narrow && !stacked ? { ...measured, narrow: false } : measured),
     [measured, stacked],
@@ -666,9 +669,9 @@ export function RoutePage(props: RoutePageProps) {
     wasListed.current = listed
   }, [listed, current, size, planning, page])
 
-  const words = course.title.split(' ')
+  const words = routeLines(course.title)
   const longest = Math.max(...words.map((w) => w.length))
-  const oneLine = live && (height < 680 || (narrow && height < 820))
+  const oneLine = live ? height < 680 || (narrow && height < 820) : compact || (narrow && height < 735)
   const heading = oneLine
     ? Math.min(
         (narrow ? 58 : 78) * u,
@@ -689,6 +692,7 @@ export function RoutePage(props: RoutePageProps) {
             : t('Strecken', 'Routes')
       }
       data-narrow={narrow || undefined}
+      data-compact={compact || undefined}
       style={{ '--u': u + 'px', '--profile-height': strip.height + 'px' } as CSSProperties}
       onCancel={(e) => {
         e.preventDefault()

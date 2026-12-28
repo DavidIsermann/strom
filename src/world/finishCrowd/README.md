@@ -14,7 +14,7 @@ Drei bis acht Menschen stehen neben dem Ziel, blicken in Fahrtrichtung zur ankom
 
 Zwei Dreiergruppen und ein Paar stehen höchstens 11 m vor oder hinter der Linie. Passt eine Gruppe nicht, rückt sie weiter oder wechselt die Seite. Aus einer Dreiergruppe kann ein Paar werden. Zwischen zwei Standplätzen bleiben mindestens 90 cm, auch in der Kurveninnenseite. Die vordere Gruppe hat eine winkende Person dabei. Bei weniger als drei Personen bleibt das Ziel leer.
 
-[zones.ts](./zones.ts) nennt den freien Streifen für jeden Meter der vier Runden. Er stammt aus einer Vermessung der kompletten Szenen und hält Abstand zu:
+[zones.ts](./zones.ts) nennt den freien Streifen für jeden Meter der fünf Runden. Er stammt aus einer Vermessung der kompletten Szenen und hält Abstand zu:
 
 - Fahrbahn aller Runden und Richtungen, Fahrkameras und freier Kamera
 - Bauten, Bäumen, Fußwegen, Kaikanten, Böschungen und Wasser
@@ -33,12 +33,13 @@ Masten und Gruppe benutzen dieselbe auf einen Mikrometer gerundete Position inne
 
 Grundlage der Ausschnitte sind die Daten der [OpenStreetMap-Mitwirkenden](https://www.openstreetmap.org/copyright) unter [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Dazu gehören die Wiese 149844682, Rheinweg 38571754, Radweg 1073987540, Ufermauern 96725520 und 985239547, Uferpfad 985239492, Kastanien 2894500960 bis 2894500975 und Grasinsel 1036897565. Die Umrisse stehen unter derselben Lizenz. Die Höhen stammen aus dem DGM1 von Geobasis NRW und Geoportal Berlin.
 
-| Strecke        | alle acht | drei bis sieben | niemand |
-| -------------- | --------- | --------------- | ------- |
-| Rheinrunde     | 19 %      | 25 %            | 56 %    |
-| Löricker Runde | 15 %      | 25 %            | 60 %    |
-| Große Schleife | 23 %      | 23 %            | 54 %    |
-| Havelrunde     | 27 %      | 29 %            | 44 %    |
+| Strecke                | alle acht | drei bis sieben | niemand |
+| ---------------------- | --------- | --------------- | ------- |
+| Rheinrunde             | 19 %      | 25 %            | 56 %    |
+| Löricker Runde         | 15 %      | 25 %            | 60 %    |
+| Große Schleife         | 23 %      | 23 %            | 54 %    |
+| Havelrunde             | 27 %      | 29 %            | 44 %    |
+| Haxterberg und Almetal | 78,3 %    | 15,2 %          | 6,5 %   |
 
 Stichprobe der Zielpositionen im Spiel. Der Gewinn durch die Einzelplätze, gemessen alle 17 m:
 
@@ -80,7 +81,7 @@ nice -n 18 npx vitest run src/world/finishCrowd --maxWorkers=1
 
 Geprüft werden Lebenszyklus, geteilte Kleidung und ihre Freigabe, Runden, Budget, Haltungen ohne Durchdringung und alle Standplätze. Mit `STROM_ASSETS` gilt das für das DGM1, sonst für das Ersatzgelände.
 
-Nach Änderungen an Strecke, Bauwerken, Pflanzen oder Figuren neu vermessen. `-t` wählt eine Strecke, jeder Lauf dauert etwa eine Minute.
+Nach Änderungen an Strecke, Bauwerken, Pflanzen oder Figuren neu vermessen. `-t` wählt eine Strecke, die Neuberechnung der Paderborner Streifen dauert auf einem M1 Pro knapp fünf Minuten.
 
 ```sh
 mkdir -p .cache

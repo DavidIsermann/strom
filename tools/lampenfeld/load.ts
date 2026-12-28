@@ -1,3 +1,4 @@
+import { streetLights } from '../../src/paderborn/road'
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import * as T from 'three'
@@ -42,6 +43,7 @@ function load(course: Circuit): Promise<Stage[]> {
       ? new Response(new Uint8Array(await readFile(join(assets, path))))
       : new Response(null, { status: 404 }),
   )
+  if (course.id === 'haxterberg') return Promise.resolve([streetLights(course)])
   return course.id === 'havel' ? havel(course) : course.id === 'long' ? country(course) : urban(course)
 }
 

@@ -86,7 +86,7 @@ async function simulate(route: RouteId, source: Source) {
   ride.previewAt(startM)
   assert.equal(ride.warning, '')
   let bike = await connect(ride, 'trainer', name)
-  const separateBelt = trainer && (route === 'long' || route === 'havel')
+  const separateBelt = trainer && route !== 'city' && route !== 'north'
   let belt = separateBelt ? await connect(ride, 'heart') : undefined
   const startedAt = Date.now()
   ride.start(source)

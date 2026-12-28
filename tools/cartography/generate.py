@@ -2,7 +2,7 @@
 # requires-python = ">=3.13"
 # dependencies = ["osmium==4.4.0", "shapely==2.2.0"]
 # ///
-"""Bake local SVG paths from the Rhine or Havel OSM extract. See src/cartography/README.md."""
+"""Bake local SVG paths from a regional OSM extract. See src/cartography/README.md."""
 
 import argparse
 import json
@@ -18,10 +18,12 @@ OUTPUT = Path(__file__).resolve().parents[2] / "src/cartography/map.json"
 # Leave room for a square overview centred on the long course.
 BOUNDS = {
     "rhine": geo.box(-14000, -17500, 5000, 3500),
+    "paderborn": geo.box(-7100, -3150, 5500, 10700),
     "havel": geo.box(-7100, -5350, 5350, 9250),
 }
 PROJECTIONS = {
     "rhine": (6.77, 51.23, 69700, 111250),
+    "paderborn": (8.751818, 51.723106, 69130, 111260),
     "havel": (13.25, 52.49, 67900, 111270),
 }
 AREA_KEYS = ("landuse", "natural", "leisure", "waterway")
@@ -201,7 +203,10 @@ def add(groups, name, d, bounds):
 
 
 def build(raw, region):
-    if region == "havel":
+    if region == "paderborn":
+        raw["water"].extend(raw["river"])
+        focus = geo.box(-4900, -1200, 3500, 8400)
+    elif region == "havel":
         # A long channel through lakes with several islands and side arms.
         # Keep *all* water surfaces and their holes in the same OSM layer.
         raw["water"].extend(raw["river"])
@@ -245,7 +250,7 @@ if __name__ == "__main__":
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
     if args.output is None:
-        args.output = OUTPUT.with_name("havel.json") if args.region == "havel" else OUTPUT
+        args.output = OUTPUT if args.region == "rhine" else OUTPUT.with_name(args.region + ".json")
     data = {
         "attribution": "© OpenStreetMap contributors",
         "license": "https://opendatacommons.org/licenses/odbl/1-0/",

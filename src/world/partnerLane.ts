@@ -80,6 +80,7 @@ const passers: Record<Circuit['id'], readonly Band[]> = {
     [36232, 36314, 1.6],
     [36632, 36766, 2],
   ],
+  haxterberg: [],
   havel: [],
 }
 

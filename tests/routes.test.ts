@@ -18,6 +18,10 @@ describe.each(Object.values(circuits))('$title', (course) => {
       expect(stops.map((s) => s.name)).toEqual(
         expect.arrayContaining(['Rheinkilometer 759', 'Blick zur Arena']),
       )
+    } else if (course.region === 'paderborn') {
+      expect(stops.map((s) => s.name)).toEqual(
+        expect.arrayContaining(['Maspernplatz', 'Flugplatz Haxterberg', 'Borchen', 'Wewer']),
+      )
     } else if (course.region === 'berlin') {
       expect(stops.map((s) => s.name)).toEqual(
         expect.arrayContaining([
@@ -38,9 +42,18 @@ describe.each(Object.values(circuits))('$title', (course) => {
     }
   })
 
-  it('converts from the local river datum to NHN along the loop', () => {
+  it('converts from the local height datum to NHN along the loop', () => {
     const water = (at: number) => elevation(course, at) - course.position(at).y
-    expect(water(0)).toBeCloseTo(course.id === 'havel' ? 29.38 : course.id === 'long' ? 27.68 : 27.7, 1)
+    expect(water(0)).toBeCloseTo(
+      course.region === 'paderborn'
+        ? 100
+        : course.id === 'havel'
+          ? 29.38
+          : course.id === 'long'
+            ? 27.68
+            : 27.7,
+      1,
+    )
     if (course.id === 'long')
       expect(water(course.splits.find((s) => s.name === 'Mündelheimer Felder')!.at)).toBeCloseTo(23.4)
     expect(elevation(course, course.length)).toBeCloseTo(elevation(course, 0))

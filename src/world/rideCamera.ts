@@ -12,6 +12,7 @@ function squeeze(s: number, from: number, through: number, blend = 62) {
 
 export function leftClearance(course: Circuit, metres: number) {
   const s = wrap(metres, course.length)
+  if (course.id === 'haxterberg') return 2.12
   if (course.id === 'havel' || course.id === 'long') {
     // Stay on the rider's side of both rails, including the ramps. An eye
     // above the upper bar can still look through the lower bars at the wheels.
@@ -62,6 +63,21 @@ export function rideCamera(
   const ahead = pov ? 15 : side ? 0.6 : wide ? 4.8 : 3.35
   const aimHeight = pov ? 1.08 : side ? 1.04 : wide ? 1.42 : 1.33
   const fov = pov ? 65 : side ? 45 : wide ? 57 : 49.5
+
+  if (course.id === 'haxterberg' && !reduced && !pov && !side) {
+    const look = squeeze(wrap(s, course.length), 4841, 4881, 69)
+    if (look) {
+      return {
+        eye: offset(course.at(s - d, 5), over + 2.4 * look, height + 0.6 * look),
+        target: offset(
+          course.at(s + ahead, 5),
+          0.45 - (wide ? 3.3 : 2.4) * look,
+          aimHeight + 0.12 * look,
+        ),
+        fov: fov + 3 * look,
+      }
+    }
+  }
 
   if (course.id === 'havel' && !reduced && !pov && !side) {
     const rel = wrap(s, course.length)

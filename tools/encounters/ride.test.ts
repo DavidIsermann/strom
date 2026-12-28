@@ -72,7 +72,13 @@ it('catches a walk through the closing edge even when both endpoints are clear',
   ).toThrow(/runner.*24/)
 })
 
-const expected = { city: [14, 15], north: [19, 21], long: [46, 50], havel: [32, 37] }
+const expected = {
+  city: [14, 15],
+  north: [19, 21],
+  long: [46, 50],
+  havel: [32, 37],
+  haxterberg: [33, 38],
+}
 for (const course of Object.values(circuits))
   describe(course.title, () => {
     let ground: Ground
@@ -123,6 +129,7 @@ for (const course of Object.values(circuits))
       }, 60_000)
       return
     }
+    if (course.region !== 'duesseldorf') return
     it('sweeps every walking segment and turn, including stationary visitors', () => {
       // Only the quay artwork needs a browser.
       vi.spyOn(TextureLoader.prototype, 'load').mockImplementation(() => new Texture<HTMLImageElement>())

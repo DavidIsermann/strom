@@ -64,7 +64,7 @@ Please add your region here once you have worked with its data.
 
 ### Germany: North Rhine-Westphalia
 
-Used for the three loops in and around Düsseldorf. The same products cover the entire state, so Cologne, Münster or Paderborn work the same way. Everything below is from Geobasis NRW under [DL-DE Zero 2.0](https://www.govdata.de/dl-de/zero-2-0), without registration.
+Used for the three loops in and around Düsseldorf and for [Haxterberg und Almetal in Paderborn](../src/paderborn-course/README.md). The latter combines the Detmold map extract with 90 DGM1 and eight DOM1 tiles. The [source checksums](../tools/paderborn-course/sources.sha256) pin both inputs. Everything below is from Geobasis NRW under [DL-DE Zero 2.0](https://www.govdata.de/dl-de/zero-2-0), without registration.
 
 | Product              | Folder on `https://www.opengeodata.nrw.de/produkte/geobasis/`                                                      | File name                              |
 | -------------------- | ------------------------------------------------------------------------------------------------------------------ | -------------------------------------- |
