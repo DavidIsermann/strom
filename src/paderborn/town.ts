@@ -4,7 +4,9 @@ import type { Checkpoint } from '../world/assembly'
 import { disposeGroup, Surface } from '../world/geometry'
 import { Path, seeded } from '../world/path'
 import type { Field } from './field'
-import { buildings, streets, trees } from './sites.json'
+import { buildings } from './buildings.json'
+import { streets } from './streets.json'
+import { trees } from './trees.json'
 import { grain } from './terrain'
 
 /** One shared window atlas. The night mask illuminates individual rooms. */

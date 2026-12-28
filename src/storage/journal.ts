@@ -1,7 +1,7 @@
 import { t } from '../i18n'
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb'
 import { RideEngine, type RideFrame, type RideSnapshot } from '../ride'
-import { circuits, type RouteId } from '../world/course'
+import { circuits, limitFrom, type RouteId } from '../world/course'
 import { activitySensors, type SensorStats } from '../trends/metrics'
 import type { StoredWorkout } from '../workout'
 
@@ -271,5 +271,11 @@ export class Journal {
 }
 
 export function restoreEngine({ entry, samples }: Activity) {
-  return RideEngine.restore(entry.state, (d) => circuits[entry.route].gradeAt(entry.startM + d), samples)
+  const course = circuits[entry.route]
+  return RideEngine.restore(
+    entry.state,
+    (d) => course.gradeAt(entry.startM + d),
+    samples,
+    limitFrom(course, entry.startM),
+  )
 }

@@ -25,7 +25,7 @@ export default defineConfig({
         codeSplitting: {
           groups: [
             { name: 'paderborn-relief', test: /\/src\/paderborn\/relief\.json$/ },
-            { name: 'paderborn-umgebung', test: /\/src\/paderborn\/sites\.json$/ },
+            { name: 'paderborn-umgebung', test: /\/src\/paderborn\/(buildings|trees|streets)\.json$/ },
             { name: 'berliner-kreuzungen', test: /\/src\/eichkamp\/paving\.json(?:\?raw)?$/ },
             { name: 'berliner-wald', test: /\/src\/grunewald\/stands\.csv(?:\?raw)?$/ },
             { name: 'berliner-relief', test: /\/src\/havel-terrain\/contours\.ts$/ },

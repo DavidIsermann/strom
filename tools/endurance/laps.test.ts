@@ -4,7 +4,7 @@ import { RideEngine, type Reading, type RideFrame } from '../../src/ride'
 import { completeSeconds, restoreEngine, type Break, type Source } from '../../src/storage/journal'
 import { recordedPulseZone } from '../../src/training/analysis'
 import { DrinkSequence } from '../../src/training/drink'
-import { circuits, type Circuit, type RouteId } from '../../src/world/course'
+import { circuits, limitFrom, type Circuit, type RouteId } from '../../src/world/course'
 import { verifyDownloads } from './download'
 import { connect, crash, d100, ftms, isolate, target, TestRide } from './rig'
 
@@ -94,7 +94,7 @@ async function simulate(route: RouteId, source: Source) {
 
   // The same readings without journal, pauses or crashes. Every tick of the ride has to
   // match it exactly, so a lost or repeated interval shows up at once.
-  const reference = new RideEngine(rider, (d) => course.gradeAt(startM + d))
+  const reference = new RideEngine(rider, (d) => course.gradeAt(startM + d), limitFrom(course, startM))
   const frames = [reference.frame]
   const inputs: { power: number; rpm: number; speed: number; bpm: number }[] = []
   let bpm = 90

@@ -1,6 +1,6 @@
 // Browser-side full-scene test. No BLE, media input, user profile or journal.
 import { createWorld } from '../../src/world/renderer'
-import { circuits } from '../../src/world/course'
+import { circuits, limitFrom } from '../../src/world/course'
 import { defaults } from '../../src/training/profile'
 import { RideEngine } from '../../src/ride'
 import { DrinkSequence } from '../../src/training/drink'
@@ -121,7 +121,7 @@ export async function lap({
     rider: { ...defaults.rider, kit, athlete },
   }
   const course = circuits[route]
-  const engine = new RideEngine(profile, (d) => course.grade(d + from))
+  const engine = new RideEngine(profile, (d) => course.grade(d + from), limitFrom(course, from))
   const drink = new DrinkSequence()
   drink.reset(0, true)
   const canvas = document.querySelector('canvas')

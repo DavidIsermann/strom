@@ -1,5 +1,5 @@
 import { createWorld } from '../../src/world/renderer'
-import { circuits } from '../../src/world/course'
+import { circuits, limitFrom } from '../../src/world/course'
 import { defaults } from '../../src/training/profile'
 import { RideEngine } from '../../src/ride'
 import { fps, viewport } from './routes.mjs'
@@ -9,7 +9,7 @@ import { fps, viewport } from './routes.mjs'
 function start(profile, course, at, powerW) {
   let origin = at - 145
   for (let i = 0; i < 5; i++) {
-    const engine = new RideEngine(profile, (d) => course.grade(d + origin))
+    const engine = new RideEngine(profile, (d) => course.grade(d + origin), limitFrom(course, origin))
     const { distanceM } = engine.advance(20, { powerW, cadenceRpm: 82 })
     if (i === 4) return { engine, origin }
     origin = at - distanceM

@@ -14,6 +14,7 @@ import {
 } from '../course'
 import { quaySections } from '../quayside/sections'
 import { quayProfile } from '../terrain/quay'
+import { cornerSpeed } from './cornerSpeed'
 import { offset, Path, wrap } from './path'
 
 export const riverEast = new Path(eastBank, false)
@@ -37,6 +38,11 @@ export const havelViews = {
   fair: 20212,
   terminus: 22092,
 } as const
+/** The speed limit of a ride that began `startM` along the course. */
+export function limitFrom({ limitAt }: Circuit, startM: number) {
+  return limitAt && ((distance: number) => limitAt(startM + distance))
+}
+
 export class Circuit extends Path {
   readonly geography
   get region(): Region {
@@ -80,6 +86,14 @@ export class Circuit extends Path {
     )
   }
   gradeAt = (distance: number) => this.grade(distance)
+
+  private corners?: (distance: number) => number
+  /** Brakes ahead of tight bends. Only the Haxterberg has a hairpin below a 13 % descent.
+   * The other loops stay without a limit, so their recorded rides replay unchanged. */
+  get limitAt() {
+    if (this.id === 'haxterberg') this.corners ??= cornerSpeed(this)
+    return this.corners
+  }
 
   progress(distance: number) {
     const pos = wrap(distance, this.length)

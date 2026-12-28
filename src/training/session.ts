@@ -19,7 +19,7 @@ import {
 } from '../storage/journal'
 import { rememberRecording, reserveRecording } from '../storage/ownership'
 import { isNewerWorkout } from '../storage/archive/format'
-import { circuits, wittlaer759 } from '../world/course'
+import { circuits, limitFrom, wittlaer759 } from '../world/course'
 import { clamp } from '../world/path'
 import type { Motion } from '../world/renderer'
 import { normalize, PlannedStarts, readProfile, writeProfile, type Profile } from './profile'
@@ -547,7 +547,11 @@ export class Workout {
         pulseZone: target && { target, measuredSeconds: 0, inZoneSeconds: 0 },
       },
       finish: new FinishPosition(this.finishPlan, finishRoad(circuits[route], this.profile)),
-      engine: new RideEngine({ ftp, weightKg, bikeKg }, (d) => circuits[route].gradeAt(startM + d)),
+      engine: new RideEngine(
+        { ftp, weightKg, bikeKg },
+        (d) => circuits[route].gradeAt(startM + d),
+        limitFrom(circuits[route], startM),
+      ),
       revision: 0,
       persisted: 0,
       unconfirmed: [],

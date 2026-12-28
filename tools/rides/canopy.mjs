@@ -1,6 +1,6 @@
 // Standalone QA entry. Not loaded by the shipped app or by benchmark laps.
 import { createWorld } from '../../src/world/renderer'
-import { circuits } from '../../src/world/course'
+import { circuits, limitFrom } from '../../src/world/course'
 import { defaults } from '../../src/training/profile'
 import { RideEngine } from '../../src/ride'
 import { compareCanopy, comparePasses } from './canopy-comparison.mjs'
@@ -35,7 +35,7 @@ export async function lap({ route }) {
   let origin = start - 145,
     engine
   for (let n = 0; n < 5; n++) {
-    engine = new RideEngine(profile, (d) => course.grade(d + origin))
+    engine = new RideEngine(profile, (d) => course.grade(d + origin), limitFrom(course, origin))
     const f = engine.advance(20, { powerW: watts, cadenceRpm: 82 })
     if (n < 4) origin = start - f.distanceM
   }

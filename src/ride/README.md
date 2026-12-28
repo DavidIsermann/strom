@@ -67,4 +67,10 @@ Die Simulation löst die Leistungsbilanz für die mittlere Geschwindigkeit in Sc
 50 ms. Eine begrenzte Antriebskraft ermöglicht das Anfahren ohne Division durch null.
 Beim Ausrollen endet der Weg spätestens am Stillstand. Modellannahmen sind 220 N maximale
 Antriebskraft, 97 % Wirkungsgrad, Crr 0,004, CdA 0,32 m², Luftdichte 1,225 kg/m³ und
-g = 9,81 m/s². Wind, Bremsen, Lagerreibung und rotierende Massen sind nicht separat modelliert.
+g = 9,81 m/s². Wind, Lagerreibung und rotierende Massen sind nicht separat modelliert.
+
+Optional begrenzt `limitAt(distanceM)` das Tempo in m/s vor engen Kurven. Das Rad bremst mit höchstens
+2,2 m/s². Leistung, Arbeit und Rollensteuerung bleiben davon unberührt, nur virtuelles Tempo, Weg und
+Zeit pro Runde ändern sich. `limitAt` steht beim Fortsetzen als viertes Argument von `restore`.
+[cornerSpeed](../world/cornerSpeed.ts) leitet die Grenze aus dem Kurvenradius ab. Bisher nutzt sie nur die
+Paderborner Runde. Ohne die Funktion rechnet die Engine unverändert.

@@ -32,7 +32,7 @@ export function exampleRide(id: string, now: number): Activity {
   const date = new Date(now)
   date.setDate(date.getDate() - offset)
   const startedAt = date.setHours(16 + ((i * 3) % 5), (17 + i * 7) % 60, 0, 0)
-  const engine = new RideEngine({ weightKg: 74, bikeKg: 8, ftp: 240 }, circuits[route].gradeAt)
+  const engine = new RideEngine({ weightKg: 74, bikeKg: 8, ftp: 240 }, circuits[route].gradeAt, circuits[route].limitAt)
   const seconds = minutes * 60 + ((17 * i) % 52)
   for (let t = 0; t < seconds; t++) {
     const variation = 11 * Math.sin(t * 0.02) + 6 * Math.sin(t * 0.28) + 4 * Math.cos(t * 0.17)

@@ -268,7 +268,9 @@ def build(cache, check):
     wood = plants(fields, trees, path, houses, streets, crowns, course["alme"])
     for name, data in [
         ("relief", grid),
-        ("sites", {"buildings": houses, "trees": wood, "streets": streets}),
+        ("buildings", {"buildings": houses}),
+        ("trees", {"trees": wood}),
+        ("streets", {"streets": streets}),
     ]:
         dest = DEST / (name + ".json")
         source = {"attribution": course["attribution"], **data}
