@@ -402,19 +402,33 @@ async function checkHavel(fallback: boolean) {
 async function checkPaderborn(fallback: boolean) {
   const course = circuits.haxterberg
   headless(course, fallback)
-  const woodland = vi.spyOn(trees, 'createTrees')
+  const hedges = vi.spyOn(groves, 'renderTrees')
   const all = await paderborn(course, new T.LoadingManager(), async () => {})
   try {
     const checks = inspection(course, true)
-    const forest = woodland.mock.results[0].value
-    expect(all).toContain(forest)
+    const stage = (name: string) => {
+      const current = all.find((s) => s.root.name === name)
+      if (!current?.root.children.length) throw new Error('Missing live Paderborn stage ' + name)
+      return current
+    }
+    const forest = stage('Paderborn · Laubwald und Gärten')
+    const open = stage('Paderborn · Hecken und Straßenbäume')
+    // Grasses and herbs live on the graphics chip. src/paderborn/vegetation checks each footprint.
+    const verge = stage('Paderborn · Wegrain und Waldboden')
     for (const stage of all) {
       // Moving bikes are swept against the player separately in tools/encounters.
-      if (stage === forest || 'sidePass' in stage) continue
+      if (stage === forest || stage === open || stage === verge || 'sidePass' in stage) continue
       checks.scan(stage.root, { terrain: stage.root.name === 'Paderborn · Gelände' })
     }
-    for (const { mesh, label, foliage } of vegetation(course, forest, woodland.mock.calls[0][0]))
+    for (const { mesh, label, foliage } of vegetation(course, open, hedges.mock.calls[0][0]))
       checks.scan(mesh, { label, foliage })
+    for (const mesh of grunewald(course, forest)) {
+      try {
+        checks.scan(mesh, { foliage: true })
+      } finally {
+        mesh.geometry.dispose()
+      }
+    }
     expect(checks.totals['Flugplatz Paderborn-Haxterberg']).toBeGreaterThan(0)
     await finishInspection(course, fallback, checks)
   } finally {
