@@ -34,22 +34,36 @@ const rathaus: Edge[] = [
   [50.95, 470.79, 50.14, 473.72],
 ]
 
+export type Street = {
+  name: string
+  walls: readonly { edge: Edge; decorate: (wall: Wall) => void }[]
+}
+
 export function facades(
   meshes: TwinMesh[],
   atlas: Texture,
   byteBudget: number,
   dusk = new Uniform(false),
   lights: Front[] = [],
+  street?: Street,
 ) {
   const tiles = new Map<number, Masonry>()
   const lit: Front[] = []
   for (const { geometry } of meshes) {
     const { min, max } = geometry.boundingBox!
-    if (max.z < 350 || min.z > 850 || max.x < -110) continue
+    if (street) {
+      if (
+        !street.walls.some(
+          ({ edge: [x, z] }) =>
+            x >= min.x - 0.1 && x <= max.x + 0.1 && z >= min.z - 0.1 && z <= max.z + 0.1,
+        )
+      )
+        continue
+    } else if (max.z < 350 || min.z > 850 || max.x < -110) continue
     const find = survey(geometry)
     const fronts = new Map<Edge, Masonry>()
     function add(edge: Edge, decorate: (w: Wall) => void) {
-      const tile = Math.max(0, Math.floor((edge[1] - 360) / 120))
+      const tile = street ? 0 : Math.max(0, Math.floor((edge[1] - 360) / 120))
       const batch = tiles.get(tile) ?? new Masonry()
       const wall = find(batch, edge)
       if (!wall) return
@@ -57,6 +71,10 @@ export function facades(
       if (wall.openings.length) lit.push({ edge, openings: wall.openings, relief: true })
       fronts.set(edge, batch)
       tiles.set(tile, batch)
+    }
+    if (street) {
+      for (const { edge, decorate } of street.walls) add(edge, decorate)
+      continue
     }
     for (const edge of burgplatz) add(edge, academy)
     promenade(add)
@@ -73,7 +91,7 @@ export function facades(
   const material = facadeMaterial(atlas, dusk)
   return parts.map(({ id, geometry }) => {
     const mesh = new Mesh(geometry, material)
-    mesh.name = 'Rathausufer · ' + id
+    mesh.name = street?.name ?? 'Rathausufer · ' + id
     return mesh
   })
 }
