@@ -29,6 +29,7 @@ export function assemblyPlan(course: Circuit, start: number) {
   }
   const { eastBank, westBank, basins } = course.geography
   const water = [eastBank.concat([...westBank].reverse()), ...basins]
+    .filter((line) => line.length >= 3)
     .map((line) => path(line) + 'Z')
     .join('')
   const pins = points

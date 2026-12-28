@@ -1,4 +1,5 @@
 import { createValleyRoad } from '../../paderborn/road'
+import { createHillRoad } from '../../grafenberg/road'
 import { InstancedMesh, Mesh, Texture, TextureLoader, type Object3D } from 'three'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createBridges } from '../../bridges'
@@ -30,6 +31,7 @@ function structures(course: Circuit, ground: Ground) {
   )
   vi.stubGlobal('document', { createElement: () => ({ getContext: () => context }) })
   if (course.id === 'haxterberg') return [createValleyRoad(course)]
+  if (course.id === 'grafenberg') return [createHillRoad(course)]
   if (course.id === 'havel')
     return [createHavelweg(course, ground), createHavelBridges(course, underpasses, ground)]
   if (course.id === 'long')

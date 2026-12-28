@@ -38,7 +38,13 @@ export async function installedAssets(project, directory = path.join(project, 'p
   const fingerprint = createHash('sha256')
   const missingScenes = []
   let baseOnly = true
-  for (const { name } of parseIndex(index)) {
+  // The optional Grafenberger Bergrunde download is separate from the published pack.
+  // Include its files individually so a partial installation works offline too.
+  const names = new Set(parseIndex(index).map(({ name }) => name))
+  for (const light of ['day', 'sunset', 'dusk'])
+    for (const ext of ['jpg', 'mp4', 'webp']) names.add('scenes/grafenberg-' + light + '.' + ext)
+  names.add('grafenberg/ufer.bin')
+  for (const name of names) {
     let digest
     try {
       digest = hash(await readFile(path.join(directory, name)))

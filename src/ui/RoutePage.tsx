@@ -45,11 +45,12 @@ const named: Record<Circuit['id'], string[]> = {
     'Rheinbrücke Uerdingen',
     'Kaiserswerth',
   ],
+  grafenberg: ['ARAG-Tower', 'Staufenplatz', 'Galopprennbahn', 'Knittkuhl', 'Gerresheim', 'Zoopark'],
   haxterberg: ['Maspernplatz', 'Haxterberg', 'Schloß Hamborn', 'Borchen', 'Wewer'],
   havel: ['Havelchaussee', 'Grunewaldturm', 'Stößenseebrücke', 'Heerstraße', 'Messe Süd'],
 }
-const margin = { city: 2400, north: 2400, long: 3400, havel: 2900, haxterberg: 2700 }
-const turn = { city: 0.62, north: 0.55, long: -0.42, havel: 0.5, haxterberg: 0.3 }
+const margin = { city: 2400, north: 2400, long: 3400, havel: 2900, haxterberg: 2700, grafenberg: 2380 }
+const turn = { city: 0.62, north: 0.55, long: -0.42, havel: 0.5, haxterberg: 0.3, grafenberg: 0.38 }
 
 function survey(course: Circuit) {
   const points = Array.from({ length: steps }, (_, i) => {
@@ -136,13 +137,13 @@ function paintGround(
   line(paths.minor, 'rgba(190,225,210,.32)', 1.3)
   line(paths.rail, 'rgba(190,225,210,.16)', 1.2, [7, 6])
   line(paths.major, 'rgba(215,240,228,.6)', 2.2)
-  if (course.region === 'duesseldorf') {
+  if (course.atlas === 'duesseldorf') {
     const river = atlasRiver()
     area(river, '#136a69')
     line(river, 'rgba(95,208,170,.5)', 1.6)
   }
   const bridges =
-    course.region !== 'duesseldorf'
+    course.atlas !== 'duesseldorf'
       ? course.geography.bridges
       : [...circuits.city.geography.bridges, ...circuits.long.geography.bridges]
   line(
@@ -367,7 +368,7 @@ export function RoutePage(props: RoutePageProps) {
   const wallCanvas = useRef<HTMLCanvasElement>(null)
   const [turned, turnTo] = useState<{ course: Circuit; by: number }>()
   const [listed, showList] = useState(false)
-  const cartography = useCartography(course.region)
+  const cartography = useCartography(course.atlas)
   const { u, width, height, narrow } = size
 
   const land = surveyOf(course)

@@ -1,4 +1,5 @@
 import * as paderborn from '../paderborn-course'
+import * as grafenberg from '../grafenberg-course'
 import * as berlin from '../havel-course'
 import * as northern from '../long-course'
 import {
@@ -19,7 +20,7 @@ import { offset, Path, wrap } from './path'
 
 export const riverEast = new Path(eastBank, false)
 export const riverWest = new Path(westBank, false)
-export type RouteId = 'city' | 'north' | 'long' | 'havel' | 'haxterberg'
+export type RouteId = 'city' | 'north' | 'long' | 'havel' | 'haxterberg' | 'grafenberg'
 export const regionTitles = {
   duesseldorf: 'Düsseldorf',
   berlin: 'Berlin',
@@ -49,6 +50,9 @@ export class Circuit extends Path {
     if (this.id === 'haxterberg') return 'paderborn'
     return this.id === 'havel' ? 'berlin' : 'duesseldorf'
   }
+  get atlas() {
+    return this.id === 'grafenberg' ? 'grafenberg' : this.region
+  }
   get cityName() {
     return regionTitles[this.region]
   }
@@ -65,6 +69,7 @@ export class Circuit extends Path {
   ) {
     super(points)
     if (id === 'haxterberg') this.geography = paderborn
+    else if (id === 'grafenberg') this.geography = grafenberg
     else if (id === 'havel') this.geography = berlin
     else if (id === 'long') this.geography = northern
     else {
@@ -134,6 +139,7 @@ export const rhineCircuits = {
 }
 export const circuits = {
   ...rhineCircuits,
+  grafenberg: new Circuit('grafenberg', 'Grafenberger Bergrunde', grafenberg.route, grafenberg.segments),
   havel: new Circuit('havel', 'Havelrunde', berlin.route, berlin.segments),
   haxterberg: new Circuit('haxterberg', 'Haxterberg und Almetal', paderborn.route, paderborn.segments),
 } satisfies Record<RouteId, Circuit>

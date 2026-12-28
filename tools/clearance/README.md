@@ -2,6 +2,8 @@
 
 Die Große Rheinschleife heißt im Code `long`, die Löricker Runde `north`, die Rheinrunde `city`, die Havelrunde `havel` und Haxterberg und Almetal `haxterberg`. Die Prüfung baut die fünf geschlossenen Originalkurse mit [country](../../src/world/country.ts), [urban](../../src/world/urban.ts), [havel](../../src/world/havel.ts) und [paderborn](../../src/world/paderborn.ts) auf. Sie braucht weder einen Browser noch einen Server.
 
+Für die [Grafenberger Bergrunde](../../src/grafenberg/README.md) ist das Gelände in beiden Szenen identisch. `grafenberg/ufer.bin` ergänzt die Straßenfassaden. Ist die Datei vorhanden, müssen der Atlas und alle 14 Wandabschnitte am Flachsmarkt laden. `STROM_FALLBACK=1` prüft zusätzlich den Ausfall der Datei. Die Waldprüfung verwendet die beweglichen Kronen und die möglichen Kamerapositionen.
+
 ## Unter macOS und Linux ausführen
 
 Für das vollständige Paket in `public` zuerst die freien Plätze am Ziel vermessen und danach die vorhandenen Tabellen prüfen. Die Vermessungen benutzen den Szenenaufbau von `live.test.ts`, ersetzen dabei aber die Kollisionstests. Deshalb separat ausführen. Ein Offline-Lauf im selben Ausgabeordner würde die Vermessung überschreiben.

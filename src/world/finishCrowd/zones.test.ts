@@ -114,7 +114,7 @@ async function site(course: Circuit) {
         )
     }
     green = (x, z) => clear(x, z, 0.1)
-  } else if (course.region === 'paderborn') {
+  } else if (course.region === 'paderborn' || course.id === 'grafenberg') {
     // All uncovered ground is walkable. The survey includes the paving, side roads
     // and vegetation as meshes, so the deck and solid checks below exclude them.
     green = () => true

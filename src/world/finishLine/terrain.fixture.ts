@@ -1,4 +1,5 @@
 import { createField } from '../../paderborn/field'
+import { createField as createHillField } from '../../grafenberg/field'
 import { existsSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
@@ -23,6 +24,7 @@ const files = {
   north: ['terrain/north.bin'],
   long: ['0', '1', '2', '3', 'detail'].map((name) => `fernrelief/${name}.bin`),
   haxterberg: [], // Survey is included in the application.
+  grafenberg: [], // Survey is included in the application.
   havel: ['havel-terrain/grunewald-v1.bin'],
 }
 
@@ -31,6 +33,7 @@ export const surveyed = (course: Circuit) => files[course.id].every((f) => exist
 /** The height sampler of the app without meshes and textures. Damaged data throws and never falls back. */
 export async function terrain(course: Circuit, kind: 'DGM1' | 'Rückfall'): Promise<Ground> {
   if (course.id === 'haxterberg') return createField(course).ground
+  if (course.id === 'grafenberg') return createHillField(course).ground
   const { signal } = new AbortController()
   const route = {
     points: course.points,

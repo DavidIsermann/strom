@@ -1,3 +1,4 @@
+import { surfaceAt } from '../grafenberg-course'
 import { overpasses } from '../paderborn-course'
 import { car, carAt, track, tramAt, tramSpeed } from '../bridges/tramMotion'
 import { createService, cruise } from '../havelverkehr/line218'
@@ -215,7 +216,39 @@ function havelSound(course: Circuit, banks: Path[]) {
 
 export function mapSound(course: Circuit) {
   const { eastBank, westBank, basins, bridges } = course.geography
-  const banks = [new Path(eastBank, false), new Path(westBank, false), ...basins.map((b) => new Path(b))]
+  const ponds = basins.map((b) => new Path(b))
+  if (course.id === 'grafenberg') {
+    // The Düssel, Pillebach and park ponds have their own shores. On the ridge
+    // use woodland ambience, with tyre noise matched to the actual road mesh.
+    return (distance: number) => {
+      const d = wrap(distance, course.length)
+      const zone = (a: number, b: number, edge = 85) => fade(1 + Math.min(d - a, b - d) / edge)
+      const p = course.at(d)
+      const bank = nearest(ponds, p)
+      const nature = Math.max(zone(1280, 1800), zone(5080, 7800), zone(15180, 20300))
+      const bridge = course.viaduct(d)
+      const surface = surfaceAt(d)
+      return {
+        water: fade(1 - bank.gap / 42) * 0.35,
+        bank: pan(p, bank.point, 7),
+        cafe: 0.46 * zone(9200, 9490),
+        dike: nature,
+        traffic: 0.25 * (1 - nature) + 0.15 * zone(10710, 13400),
+        paving: surface === 'paving' ? 0.65 : surface === 'gravel' ? 0.28 : 0,
+        port: 0,
+        yardSide: 0,
+        roadSide: -0.5,
+        bridge,
+        under: 0,
+        deck: bridge ? 1 : 0,
+        joint: null,
+        ship: { level: 0, rate: 1, side: 0 },
+        tram: undefined,
+        coach: undefined,
+      }
+    }
+  }
+  const banks = [new Path(eastBank, false), new Path(westBank, false), ...ponds]
   if (course.id === 'haxterberg') {
     // Church square, open fields and the wooded valley, without Rhine shipping.
     return (distance: number) => {

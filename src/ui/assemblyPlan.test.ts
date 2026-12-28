@@ -10,7 +10,7 @@ describe('route sketch during assembly', () => {
       const after = assemblyPlan(course, course.length)
       expect(other.start).not.toEqual(first.start)
       expect(after.start).toEqual(first.start)
-      expect(other.water).toContain('Z')
+      expect(other.water).toMatch(/^(?:M[^Z]+Z)+$/)
       expect(other.route).not.toBe(other.base)
       const path = other.route.match(/-?\d+\.\d+/g)!.map(Number)
       expect(path.length).toBeGreaterThan(800)

@@ -79,6 +79,7 @@ const expected = {
   long: [46, 50],
   havel: [32, 37],
   haxterberg: [33, 38],
+  grafenberg: [33, 38],
 }
 for (const course of Object.values(circuits))
   describe(course.title, () => {
@@ -150,13 +151,16 @@ for (const course of Object.values(circuits))
         expect(result.counts).toEqual(
           long
             ? { walk: 25, run: 9, sit: 8, stand: 18, fans: 18, waiting: 6 }
-            : { walk: 38, run: 2, sit: 144, stand: 109, fans: 0, waiting: 0 },
+            : course.id === 'grafenberg'
+              ? { walk: 35, run: 9, sit: 10, stand: 0, fans: 0, waiting: 0 }
+              : { walk: 38, run: 2, sit: 144, stand: 109, fans: 0, waiting: 0 },
         )
         expect(result.reach).toBeLessThan(result.radius)
         expect(result.top).toBeLessThan(2.2)
       })
     }, 15000)
 
+    if (course.id === 'grafenberg') return
     it('checks both directions of traffic at the actual deck heights', () => {
       const counts = sweep(course, (test) => {
         bridges(course, ground, test)

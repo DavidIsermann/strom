@@ -25,6 +25,9 @@ export default defineConfig({
         return {
           define: {
             'import.meta.env.STROM_MISSING_SCENES': JSON.stringify(media?.missingScenes ?? []),
+            'import.meta.env.STROM_GRAFENBERG_FRONTS': existsSync(
+              resolve(directory, 'grafenberg/ufer.bin'),
+            ),
             'import.meta.env.STROM_BASE_ONLY': media?.baseOnly ?? false,
             // A standalone panorama can be installed without the rest of the scenery.
             'import.meta.env.STROM_NO_PANORAMA':
@@ -72,6 +75,10 @@ export default defineConfig({
       output: {
         codeSplitting: {
           groups: [
+            { name: 'grafenberg-relief', test: /\/src\/grafenberg\/relief\.json$/ },
+            { name: 'grafenberg-fahrbahn', test: /\/src\/grafenberg\/shoulders\.json$/ },
+            { name: 'grafenberg-wald', test: /\/src\/grafenberg\/wood\.json$/ },
+            { name: 'grafenberg-umgebung', test: /\/src\/grafenberg\/sites\.json$/ },
             { name: 'paderborn-relief', test: /\/src\/paderborn\/relief\.json$/ },
             { name: 'paderborn-umgebung', test: /\/src\/paderborn\/(buildings|trees|streets)\.json$/ },
             { name: 'berliner-kreuzungen', test: /\/src\/eichkamp\/paving\.json(?:\?raw)?$/ },

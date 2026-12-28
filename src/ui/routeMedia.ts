@@ -28,6 +28,11 @@ export const stills: Record<RouteId, Record<Profile['light'], Still>> = {
     sunset: still('haxterberg-sunset', 0.707, 0.493, 1.075),
     dusk: still('haxterberg-dusk', 0.707, 0.493, 1.075),
   },
+  grafenberg: {
+    day: still('grafenberg-day', 0.707, 0.493, 1.075),
+    sunset: still('grafenberg-sunset', 0.707, 0.493, 1.075),
+    dusk: still('grafenberg-dusk', 0.707, 0.493, 1.075),
+  },
   havel: {
     day: still('grunewaldturm', 0.52, 0.7, 1.2),
     sunset: still('steinlanke', 0.537, 0.555, 1.6),
@@ -39,6 +44,7 @@ const reportLight = {
   long: 'day',
   north: 'sunset',
   haxterberg: 'sunset',
+  grafenberg: 'sunset',
   havel: 'sunset',
 } as const
 

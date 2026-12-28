@@ -49,6 +49,8 @@ export interface WorldOptions {
   quality: Quality
   camera: CameraView
   scenicCamera?: boolean
+  /** Optional framing for a recorded menu shot. The vertical offset is a fraction of the frame. */
+  menuCamera?: { angle: number; height: number; fov: number; shift: number }
   rider: RiderStyle
 }
 export interface Motion {
@@ -150,9 +152,9 @@ export async function createWorld(
   const scene = new THREE.Scene()
   const maps = initialMaps(renderer.extensions.has('WEBGL_compressed_texture_astc'))
   const sky = createSky(scene, renderer, initial.light, maps.manager)
-  // The Alme follows the slope of the valley. Only the two other regions use
-  // a level water plane and the harbour reflection pass.
-  const water = course.region === 'paderborn' ? undefined : createWater(sky.direction)
+  // The Alme and the ponds above the Rhine have their own surface elevations.
+  const water =
+    course.region === 'paderborn' || course.id === 'grafenberg' ? undefined : createWater(sky.direction)
   scene.userData.riverBanks = geography
   const stages: Stage[] = []
   let finish: FinishScene | undefined
@@ -172,6 +174,9 @@ export async function createWorld(
     if (course.region === 'paderborn') {
       const { paderborn } = await import('./paderborn')
       stages.push(...(await paderborn(course, maps.manager, step, installFinish, signal)))
+    } else if (course.id === 'grafenberg') {
+      const { grafenberg } = await import('./grafenberg')
+      stages.push(...(await grafenberg(course, maps.manager, step, installFinish, signal)))
     } else if (course.id === 'havel') {
       const { havel } = await import('./havel')
       stages.push(...(await havel(course, signal, step, installFinish)))
@@ -183,7 +188,7 @@ export async function createWorld(
       stages.push(...(await urban(course, maps.manager, signal, step, installFinish)))
     }
     signal?.throwIfAborted()
-    if (course.region === 'duesseldorf') {
+    if (course.region === 'duesseldorf' && course.id !== 'grafenberg') {
       stages.push(createRiverLife(geography))
       stages.push(createBirds(course))
     }
@@ -392,13 +397,20 @@ export async function createWorld(
       target = offset(p, 0, fitting.focus, 0)
       fieldOfView = 40
     } else if (home) {
+      const shot = options.menuCamera
       const theta =
-        (reduceMotion ? 0 : Math.sin(elapsed * 0.21) * 0.052) + (course.quayside(s) ? 0.7 : 0.45)
+        (reduceMotion ? 0 : Math.sin(elapsed * 0.21) * 0.052) +
+        (shot?.angle ?? (course.quayside(s) ? 0.7 : 0.45))
       const radius = narrow ? 5.15 : 3.85
-      const side = Math.min(leftClearance(course, s), radius * Math.sin(theta))
-      eye = offset(p, -side, narrow ? 1.32 : 1.04, -Math.sqrt(radius * radius - side * side))
+      const side = clamp(radius * Math.sin(theta), -1.65, leftClearance(course, s))
+      eye = offset(
+        p,
+        -side,
+        narrow ? 1.32 : (shot?.height ?? 1.04),
+        -Math.sqrt(radius * radius - side * side),
+      )
       target = offset(p, 0, 0.81, 0.04)
-      fieldOfView = narrow ? 52 : 42.8
+      fieldOfView = narrow ? 52 : (shot?.fov ?? 42.8)
     }
     // Traffic keeps moving at a stop. A change of pedalling state must not
     // snap an ongoing avoidance pan to its target on the next frame.
@@ -438,7 +450,7 @@ export async function createWorld(
         viewWidth,
         viewHeight,
         (narrow ? -viewWidth * 0.06 : -viewWidth * 0.207) * (1 - menuBlend) + shift * menuBlend,
-        narrow ? viewHeight * 0.155 : viewHeight * 0.071,
+        narrow ? viewHeight * 0.155 : viewHeight * (options.menuCamera?.shift ?? 0.071),
         viewWidth,
         viewHeight,
       )

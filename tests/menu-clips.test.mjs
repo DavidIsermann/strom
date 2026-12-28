@@ -11,14 +11,18 @@ it('covers every course and light once and ships a matched film and poster', () 
   expect(pack).toContain('paderborn/stadt.bin')
   expect(pack).toContain('scenes/auftakt.mp4')
   expect(pack).toContain('scenes/auftakt.webp')
+  const extra = files('tools/welcome/grafenberg.sha256')
+  expect(extra).toHaveLength(9)
   const ids = Object.keys(circuits).flatMap((route) =>
     ['day', 'sunset', 'dusk'].map((light) => route + '-' + light),
   )
   expect(previews.map((shot) => shot.id).sort()).toEqual(ids.sort())
   for (const { id, route, from, frames, light } of previews) {
-    expect(pack).toContain('scenes/' + id + '.jpg')
-    expect(pack).toContain('scenes/' + id + '.mp4')
-    if (route === 'haxterberg') expect(pack).toContain('scenes/' + id + '.webp')
+    const media = route === 'grafenberg' ? extra : pack
+    expect(media).toContain('scenes/' + id + '.jpg')
+    expect(media).toContain('scenes/' + id + '.mp4')
+    if (route === 'haxterberg' || route === 'grafenberg')
+      expect(media).toContain('scenes/' + id + '.webp')
     expect(from).toBeGreaterThanOrEqual(0)
     expect(from).toBeLessThan(circuits[route].length)
     expect(loop(frames).count / fps).toEqual(light === 'day' ? 15.2 : 13.2)

@@ -245,7 +245,12 @@ for (const resume of [false, true])
           .toEqual({ clickable: true, separate: true, plan: true, title: true, controls: true })
       }
       const buttons = home.locator('.route-shapes')
-      for (const name of ['Havelrunde', 'Haxterberg und Almetal', 'Große Rheinschleife']) {
+      for (const name of [
+        'Havelrunde',
+        'Grafenberger Bergrunde',
+        'Haxterberg und Almetal',
+        'Große Rheinschleife',
+      ]) {
         const button = buttons.getByRole('button', { name, exact: true })
         await button.click({ timeout: 2600 })
         await expect(button).toHaveAttribute('aria-pressed', 'true')
