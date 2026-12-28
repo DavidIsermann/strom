@@ -3,6 +3,8 @@ export const ranges = {
   /** Fittings, middle detail, outline. Measured to the edge of each section. */
   street: [26, 70, 260],
   lamps: [40, 110, 340],
+  /** Paving and planting in front of the houses. */
+  yards: 130,
   streetShadow: 24,
   lampShadow: 45,
   /** Full bodywork, simple bodywork, contact shadow. */

@@ -5,7 +5,8 @@
 """Lamps, street furniture, fences, parked cars, signs and walks beside the Haxterberg loop.
 
 Usage: uv run --python 3.12 tools/paderborn-course/life.py CACHE WORK [--check]
-CACHE holds detmold.osm.pbf, lod2/, dgm/, dom/ and dop/ and is only read. WORK keeps the
+CACHE holds detmold.osm.pbf, lod2/, dgm/, dom/ and dop/ and is only read. The doors and steps
+of the houses come from public/paderborn/stadt.bin, see tools/paderborn-city. WORK keeps the
 footprints and the OSM extract between runs. Everything lands in src/paderborn/life/life.json.
 
 Positions come from OpenStreetMap. Whatever would stand in the riding corridor moves outwards
@@ -26,6 +27,7 @@ import osmium as osm
 import shapely as geo
 from scipy.spatial import cKDTree
 
+import front_gardens
 from life_walks import BENCHES, DOGS, OUTINGS, PARASOLS, STANDING
 from riding_line import EDGE, RidingLine
 from survey import ROOT, project
@@ -78,6 +80,9 @@ class Survey:
 
     def ground(self, points):
         return self._read(points, 1, 1)
+
+    def photo(self, points):
+        return np.nan_to_num(self._read(points, 2, 2))
 
     def green(self, points):
         r, g, b = self._read(points, 2, 2).T
@@ -135,19 +140,29 @@ def trunks():
 class Site:
     """Free ground beside the road, minus everything placed so far."""
 
-    def __init__(self, line, houses, streets):
+    def __init__(self, line, houses, streets, ground):
         self.line = line
         self.track = geo.LinearRing(line.points)
         geo.prepare(self.track)
         near = self.track.buffer(80)
         geo.prepare(near)
         scene = json.loads((ROOT / "src/paderborn/buildings.json").read_text())["buildings"]
-        drawn = [geo.Polygon(np.array(row[2:]).reshape(-1, 2) / 10).buffer(0) for row in scene]
+        drawn = [geo.Polygon(np.array(row[4:]).reshape(-1, 2) / 10).buffer(0) for row in scene]
         walls = [h.buffer(0) for h in [*houses, *drawn] if near.intersects(h)]
         stems = trunks()
         gap = line.tree.query(stems[:, :2])[0]
         stems = stems[gap < 80]
         self.walls = geo.STRtree(walls)
+        self.doors, steps = front_gardens.drawn(ROOT / "public/paderborn/stadt.bin", ground)
+        steps = steps[line.tree.query(steps[:, 0])[0] < 52]
+        far = np.ones(steps.shape[:2], bool).ravel()
+        far[self.walls.query(geo.points(steps.reshape(-1, 2)), "dwithin", 0.06)[0]] = False
+        steps = steps[far.reshape(-1, 3).any(axis=1)]
+        steps = geo.buffer(geo.convex_hull(geo.multipoints(steps)), 0.02, quad_segs=1)
+        self.walls = geo.STRtree([*walls, *steps])
+        near = self.doors[line.tree.query(self.doors[:, :2])[0] < 52]
+        # Nobody parks or puts a bin in front of a door.
+        self.doorways = geo.STRtree([box(d[:2] + 0.75 * d[2:], d[2:], 1.5, 1.2) for d in near])
         self.stems = geo.STRtree(geo.buffer(geo.points(stems[:, :2]), stems[:, 2]))
         self.roads = [
             (geo.LineString(np.array(row[1:]).reshape(-1, 2) / 10), row[0] / 2) for row in streets
@@ -174,6 +189,9 @@ class Site:
             or close(self.tree, thing)
             or bool(self.fresh and geo.dwithin(self.fresh, shape, thing).any())
         )
+
+    def doorway(self, shape):
+        return len(self.doorways.query(shape, "intersects")) > 0
 
     def gap(self, shape):
         return self.track.distance(shape)
@@ -232,7 +250,7 @@ class Builder:
         start = max(0.0, need - gap)
         for extra in np.arange(start, SHIFT + 0.01, 0.2):
             q = p + out * extra
-            if self.site.gap(shape(q)) < FREE - 0.02 or self.site.blocked(shape(q), **gaps):
+            if self.site.gap(shape(q)) < FREE - 0.02 or self.site.blocked(shape(q), **gaps) or self.site.doorway(shape(q)):
                 continue
             self.moves.append(extra)
             return q
@@ -290,8 +308,8 @@ class Builder:
 
     # -- furniture ----------------------------------------------------------------
 
-    def furniture(self):
-        out = {k: [] for k in ("bench", "bin", "stands", "bollard", "board", "picnic", "post", "stop", "gate")}
+    def furniture(self, order):
+        out = {k: [] for k in order}
         size = {"bench": (0.75, 1.9), "bin": (0.5, 0.5), "bollard": (0.25, 0.25), "board": (0.3, 1.3),
                 "picnic": (1.7, 1.9), "post": (0.5, 0.6)}
         kinds = []
@@ -309,8 +327,7 @@ class Builder:
         for _, t, p, _ in self.ways:
             if t.get("amenity") in ("bench", "bicycle_parking"):
                 kinds.append(({"bench": "bench"}.get(t["amenity"], "stands"), t, p.mean(axis=0)))
-        order = ("stop", "stands", "picnic", "gate", "bench", "board", "post", "bollard", "bin")
-        for kind, t, p in sorted(kinds, key=lambda k: order.index(k[0])):
+        for kind, t, p in sorted((k for k in kinds if k[0] in order), key=lambda k: order.index(k[0])):
             s, right, gap = self.line.project(p)
             if gap > REACH["furniture"] or (kind == "bollard" and gap < 1.6):
                 continue
@@ -457,6 +474,51 @@ class Builder:
         print(len(zebra), "crossings,", len(signals), "signal posts")
         return zebra, signals
 
+    # -- front gardens -----------------------------------------------------------------
+
+    def hedges(self):
+        """Measured hedges, open in front of every door and clear of trunks and furniture."""
+        out, length = [], 0
+        stations = [s for s in np.arange(0, self.line.length, 3) if self.line.lane(s)[0] in ("street", "square")]
+        half = 0.35
+        # The drawn pavement is wider than some real ones, so a hedge may move behind its edge.
+        rim = EDGE + 0.05 + half
+        room = self.site.track.buffer(rim - 0.25)  # A chord cuts the inside of a bend.
+        doors = self.site.doors
+        paths = geo.STRtree([box(d[:2] + 6 * d[2:], d[2:], 12, 1.5) for d in doors])
+        fences = geo.STRtree([g for g in self.site.placed if g.length > 2.4 and g.area / g.length < 0.09])
+        for line, height in front_gardens.hedges(self, stations):
+            points = []
+            for p in geo.segmentize(line, 2).coords:
+                s, right, gap = self.line.project(p)
+                near = rim - 1.7 < gap < rim
+                points.append(self.line.place(s, math.copysign(rim, right)) if near else p)
+            line = geo.LineString(points).simplify(0.12)
+            holes = [paths.geometries[i] for i in paths.query(line, "intersects")]
+            # Shrubs of the vegetation may grow into a hedge, trunks may not.
+            holes += [
+                self.site.stems.geometries[i].buffer(half)
+                for i in self.site.stems.query(line, "dwithin", half)
+                if self.site.stems.geometries[i].area < 0.7
+            ]
+            # A mapped wall or fence wins over the greenery measured along it.
+            holes += [fences.geometries[i].buffer(1.3, cap_style="flat") for i in fences.query(line, "dwithin", 1.3)]
+            holes += [g.buffer(half + 0.1) for g in self.site.placed if g.distance(line) < half + 0.1]
+            holes += [self.site.walls.geometries[i].buffer(half) for i in self.site.walls.query(line, "dwithin", half)]
+            for part in geo.get_parts(line.difference(geo.unary_union([room, *holes]))):
+                if part.geom_type == "LineString" and part.length > 1.5:
+                    out.append([round(10 * min(2.1, height)), *[v for p in part.coords for v in tenths(p)]])
+                    self.site.reserve(part.buffer(half))
+                    length += part.length
+        print(len(out), "hedges,", round(length), "m")
+        return out
+
+    def forecourts(self):
+        stations = [s for s in range(int(self.line.length)) if self.line.lane(s)[0] == "street" and not self.line.bridge(s, 3)]
+        rows = front_gardens.forecourts(self, self.site.doors, stations)
+        print(len(rows), "forecourts,", sum(sum(r[2::4]) for r in rows), "m")
+        return rows
+
     # -- walls and fences ---------------------------------------------------------------
 
     def barriers(self):
@@ -584,7 +646,7 @@ class Builder:
         shape = box(q, d, CAR[0] + 0.55, CAR[1] + 0.12)
         if np.hypot(*(q - at)) > 2.8 or self.site.gap(shape) < FREE - 0.02:
             return False
-        if self.site.blocked(shape, wall=0.35, thing=0.1, stem=0.05):
+        if self.site.blocked(shape, wall=0.35, thing=0.1, stem=0.05) or self.site.doorway(shape):
             return False
         if tag != "street" and self.site.on_street(q, 0.7):
             return False
@@ -843,30 +905,33 @@ def build(cache, work, check):
     line = RidingLine()
     objects, houses = fetch(cache, work)
     streets = json.loads((ROOT / "src/paderborn/streets.json").read_text())["streets"]
-    site = Site(line, houses, streets)
+    survey = Survey(cache)
+    site = Site(line, houses, streets, survey.ground)
     site.reserve(geo.Point(*FOUNTAIN).buffer(5))
-    b = Builder(line, site, Survey(cache), objects)
+    b = Builder(line, site, survey, objects)
     lit = lit_stretches(line, b.ways)
     print("lit=yes:", " ".join(f"{a:.0f}-{z:.0f}" for a, z in lit))
     from itinerary import WAYS
 
-    # The order decides who gives way: measured things first, then cars, tables and people.
+    # The order decides who gives way: hedges and cars go before benches and bins.
     lap("site")
-    furniture = b.furniture()
+    furniture = b.furniture(("stop", "stands", "gate"))
     lamps = b.lamps(lit)
     towns, posts = b.signs()
     crossings, signals = b.crossings()
-    lap("barriers")
+    lap("hedges and barriers")
     barriers = b.barriers()
+    hedges = b.hedges()
     lap("cars")
     cars = b.cars(set(map(abs, WAYS)))
+    furniture |= b.furniture(("picnic", "bench", "board", "post", "bollard", "bin"))
     lap("terraces and people")
     tables, guests = b.terraces()
     people, dogs = b.walks(furniture["bench"])
     data = {
         "attribution": "© OpenStreetMap contributors (ODbL 1.0), Geobasis NRW (dl-de/zero-2-0)",
         "lamps": lamps, **furniture, "towns": towns, "posts": posts, "crossings": crossings,
-        "signals": signals, "barriers": barriers, "cars": cars, "tables": tables, "people": people + guests, "dogs": dogs,
+        "signals": signals, "barriers": barriers, "hedges": hedges, "yards": b.forecourts(), "cars": cars, "tables": tables, "people": people + guests, "dogs": dogs,
     }
     print("moved outwards: mean %.2f m, %d of %d by more than 1 m" % (np.mean(b.moves), sum(m > 1 for m in b.moves), len(b.moves)))
     print("left out:", b.dropped)

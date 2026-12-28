@@ -21,6 +21,7 @@ import { parkedCars } from './cars'
 import data from './life.json'
 import { plan } from './people'
 import { destination } from './signs'
+import { LIFT } from './yards'
 
 const course = circuits.haxterberg
 let level: Level
@@ -77,11 +78,11 @@ function cost(root: Object3D, view: Frustum) {
   return { calls, triangles, shadows }
 }
 
-/** Distance from a point to the walls of a house, 0 inside. */
+/** Distance from a point to the walls of a house, 0 inside. Four values precede the outline. */
 function wallGap(row: number[], x: number, z: number) {
   let inside = false,
     gap = Infinity
-  for (let i = 2, j = row.length - 2; i < row.length; j = i, i += 2) {
+  for (let i = 4, j = row.length - 2; i < row.length; j = i, i += 2) {
     const ax = row[j] / 10,
       az = row[j + 1] / 10,
       bx = row[i] / 10,
@@ -97,7 +98,7 @@ function wallGap(row: number[], x: number, z: number) {
 const houseGap = (x: number, z: number) => {
   let gap = Infinity
   for (const row of buildings)
-    if (Math.abs(row[2] / 10 - x) < 90 && Math.abs(row[3] / 10 - z) < 90)
+    if (Math.abs(row[4] / 10 - x) < 90 && Math.abs(row[5] / 10 - z) < 90)
       gap = Math.min(gap, wallGap(row, x, z))
   return gap
 }
@@ -154,6 +155,46 @@ describe('life beside the Haxterberg loop', () => {
         expect(Math.abs(p.y - level(p.x, p.z)), place).toBeLessThan(0.07)
       }
     }
+  })
+
+  it('keeps hedges out of the corridor, the side streets and the houses', () => {
+    expect(data.hedges.length).toBeGreaterThan(300)
+    for (const [high, ...p] of data.hedges) {
+      expect(high).toBeGreaterThanOrEqual(4)
+      expect(high).toBeLessThanOrEqual(21)
+      for (let i = 2; i < p.length; i += 2)
+        for (const t of [0, 0.5, 1]) {
+          const x = (p[i - 2] + (p[i] - p[i - 2]) * t) / 10,
+            z = (p[i - 1] + (p[i + 1] - p[i - 1]) * t) / 10
+          const { separation, distance } = level.locate(x, z)
+          expect(separation, `hedge at ${distance.toFixed(0)} m`).toBeGreaterThan(3.4)
+          expect(houseGap(x, z), `hedge at ${distance.toFixed(0)} m`).toBeGreaterThan(0.2)
+        }
+    }
+  })
+
+  it('lays paving and lawns over the terrain and beside the road', () => {
+    const field = createField(course)
+    canvas()
+    const street = createStreet(course, level)
+    let faces = 0,
+      buried = 0
+    street.root.traverse((node) => {
+      if (!(node instanceof Mesh) || !node.name.startsWith('Vorplätze')) return
+      const p = node.geometry.attributes.position
+      for (let i = 0; i < p.count; i += 3) {
+        const x = (p.getX(i) + p.getX(i + 1) + p.getX(i + 2)) / 3,
+          y = (p.getY(i) + p.getY(i + 1) + p.getY(i + 2)) / 3,
+          z = (p.getZ(i) + p.getZ(i + 1) + p.getZ(i + 2)) / 3
+        expect(level.locate(x, z).separation).toBeGreaterThan(4.4)
+        expect(Math.abs(y - field.ground(x, z))).toBeLessThan(0.45)
+        faces++
+        if (y < level(x, z) - LIFT) buried++
+      }
+    })
+    street.dispose()
+    expect(faces).toBeGreaterThan(10_000)
+    expect(buried / faces).toBeLessThan(0.01)
   })
 
   it('fits the budget at the densest place', () => {

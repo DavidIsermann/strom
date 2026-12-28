@@ -7,6 +7,7 @@ import { kind, Part, Sections, streetMaterial } from './kit'
 import type { Level } from './level'
 import data from './life.json'
 import { ranges, SECTION } from './ranges'
+import { createYards, hedge } from './yards'
 
 const wood = 0x8a6242,
   iron = 0x3a4042,
@@ -499,8 +500,16 @@ export function createStreet(course: Circuit, level: Level): Stage {
       else wall(at, n, type === 2 ? Math.min(0.5, high / 10) : high / 10, material)
     }
   }
+  data.hedges.forEach(([high, ...p], i) => {
+    const line = Array.from({ length: p.length / 2 }, (_, k): [number, number] => [
+      p[2 * k] / 10,
+      p[2 * k + 1] / 10,
+    ])
+    hedge(sections, level, high / 10, line, 900 + i)
+  })
   const { material, setDusk } = streetMaterial()
   const cells = sections.build(root, material, 'Möbel', ranges.street, ranges.streetShadow)
+  const yards = createYards(root, material, course, level, SECTION, ranges.yards)
   const pane = new MeshStandardMaterial({
     color: 0xa9bfc4,
     transparent: true,
@@ -514,6 +523,7 @@ export function createStreet(course: Circuit, level: Level): Stage {
   const glazing = root.children.at(-1) as Mesh
   function update(x: number, z: number) {
     cells.update(x, z)
+    yards.update(x, z)
     glazing.visible = halls.some(([u, v]) => Math.hypot(u - x, v - z) < ranges.shelterGlass)
   }
   update(course.points[0].x, course.points[0].z)
@@ -524,6 +534,7 @@ export function createStreet(course: Circuit, level: Level): Stage {
     dispose() {
       root.removeFromParent()
       cells.dispose()
+      yards.dispose()
       glass.dispose()
       material.dispose()
       pane.dispose()

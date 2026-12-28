@@ -3,6 +3,7 @@ import { clamp, mix } from '../../world/path'
 import { depth, north, step, west, width, type Field } from '../field'
 import { EDGE, laneAt } from '../lanes'
 import { streets } from '../streets.json'
+import { covered, LIFT } from './yards'
 
 const CELL = 24
 /** Side streets lie this far above the terrain, see src/paderborn/town.ts */
@@ -12,7 +13,7 @@ const key = (x: number, z: number) => Math.floor(x / CELL) * 65536 + Math.floor(
 type Triangle = readonly number[]
 
 /** Height of the drawn surface: the triangles of the terrain, the cross-section of the
- * road and the side streets. `field.ground` interpolates between the corners in another
+ * road, the side streets and the paving in front of the houses. `field.ground` interpolates between the corners in another
  * way, which would leave shoes and tyres a few centimetres off. */
 export function createLevel(course: Circuit, field: Field) {
   const lane = laneAt(course.length)
@@ -121,6 +122,7 @@ export function createLevel(course: Circuit, field: Field) {
     }
   }
 
+  const yard = covered()
   function level(x: number, z: number) {
     let y = terrain(x, z)
     for (const [ax, ay, az, bx, by, bz, cx, cy, cz] of paved.get(key(x, z)) ?? []) {
@@ -130,6 +132,7 @@ export function createLevel(course: Circuit, field: Field) {
       if (u >= 0 && v >= 0 && u + v <= 1) y = Math.max(y, ay + (by - ay) * u + (cy - ay) * v)
     }
     const { separation, lateral, distance, y: deck } = locate(x, z)
+    if (yard(distance, lateral)) y += LIFT
     if (separation > EDGE + 0.27) return y
     // The cross-section of `createValleyRoad`: a level strip, then a sloping rim.
     const { kind, left, right, walkLeft, walkRight } = lane(distance)
