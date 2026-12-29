@@ -6,6 +6,7 @@ import { offset, Path } from '../../src/world/path'
 import { athlete, encounters, fleet, footprint, lap, player, separation } from './bikes'
 import { berlinVehicles, berlinVisitors } from './berlin'
 import { groundFor } from './ground'
+import { paderbornVisitors } from './paderborn'
 import { people } from './people'
 import { sweep } from './sweep'
 import { bridges, ferry, flight, ships } from './vehicles'
@@ -72,7 +73,13 @@ it('catches a walk through the closing edge even when both endpoints are clear',
   ).toThrow(/runner.*24/)
 })
 
-const expected = { city: [14, 15], north: [19, 21], long: [46, 50], havel: [32, 37] }
+const expected = {
+  city: [14, 15],
+  north: [19, 21],
+  long: [46, 50],
+  havel: [32, 37],
+  haxterberg: [33, 38],
+}
 for (const course of Object.values(circuits))
   describe(course.title, () => {
     let ground: Ground
@@ -123,6 +130,15 @@ for (const course of Object.values(circuits))
       }, 60_000)
       return
     }
+    if (course.id === 'haxterberg')
+      it('keeps walkers, runners and dogs off the full rider corridor', () => {
+        sweep(course, (test) => {
+          const counts = paderbornVisitors(course, test)
+          console.info(course.id, counts)
+          expect(counts).toEqual({ walk: 111, run: 17, sit: 43, stand: 57, dogs: 3 })
+        })
+      })
+    if (course.region !== 'duesseldorf') return
     it('sweeps every walking segment and turn, including stationary visitors', () => {
       // Only the quay artwork needs a browser.
       vi.spyOn(TextureLoader.prototype, 'load').mockImplementation(() => new Texture<HTMLImageElement>())

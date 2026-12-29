@@ -43,6 +43,8 @@ export interface RideSnapshot {
 }
 
 type GradeAt = (distanceM: number) => number
+/** Highest speed in m/s that suits the road ahead. Omit it on courses without tight descents. */
+type LimitAt = (distanceM: number) => number
 
 // One frame per second. Reject accidental absolute timestamps before allocating a huge batch.
 const MAX_INTERVAL_SECONDS = 24 * 60 * 60
@@ -130,11 +132,12 @@ function restoreFrame(frame: RideFrame, previous: RideFrame, dt: number, meanPow
 export class RideEngine {
   private readonly config: RideConfig
   private readonly gradeAt: GradeAt
+  private readonly limitAt?: LimitAt
   private readonly history: RideFrame[] = []
   private current: RideFrame
   private partial: PartialSecond | null = null
 
-  constructor(config: RideConfig, gradeAt: GradeAt) {
+  constructor(config: RideConfig, gradeAt: GradeAt, limitAt?: LimitAt) {
     const { weightKg, bikeKg, ftp } = config
     if (
       !Number.isFinite(weightKg) || weightKg <= 0 || !nonnegative(bikeKg) ||
@@ -143,6 +146,7 @@ export class RideEngine {
       throw new RangeError('Invalid ride configuration')
     }
     this.config = { weightKg, bikeKg, ftp }
+    this.limitAt = limitAt
     this.gradeAt = (distanceM) => {
       const percent = gradeAt(distanceM)
       if (!Number.isFinite(percent)) throw new RangeError('Invalid road grade')
@@ -186,7 +190,7 @@ export class RideEngine {
       const dt = until - (partial?.seconds ?? 0)
       const mean = partial ? meanReading(partial.mean, reading, dt / until) : reading
       const seconds = this.history.length + pending.length + until
-      const motion = move(frame, dt, reading.powerW, weightKg + bikeKg, this.gradeAt)
+      const motion = move(frame, dt, reading.powerW, weightKg + bikeKg, this.gradeAt, this.limitAt)
       const totals = {
         ...motion, seconds,
         gradePercent: this.gradeAt(motion.distanceM),
@@ -226,10 +230,12 @@ export class RideEngine {
   }
 
   /** For incremental snapshots, supply the omitted prefix in chronological order. */
-  static restore(snapshot: RideSnapshot, gradeAt: GradeAt, prefix: readonly RideFrame[] = []): RideEngine {
+  static restore(
+    snapshot: RideSnapshot, gradeAt: GradeAt, prefix: readonly RideFrame[] = [], limitAt?: LimitAt,
+  ): RideEngine {
     const { version, config, frame, samples, partial } = snapshot
     if (version !== 1 || !Array.isArray(samples)) throw new RangeError('Invalid ride snapshot')
-    const engine = new RideEngine(config, gradeAt)
+    const engine = new RideEngine(config, gradeAt, limitAt)
     let previous = engine.current
     for (const batch of [prefix, samples]) {
       for (const sample of batch) {

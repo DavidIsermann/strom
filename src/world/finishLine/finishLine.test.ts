@@ -1,3 +1,4 @@
+import { createValleyRoad } from '../../paderborn/road'
 import { type Mesh, Raycaster, Texture, TextureLoader, Vector3 } from 'three'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createDikeRoad } from '../../deichweg'
@@ -33,11 +34,13 @@ function lateral(course: Circuit, metres: number, eye: XYZ) {
 function pavement(course: Circuit) {
   vi.spyOn(TextureLoader.prototype, 'load').mockImplementation(() => new Texture<HTMLImageElement>())
   const road =
-    course.id === 'havel'
-      ? createHavelweg(course, () => -3)
-      : course.id === 'long'
-        ? createDikeRoad(northern, () => -3)
-        : createRoad(course, () => -3)
+    course.id === 'haxterberg'
+      ? createValleyRoad(course)
+      : course.id === 'havel'
+        ? createHavelweg(course, () => -3)
+        : course.id === 'long'
+          ? createDikeRoad(northern, () => -3)
+          : createRoad(course, () => -3)
   const triangles = new Map<string, number[][]>()
   const key = (x: number, z: number) => Math.floor(x / 8) + ',' + Math.floor(z / 8)
   road.root.traverse((node) => {
@@ -176,7 +179,8 @@ describe.each(courses)('finish on $title', (course) => {
       'höchstens',
       widest,
     )
-    expect(apart).toBeLessThan(before / 2)
+    if (before === 0) expect(widest).toBe(0)
+    else expect(apart).toBeLessThan(before / 2)
   }, 20_000)
 
   it('lays the strip on the real pavement across slopes, bends, forks and bridges', async () => {

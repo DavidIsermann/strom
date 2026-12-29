@@ -1,5 +1,10 @@
+import { existsSync } from 'node:fs'
 import { expect, test } from '@playwright/test'
 import { enter } from './start'
+
+const paderbornFilms = ['day', 'sunset', 'dusk'].every((light) =>
+  ['jpg', 'mp4', 'webp'].every((ext) => existsSync(`dist/scenes/haxterberg-${light}.${ext}`)),
+)
 
 test('plays only the chosen route and leaves the terrain and WebGL cold while browsing', async ({
   page,
@@ -7,7 +12,10 @@ test('plays only the chosen route and leaves the terrain and WebGL cold while br
   test.setTimeout(60_000)
   const loads: string[] = []
   page.on('request', (req) => {
-    if (/\/(terrain|havel-terrain|twin|facades)\//.test(req.url())) loads.push(req.url())
+    if (
+      /\/(terrain|havel-terrain|twin|facades)\/|\/assets\/paderborn-(relief|umgebung)-/.test(req.url())
+    )
+      loads.push(req.url())
   })
   await page.addInitScript(() => {
     Object.defineProperty(window, 'contexts', { value: [] })
@@ -33,10 +41,19 @@ test('plays only the chosen route and leaves the terrain and WebGL cold while br
       ['long', 1],
       ['north', 2],
       ['havel', 3],
+      ['haxterberg', 4],
     ] as const) {
       const selector = page.locator('.route-shapes button').nth(index)
       if ((await selector.getAttribute('aria-pressed')) !== 'true') await selector.click()
       await expect(page.getByRole('button', { name: 'Losfahren', exact: true })).toBeEnabled()
+      if (id === 'haxterberg' && !paderbornFilms) {
+        const image = page.locator('.scene[data-current] img')
+        await expect(image).toHaveAttribute('src', /^data:image\/svg\+xml,/)
+        await expect(image).toHaveCSS('opacity', '1')
+        await expect(film).toHaveCount(0)
+        await expect(main).toHaveAttribute('data-world', 'idle')
+        continue
+      }
       await expect(film).toHaveAttribute('src', '/scenes/' + id + '-' + light + '.mp4')
       await expect
         .poll(() =>
@@ -111,8 +128,8 @@ test('keeps the riding scene underneath quick selections and opens the course no
   const film = page.locator('.scene[data-current] video.route-film')
   const start = button('Losfahren')
   const main = page.locator('main')
-  // When entering Berlin directly, the Rhine is also its neighbour on the right.
-  // It must remain full width until the Berlin image covers it.
+  // When entering Paderborn directly, the Rhine is also its neighbour on the right.
+  // It must remain full width until the Paderborn image covers it.
   await page.evaluate(() => {
     const city = document.querySelector<HTMLElement>('.scene[data-route="city"]')!
     const sample = () => {
@@ -123,8 +140,8 @@ test('keeps the riding scene underneath quick selections and opens the course no
     }
     sample()
   })
-  await button('Havelrunde').click()
-  await expect(film).toHaveAttribute('src', '/scenes/havel-day.mp4')
+  await button('Haxterberg und Almetal').click()
+  await expect(page.locator('.scene[data-route=haxterberg]')).toHaveAttribute('data-current', 'true')
   await expect(page.locator('.scene[data-offscreen]')).toHaveCount(0)
 
   await page.keyboard.press('ArrowRight')

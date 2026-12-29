@@ -17,14 +17,17 @@ export const previews = [
   shot('long', 'day', 1790, 126, 181, 'woman', 'rhein'), // An der Arena
   shot('north', 'day', 2830, 170, 187, 'man', 'leader'), // Über den Rhein
   shot('havel', 'day', 8720, 227, 182, 'woman', 'rhein'), // Havelchaussee
+  shot('haxterberg', 'day', 590, 156, 171, 'woman', 'leader'), // Markt und Gaukirche
   shot('city', 'sunset', 1205, 208, 180, 'woman', 'leader'), // Hafenkran
   shot('long', 'sunset', 28252, 218, 189, 'man', 'rhein'), // Kaiserpfalz
   shot('north', 'sunset', 9480, 196, 179, 'woman', 'leader'), // Rheinwiesen
   shot('havel', 'sunset', 13426, 183, 181, 'man', 'rhein'), // Havelufer
+  shot('haxterberg', 'sunset', 8700, 142, 184, 'man', 'rhein'), // Schloß Hamborn
   shot('city', 'dusk', 8530, 298, 173, 'woman', 'rhein'), // Stadtbahn
   shot('long', 'dusk', 1880, 129, 185, 'man', 'leader'), // Flutlicht
   shot('north', 'dusk', 1440, 210, 184, 'man', 'leader'), // Medienhafen
   shot('havel', 'dusk', 19315, 155, 162, 'woman', 'leader'), // Westend
+  shot('haxterberg', 'dusk', 349, 199, 181, 'woman', 'leader'), // Michaelstraße
 ]
 
 export function selection(ids) {

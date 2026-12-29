@@ -160,7 +160,9 @@ describe.each(courses)('partner on $title', (course) => {
     }
     const share = shown / right.length
     console.info(course.id, 'abreast on', (100 * share).toFixed(1) + ' %')
-    expect(share).toBeGreaterThan({ city: 0.6, north: 0.6, long: 0.5, havel: 0.6 }[course.id])
+    expect(share).toBeGreaterThan(
+      { city: 0.6, north: 0.6, long: 0.5, havel: 0.6, haxterberg: 0.7 }[course.id],
+    )
   })
 
   it('passes inside the finish banners', () => {

@@ -87,7 +87,8 @@ export function normalize(input: Partial<Profile>): Profile {
     markCue: input.markCue !== false,
     zoneGuide: input.zoneGuide !== false,
     pulseTarget: validPulseTarget(input.pulseTarget),
-    route: pick(input.route, 'city', ['city', 'north', 'long', 'havel']),
+    route:
+      typeof input.route === 'string' && Object.hasOwn(circuits, input.route) ? input.route : 'city',
     scenicCamera: input.scenicCamera !== false,
     climbProfile: input.climbProfile !== false,
     camera: pick(input.camera, 'chase', ['chase', 'cockpit', 'wide', 'side']),

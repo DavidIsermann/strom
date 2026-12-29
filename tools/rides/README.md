@@ -1,6 +1,6 @@
 # Fahrt durch die vollständige 3D-Szene
 
-`npm run test:rides` baut den aktuellen Renderer im Speicher, öffnet Chrome in einem leeren Testprofil und fährt alle vier Kurse nacheinander. Alle Anfragen werden direkt aus dem Build und dem lokalen Datenverzeichnis beantwortet. Die Fahrt greift weder auf einen Netzwerkserver noch auf reale Bluetooth-Geräte oder den persönlichen Trainingsspeicher zu.
+`npm run test:rides` baut den aktuellen Renderer im Speicher, öffnet Chrome in einem leeren Testprofil und fährt alle fünf Kurse nacheinander. Alle Anfragen werden direkt aus dem Build und dem lokalen Datenverzeichnis beantwortet. Die Fahrt greift weder auf einen Netzwerkserver noch auf reale Bluetooth-Geräte oder den persönlichen Trainingsspeicher zu.
 
 Vorab `npm ci`, `npm run assets:sync` und `npm run assets:check` ausführen. Für einen abweichenden Paketpfad die Variable `STROM_ASSETS` auf dessen Wurzel setzen. Fehlende Dateien zählen in dieser Prüfung als Fehler, auch wenn sie in der App durch Ersatzgeometrie aufgefangen würden.
 
@@ -56,7 +56,7 @@ Der Grafiktest prüft zusätzlich den Arbeitsspeicher unter Linux. Er startet er
 
 | Umgebungsvariable            | Bedeutung                                                                                                                      |
 | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| `COURSES`                    | Leerzeichengetrennte Liste aus `city north long havel`                                                                         |
+| `COURSES`                    | Leerzeichengetrennte Liste aus `city north long havel haxterberg`                                                                   |
 | `FROM`, `UNTIL`              | In Metern ab Kursanfang. Ende 0 fährt bis kurz nach dem Rundenschluss.                                                         |
 | `STEP`                       | Sekundenschritt pro Frame bis 0,25. Bei 0 folgt die Physik dem Bildtakt mit einer Obergrenze von 0,5 s für einzelne Aussetzer. |
 | `WATTS`                      | Mittlere Leistung in Watt, standardmäßig 177 mit sinusförmiger Variation von ±13 W                                             |

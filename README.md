@@ -1,21 +1,24 @@
 <p align="center"><img src="medien/strom-marke.svg" width="120" alt="Strom logo"></p>
 <h1 align="center">Strom</h1>
-<p align="center"><b>The urban cycling app for your indoor trainer.</b><br>Ride through Düsseldorf and Berlin in 3D, right on your Mac.</p>
+<p align="center"><b>The urban cycling app for your indoor trainer.</b><br>Ride through Düsseldorf, Berlin and Paderborn in 3D, right on your Mac.</p>
 <p align="center"><i>Very early version 0.1</i></p>
 <p align="center"><a href="https://github.com/jwckr/strom/releases/download/v0.1.1/Strom-0.1.1.dmg"><b>Download for Mac</b></a> · <a href="https://jwckr.github.io/strom/">See it in motion</a> · <a href="#build-it-yourself">Build it yourself</a></p>
 
 ![Riding into the evening sun on the Rhine promenade in Düsseldorf](medien/sonne.jpg)
 
-## Two cities, four loops
+## Three cities, five loops
 
-| Loop                | Where                 | Distance | Climbing |
-| ------------------- | --------------------- | -------- | -------- |
-| Rheinrunde          | Düsseldorf            | 9.1 km   | 32 m     |
-| Löricker Runde      | Düsseldorf            | 13.2 km  | 35 m     |
-| Große Rheinschleife | Düsseldorf to Krefeld | 36.9 km  | 65 m     |
-| Havelrunde          | Berlin                | 22.1 km  | 153 m    |
+| Loop                   | Where                 | Distance | Climbing |
+| ---------------------- | --------------------- | -------- | -------- |
+| Rheinrunde             | Düsseldorf            | 9.1 km   | 32 m     |
+| Löricker Runde         | Düsseldorf            | 13.2 km  | 35 m     |
+| Große Rheinschleife    | Düsseldorf to Krefeld | 36.9 km  | 65 m     |
+| Havelrunde             | Berlin                | 22.1 km  | 153 m    |
+| Haxterberg und Almetal | Paderborn             | 24.5 km  | 248 m    |
 
 Roads, elevation and buildings come from open map and survey data, rebuilt for the game.
+
+To ride [Haxterberg und Almetal](src/paderborn-course/README.md), [run this checkout](#build-it-yourself). The published 0.1.1 installer predates the Paderborn loop. You can add the optional [menu films and report images](tools/welcome/README.md#paderborn) before building.
 
 ## Your ride
 

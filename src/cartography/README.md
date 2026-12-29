@@ -39,3 +39,7 @@ cache="$HOME/.cache/strom-review/berlin-data"
 ```
 
 Die Wege werden nach Straßentyp sortiert, räumlich beschnitten, zusammengefügt und in zwei Maßstäben vereinfacht. Der Havel-Ausschnitt umfasst x [−7100, 5350] und z [−5350, 9250]. Laden und Caching erfolgen pro Stadt unabhängig voneinander. Die Herkunftsangabe bleibt auch während der Fahrt sichtbar.
+
+## Paderborn und das Almetal
+
+Die [Karte](./paderborn.ts) verwendet den Maspernplatz als Ursprung. Straßen, Gewässer, Wald und Siedlungen stammen aus dem Detmolder OSM-Auszug. Die abgeleitete [Datenbank](./paderborn.json) steht unter der [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/), © [OpenStreetMap-Mitwirkende](https://www.openstreetmap.org/copyright). [Stand und Erzeugung](../paderborn-course/README.md#quellen-und-nachbau)

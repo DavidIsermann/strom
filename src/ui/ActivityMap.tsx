@@ -27,10 +27,10 @@ const Terrain = memo(function Terrain({
     z + radius,
     scale > 0.08 ? 'near' : 'overview',
   )
-  const river = useMemo(() => (course.region === 'berlin' ? '' : atlasRiver()), [course.region])
+  const river = useMemo(() => (course.region !== 'duesseldorf' ? '' : atlasRiver()), [course.region])
   const bridges = useMemo(
     () =>
-      (course.region === 'berlin'
+      (course.region !== 'duesseldorf'
         ? course.geography.bridges
         : [...circuits.city.geography.bridges, ...circuits.long.geography.bridges]
       )

@@ -32,6 +32,9 @@ const note = `Strom · abgeleitete Kartendaten
 
 Diese Dateien enthalten bearbeitete Auszüge aus OpenStreetMap, teils ergänzt um amtliche Höhen-,
 Gebäude- und Vegetationsdaten aus Nordrhein-Westfalen, Düsseldorf und Berlin.
+Für Paderborn stammen die Kartendaten aus dem Geofabrik-Auszug Detmold vom 27.12.2026
+und die Höhen aus DGM1 und DOM1 (2023), die Gebäude aus LoD2 (2026) und die Bodenfarben
+aus Luftbildern (2024) von Geobasis NRW (DL-DE Zero 2.0).
 
 © OpenStreetMap-Mitwirkende, https://www.openstreetmap.org/copyright
 Lizenz dieser Datensammlung: Open Database License (ODbL) 1.0,

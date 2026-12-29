@@ -73,13 +73,15 @@ async function site(course: Circuit) {
     for (const i of around) {
       const { p, dx, dz, rise, length } = frames[i]
       const along = (x - p.x) * dx + (z - p.z) * dz
-      if (along < -0.25 || along > length + 0.25) continue
+      const overlap = span / 2 + Math.min(along, length - along)
+      if (overlap < 0) continue
       const right = (z - p.z) * dx - (x - p.x) * dz
       if (Math.abs(right) >= reach) continue
       const row = Math.min(first[i + 1] - first[i] - 1, Math.max(0, Math.floor(along / span)))
       yield {
         i,
         right,
+        overlap,
         base: p.y + along * rise,
         cell: (first[i] + row) * columns + Math.floor((right + reach) / across),
       }
@@ -108,6 +110,10 @@ async function site(course: Circuit) {
         )
     }
     green = (x, z) => clear(x, z, 0.1)
+  } else if (course.region === 'paderborn') {
+    // All uncovered ground is walkable. The survey includes the paving, side roads
+    // and vegetation as meshes, so the deck and solid checks below exclude them.
+    green = () => true
   } else {
     for (const strip of strips(course.geography)) {
       const { x, z } = course.points[strip.index]
@@ -278,8 +284,10 @@ async function site(course: Circuit) {
     }
     for (const d of disc) {
       let seen = false
-      for (const { cell, base } of cells({ x: centre.x + d.x, z: centre.z + d.z }, around)) {
-        seen = true
+      for (const { cell, base, overlap } of cells({ x: centre.x + d.x, z: centre.z + d.z }, around)) {
+        // On the outside of a bend the rows fan apart. Reserve half a sampling
+        // interval here too, so no place between samples falls outside the survey.
+        if (overlap >= spare / 2) seen = true
         const inner = d.r < body.feet + margin + 0.01
         if (!quay && inner && deck[cell] > -9 && deck[cell] + base > level - 0.3) return no('path')
         const from = slice(level - base + (inner ? 0.12 : 0.8)),

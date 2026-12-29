@@ -48,6 +48,18 @@ const labels: [string, number, number][] = [
   ['Rheinwiesen', -538, 356],
   ['Rheinturm', -540, 1490],
 ]
+const paderbornLabels: typeof labels = [
+  ['Paderborn', 235, 460],
+  ['Flugplatz', 1560, 3900],
+  ['Haxtergrund', 2410, 5350],
+  ['Schloß Hamborn', 1680, 6700],
+  ['Borchen', -2050, 6480],
+  ['Wewer', -3903, 4019],
+  ['Ellerbach', 140, 6270],
+  ['Alme', -3000, 4620],
+  ['Riemekeviertel', -1050, 420],
+  ['Südstadt', -120, 1940],
+]
 const northLabels: typeof labels = [
   ['Uerdingen', -8520, -14058],
   ['Mündelheim', -5650, -14011],
@@ -116,7 +128,13 @@ export const CourseMap = memo(function CourseMap({
     pin &&
     partnerBearing(pin, { x: (p.x - cx) / scale, y: (p.z - cy) / scale }, width / scale, height / scale)
   const names = visibleLabels(
-    circuit.region === 'berlin' ? berlinLabels : circuit.id === 'long' ? northLabels : labels,
+    circuit.region === 'paderborn'
+      ? paderbornLabels
+      : circuit.region === 'berlin'
+        ? berlinLabels
+        : circuit.id === 'long'
+          ? northLabels
+          : labels,
     cx,
     cy,
     width,

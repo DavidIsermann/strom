@@ -4,6 +4,8 @@ const DRAG = 0.5 * 1.225 * 0.32 // ½ ρ CdA, still air
 const EFFICIENCY = 0.97
 const MAX_DRIVE_N = 220
 const STEPS_PER_SECOND = 20
+/** Firm but unhurried braking on a dry road. Bends announce themselves this early. */
+export const BRAKING = 2.2 // m/s²
 
 interface Motion {
   speedMps: number
@@ -27,6 +29,7 @@ export function move(
   powerW: number,
   massKg: number,
   gradeAt: (distanceM: number) => number,
+  limitAt?: (distanceM: number) => number,
 ): Motion {
   let { speedMps, distanceM, ascentM } = initial
   const steps = Math.ceil(seconds * STEPS_PER_SECOND)
@@ -42,7 +45,19 @@ export function move(
     // Predict the midpoint speed, then correct the quadratic drag at that speed.
     const predicted = Math.max(0, meanSpeed(base - k * DRAG * speedMps ** 2, k, wheelWatts))
     const mean = meanSpeed(base - k * DRAG * predicted ** 2, k, wheelWatts)
-    const next = 2 * mean - speedMps
+    let next = 2 * mean - speedMps
+    if (limitAt) {
+      const limit = limitAt(distanceM + speedMps * dt)
+      if (next > limit) {
+        // Brake ahead of a bend. A ride resumed at an older, higher speed slows down
+        // at the same rate instead of jumping to the limit.
+        next = Math.max(limit, Math.min(next, speedMps - BRAKING * dt))
+        distanceM += (dt * (speedMps + next)) / 2
+        ascentM += Math.max(0, ((dt * (speedMps + next)) / 2) * sin)
+        speedMps = next
+        continue
+      }
+    }
     // If the bike stops inside this step, integrate only up to the stop.
     const ds = next < 0 ? dt * speedMps ** 2 / (2 * (speedMps - next)) : dt * mean
     distanceM += ds

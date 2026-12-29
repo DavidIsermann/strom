@@ -10,6 +10,42 @@ type Meeting = [start: number, style: Style | 'pair', speed: number]
 // tight bends, stadium forecourt and the fork below the A44 to the player.
 // Couriers take over two regular slots per lap, only on paved city sections.
 function schedule(course: Circuit): Meeting[] {
+  if (course.id === 'haxterberg')
+    return [
+      [0, 'road', 6.4],
+      [470, 'market', 4.1],
+      [1030, 'courier', 5.3],
+      [1740, 'commuter', 5.6],
+      [2510, 'road', 8.5],
+      [3430, 'pair', 8.2],
+      [4160, 'road', 9.5],
+      [4850, 'gravel', 6.7],
+      [5560, 'road', 7.3],
+      [6170, 'road', 5.2],
+      [7190, 'pair', 8.4],
+      [7830, 'gravel', 6.6],
+      [8470, 'commuter', 5.8],
+      [9430, 'road', 6.8],
+      [10140, 'gravel', 6.6],
+      [10820, 'road', 7.3],
+      [11760, 'pair', 7.6],
+      [12620, 'gravel', 6.5],
+      [13330, 'road', 7.1],
+      [14120, 'market', 4.6],
+      [14920, 'commuter', 5.2],
+      [15640, 'gravel', 7.3],
+      [16340, 'pair', 8.2],
+      [17280, 'commuter', 5.5],
+      [18060, 'market', 4.6],
+      [18780, 'road', 7.5],
+      [19510, 'pair', 7.8],
+      [20360, 'gravel', 6.5],
+      [21050, 'commuter', 5.3],
+      [21790, 'road', 7],
+      [22540, 'courier', 5.1],
+      [23280, 'commuter', 5],
+      [24050, 'market', 4.2],
+    ]
   if (course.id === 'havel')
     return [
       [0, 'commuter', 5.3],
@@ -186,7 +222,10 @@ function lane(course: Circuit, station: number, stagger: number) {
   const avenue =
     'sections' in geo &&
     geo.sections.some((r) => r.kind === 'chaussee' && station > r.from && station < r.to)
-  const left = avenue ? 3.47 : course.id === 'long' ? 1.12 : 1.36
+  let left = avenue ? 3.47 : course.id === 'long' ? 1.12 : 1.36
+  // The first meeting straddles the bend at Maspernplatz. Keep an
+  // extra six centimetres clear while the two riders lean into it.
+  if (course.id === 'haxterberg') left = station < 150 ? 1.51 : 1.45
   return { line: p, sign: -1, point: offset(p, -left - stagger) }
 }
 

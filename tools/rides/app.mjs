@@ -22,8 +22,8 @@ const build = await realpath(resolve(env.STROM_DIST ?? 'dist'))
 const html = await readFile(join(build, 'index.html'))
 const version = createHash('sha256').update(html).digest('hex').slice(0, 12)
 const report = resolve(env.STROM_REPORT ?? join(homedir(), '.cache/strom-review/app-' + Date.now()))
-const goals = { city: 9150, north: 13230, long: 36905, havel: 22131 }
-const routes = (env.COURSES ?? 'city north long havel').trim().split(/\s+/)
+const goals = { city: 9150, north: 13230, long: 36905, havel: 22131, haxterberg: 24528 }
+const routes = env.COURSES?.trim().split(/\s+/) ?? Object.keys(goals)
 const watts = Number(env.WATTS ?? 177)
 const until = Number(env.UNTIL ?? 0)
 // All distances except the route offset count from the first pedal stroke.
@@ -348,7 +348,7 @@ async function ride(route) {
       const climbs = page.locator('.ride-sections')
       const rows = climbs.locator('.report-climbs li')
       await rows.first().waitFor()
-      const expected = route === 'havel' ? 5 : 2
+      const expected = route === 'havel' ? 5 : route === 'haxterberg' ? 3 : 2
       const laps = Math.floor(saved.frame.distanceM / goals[route])
       // A custom start can divide one climb into two incomplete parts.
       assert.ok((await rows.count()) >= expected * laps - (startM ? 1 : 0))

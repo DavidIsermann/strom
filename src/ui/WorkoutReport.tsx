@@ -1,3 +1,4 @@
+import { routePicture } from './routeMedia'
 import { t } from '../i18n'
 import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import type { Activity } from '../storage/journal'
@@ -34,6 +35,7 @@ const views: Record<RouteId, string> = {
   city: 'burg-abend',
   long: 'kaiserswerth',
   north: 'heuss',
+  haxterberg: 'haxterberg-sunset',
   havel: 'steinlanke',
 }
 const rest = t(' Die übrige Auswertung bleibt gültig.', ' The rest of the analysis stays valid.')
@@ -400,7 +402,7 @@ export function WorkoutReport({ activity, close }: { activity: Activity; close: 
         close()
       }}
     >
-      <img className="data-ground" src={`/scenes/${views[entry.route]}.webp`} alt="" />
+      <img className="data-ground" src={routePicture(views[entry.route] + '.webp')} alt="" />
       <div className="data-veil" aria-hidden="true" />
       <canvas ref={canvas} className="data-lanes" aria-hidden="true" />
       <MenuBar

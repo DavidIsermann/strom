@@ -98,3 +98,13 @@ describe('completed climbs', () => {
     }
   })
 })
+
+it('credits the full Haxterberg from Rosentor but skips a partial start at the airfield', () => {
+  const circuit = circuits.haxterberg
+  const hill = climbs(circuit)[1]
+  const airfield = circuit.splits.find((s) => s.name === 'Flugplatz Haxterberg')!.at
+  const full = ride(circuit.id, hill.from, [[hill.to - hill.from, 200]])
+  const partial = ride(circuit.id, airfield, [[hill.to - airfield, 200]])
+  expect(completedAscents(full).map((a) => a.climb.name)).toEqual(['Haxterberg'])
+  expect(completedAscents(partial)).toEqual([])
+})

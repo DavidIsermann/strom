@@ -1,3 +1,4 @@
+import * as paderborn from '../paderborn-course'
 import * as berlin from '../havel-course'
 import * as northern from '../long-course'
 import {
@@ -13,12 +14,17 @@ import {
 } from '../course'
 import { quaySections } from '../quayside/sections'
 import { quayProfile } from '../terrain/quay'
+import { cornerSpeed } from './cornerSpeed'
 import { offset, Path, wrap } from './path'
 
 export const riverEast = new Path(eastBank, false)
 export const riverWest = new Path(westBank, false)
-export type RouteId = 'city' | 'north' | 'long' | 'havel'
-export const regionTitles = { duesseldorf: 'Düsseldorf', berlin: 'Berlin' } as const
+export type RouteId = 'city' | 'north' | 'long' | 'havel' | 'haxterberg'
+export const regionTitles = {
+  duesseldorf: 'Düsseldorf',
+  berlin: 'Berlin',
+  paderborn: 'Paderborn',
+} as const
 export type Region = keyof typeof regionTitles
 type Span = { name: string; from: number; to: number }
 export const wittlaer759 = 24526
@@ -32,9 +38,15 @@ export const havelViews = {
   fair: 20212,
   terminus: 22092,
 } as const
+/** The speed limit of a ride that began `startM` along the course. */
+export function limitFrom({ limitAt }: Circuit, startM: number) {
+  return limitAt && ((distance: number) => limitAt(startM + distance))
+}
+
 export class Circuit extends Path {
   readonly geography
   get region(): Region {
+    if (this.id === 'haxterberg') return 'paderborn'
     return this.id === 'havel' ? 'berlin' : 'duesseldorf'
   }
   get cityName() {
@@ -52,21 +64,21 @@ export class Circuit extends Path {
     names: typeof segments,
   ) {
     super(points)
-    this.geography =
-      id === 'havel'
-        ? berlin
-        : id === 'long'
-          ? northern
-          : {
-              bridges,
-              eastBank,
-              westBank,
-              landmarks,
-              route: points,
-              lowerQuay: quaySections(this).sections.map((p) => offset(p, -quayProfile(p.z).offset)),
-              spans: [] as Span[],
-              basins: [] as Point[][],
-            }
+    if (id === 'haxterberg') this.geography = paderborn
+    else if (id === 'havel') this.geography = berlin
+    else if (id === 'long') this.geography = northern
+    else {
+      this.geography = {
+        bridges,
+        eastBank,
+        westBank,
+        landmarks,
+        route: points,
+        lowerQuay: quaySections(this).sections.map((p) => offset(p, -quayProfile(p.z).offset)),
+        spans: [] as Span[],
+        basins: [] as Point[][],
+      }
+    }
     this.splits = names.map((s) => ({ ...s, at: this.distances[s.index] }))
     this.ascent = points.reduce(
       (total, p, i) => total + Math.max(0, points[(i + 1) % points.length].y - p.y),
@@ -74,6 +86,14 @@ export class Circuit extends Path {
     )
   }
   gradeAt = (distance: number) => this.grade(distance)
+
+  private corners?: (distance: number) => number
+  /** Brakes ahead of tight bends. Only the Haxterberg has a hairpin below a 13 % descent.
+   * The other loops stay without a limit, so their recorded rides replay unchanged. */
+  get limitAt() {
+    if (this.id === 'haxterberg') this.corners ??= cornerSpeed(this)
+    return this.corners
+  }
 
   progress(distance: number) {
     const pos = wrap(distance, this.length)
@@ -115,4 +135,5 @@ export const rhineCircuits = {
 export const circuits = {
   ...rhineCircuits,
   havel: new Circuit('havel', 'Havelrunde', berlin.route, berlin.segments),
+  haxterberg: new Circuit('haxterberg', 'Haxterberg und Almetal', paderborn.route, paderborn.segments),
 } satisfies Record<RouteId, Circuit>

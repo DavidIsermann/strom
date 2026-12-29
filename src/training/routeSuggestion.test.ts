@@ -13,7 +13,7 @@ const ids = Object.keys(circuits) as RouteId[]
 const lapKm = (id: RouteId) => circuits[id].length / 1000
 const best = (wish: RideWish, options = {}) => suggestRoutes(wish, { pace, ...options })[0]
 
-describe('exact goals on the four circuits', () => {
+describe('exact goals on all circuits', () => {
   const wishes: RideWish[] = [
     { km: 0.1 },
     { km: 5 },
@@ -125,7 +125,8 @@ describe('whole laps', () => {
     expect(best({ km: 13 }, { region }).route).toBe('north')
     expect(best({ km: 18.3 }, { region }).route).toBe('city')
     expect(best({ km: 37 }, { region }).route).toBe('long')
-    expect(best({ minutes: 60 }).route).toBe('havel')
+    expect(best({ minutes: 60 }).route).toBe('haxterberg')
+    expect(best({ km: 22.13 }).route).toBe('havel')
   })
 
   it('prefers new roads to many short laps', () => {
@@ -256,7 +257,7 @@ describe('a time wish close to whole laps', () => {
   })
 
   it('leads with a closed lap wherever up to five laps are in reach', () => {
-    for (const region of ['duesseldorf', 'berlin', undefined] as const)
+    for (const region of ['duesseldorf', 'berlin', 'paderborn', undefined] as const)
       for (let km = 4; km <= 200; km += 0.1) {
         const near = ids
           .filter((id) => !region || circuits[id].region === region)
@@ -300,15 +301,21 @@ describe('more than five laps', () => {
   it.each([
     ['city', 9],
     ['north', 9],
-  ] as const)('gives up laps of %s only after %i, not right after five', (route, most) => {
+  ] as const)('retains a whole-lap preference on %s through lap %i', (route, most) => {
     const leader = (laps: number) => best({ km: laps * lapKm(route) }).route
-    for (let laps = 1; laps <= most; laps++) expect(leader(laps)).toBe(route)
+    for (let laps = 1; laps <= most; laps++) {
+      // The eighth Rheinrunde is also within the window of three Haxterberg laps.
+      expect(leader(laps)).toBe(route === 'city' && laps === 8 ? 'haxterberg' : route)
+    }
     for (let laps = most + 1; laps <= 15; laps++) expect(leader(laps)).not.toBe(route)
   })
 
   it('lets two long laps lead before eight short ones for a time wish', () => {
     // 73.2 km also end about 600 m before the second line of the long course.
-    const ride = best({ minutes: (8 * lapKm('city')) / pace })
+    const wish = { minutes: (8 * lapKm('city')) / pace }
+    const ride = best(wish, { region: 'duesseldorf' })
+    // Across all cities, three Haxterberg laps finish even closer to 73.2 km.
+    expect(best(wish)).toMatchObject({ route: 'haxterberg', fullLaps: 2, start: { at: 0 } })
     expect(ride).toMatchObject({ route: 'long', fullLaps: 1, start: { at: 0 } })
     expect(ride.shortM).toBeCloseTo(2 * circuits.long.length - 8 * circuits.city.length, 5)
   })
@@ -370,6 +377,9 @@ describe('names in the app', () => {
 
 describe('choices of the rider', () => {
   it('stays within the city', () => {
+    expect(suggestRoutes({ km: 25 }, { pace, region: 'paderborn' }).map((r) => r.route)).toEqual([
+      'haxterberg',
+    ])
     const berlin = suggestRoutes({ km: 9 }, { pace, region: 'berlin' })
     expect(berlin.map((r) => r.route)).toEqual(['havel'])
     expect(suggestRoutes({ km: 22 }, { pace, region: 'duesseldorf' })).toHaveLength(3)

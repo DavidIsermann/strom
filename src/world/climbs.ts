@@ -18,6 +18,11 @@ const sections: Record<RouteId, readonly [name: string, from: string | number, t
     ['Flughafenbrücke', 'Auffahrt Flughafenbrücke', 5792],
     ['Uerdinger Brücke', 'Auffahrt Uerdingen', 18300],
   ],
+  haxterberg: [
+    ['Michaelstraße und Markt', 'Michaelstraße', 934.33],
+    ['Haxterberg', 'Rosentor', 5281.36],
+    ['Schloß Hamborn', 'Anstieg Schloß Hamborn', 8536.34],
+  ],
   havel: [
     ['Havelchaussee', 'Havelchaussee', 7286],
     ['Willi', 'Willi', 11298],

@@ -14,7 +14,7 @@ Drei bis acht Menschen stehen neben dem Ziel, blicken in Fahrtrichtung zur ankom
 
 Zwei Dreiergruppen und ein Paar stehen höchstens 11 m vor oder hinter der Linie. Passt eine Gruppe nicht, rückt sie weiter oder wechselt die Seite. Aus einer Dreiergruppe kann ein Paar werden. Zwischen zwei Standplätzen bleiben mindestens 90 cm, auch in der Kurveninnenseite. Die vordere Gruppe hat eine winkende Person dabei. Bei weniger als drei Personen bleibt das Ziel leer.
 
-[zones.ts](./zones.ts) nennt den freien Streifen für jeden Meter der vier Runden. Er stammt aus einer Vermessung der kompletten Szenen und hält Abstand zu:
+[zones.ts](./zones.ts) nennt den freien Streifen für jeden Meter der fünf Runden. Er stammt aus einer Vermessung der kompletten Szenen und hält Abstand zu:
 
 - Fahrbahn aller Runden und Richtungen, Fahrkameras und freier Kamera
 - Bauten, Bäumen, Fußwegen, Kaikanten, Böschungen und Wasser
@@ -33,12 +33,13 @@ Masten und Gruppe benutzen dieselbe auf einen Mikrometer gerundete Position inne
 
 Grundlage der Ausschnitte sind die Daten der [OpenStreetMap-Mitwirkenden](https://www.openstreetmap.org/copyright) unter [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Dazu gehören die Wiese 149844682, Rheinweg 38571754, Radweg 1073987540, Ufermauern 96725520 und 985239547, Uferpfad 985239492, Kastanien 2894500960 bis 2894500975 und Grasinsel 1036897565. Die Umrisse stehen unter derselben Lizenz. Die Höhen stammen aus dem DGM1 von Geobasis NRW und Geoportal Berlin.
 
-| Strecke        | alle acht | drei bis sieben | niemand |
-| -------------- | --------- | --------------- | ------- |
-| Rheinrunde     | 19 %      | 25 %            | 56 %    |
-| Löricker Runde | 15 %      | 25 %            | 60 %    |
-| Große Schleife | 23 %      | 23 %            | 54 %    |
-| Havelrunde     | 27 %      | 29 %            | 44 %    |
+| Strecke                | alle acht | drei bis sieben | niemand |
+| ---------------------- | --------- | --------------- | ------- |
+| Rheinrunde             | 19 %      | 25 %            | 56 %    |
+| Löricker Runde         | 15 %      | 25 %            | 60 %    |
+| Große Schleife         | 23 %      | 23 %            | 54 %    |
+| Havelrunde             | 27 %      | 29 %            | 44 %    |
+| Haxterberg und Almetal | 68,0 %    | 19,3 %          | 12,7 %  |
 
 Stichprobe der Zielpositionen im Spiel. Der Gewinn durch die Einzelplätze, gemessen alle 17 m:
 
@@ -80,7 +81,7 @@ nice -n 18 npx vitest run src/world/finishCrowd --maxWorkers=1
 
 Geprüft werden Lebenszyklus, geteilte Kleidung und ihre Freigabe, Runden, Budget, Haltungen ohne Durchdringung und alle Standplätze. Mit `STROM_ASSETS` gilt das für das DGM1, sonst für das Ersatzgelände.
 
-Nach Änderungen an Strecke, Bauwerken, Pflanzen oder Figuren neu vermessen. `-t` wählt eine Strecke, jeder Lauf dauert etwa eine Minute.
+Nach Änderungen an Strecke, Bauwerken, Pflanzen oder Figuren neu vermessen. `-t` wählt eine Strecke, die Neuberechnung der Paderborner Streifen dauert auf einem M1 Pro knapp fünf Minuten.
 
 ```sh
 mkdir -p .cache
@@ -90,7 +91,13 @@ STROM_CROWD_WRITE=1 nice -n 18 npx vitest run src/world/finishCrowd/zones.test.t
 nice -n 18 npx vitest run src/world/finishCrowd/zones.test.ts --maxWorkers=1
 ```
 
-`STROM_CROWD_WRITE=points` erneuert nur die Einzelplätze und behält die Streifen. Die Läufe nacheinander starten, denn alle schreiben dieselbe Datei.
+Für Paderborn müssen die Plätze mit beiden Gebäudemodellen frei bleiben. Mit `paderborn/stadt.bin` im Datenpaket den ersten Vitest-Befehl durch diesen ersetzen. Beide Durchgänge verwenden dasselbe Raster. Im Protokoll müssen einmal `LoD2 package` und einmal `fallback` stehen.
+
+```sh
+STROM_FALLBACK=1 nice -n 18 npx vitest run src/world/finishCrowd/survey.test.ts -t Haxterberg --maxWorkers=1
+```
+
+Anschließend die beiden Befehle für `zones.test.ts` mit `-t Haxterberg` ausführen. `STROM_CROWD_WRITE=points` erneuert nur die Einzelplätze und behält die Streifen. Die Läufe nacheinander starten, denn alle schreiben dieselbe Datei.
 
 [coverage.test.ts](./coverage.test.ts) vergleicht die Platzierung mit und ohne Einzelplätze auf beiden Geländen und schlägt fehl, wenn die Abdeckung unter 42 % (Große Schleife) oder 50 % (Havelrunde) sinkt. Er braucht keine Vermessung. Dort fällt auch eine geänderte Strecke auf, weil die Tabelle eine Prüfsumme jeder Strecke enthält. Neue Pflanzen, Bauten oder Figuren erkennt die Prüfsumme nicht.
 

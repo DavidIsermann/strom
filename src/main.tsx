@@ -7,6 +7,7 @@ import './ui/type.css'
 const ride = new Workout()
 if (import.meta.env.DEV) {
   const params = new URLSearchParams(location.search)
+  if (params.has('haxterberg')) ride.profile = { ...ride.profile, route: 'haxterberg' }
   if (params.has('havel')) ride.profile = { ...ride.profile, route: 'havel' }
   if (params.has('long')) ride.profile = { ...ride.profile, route: 'long' }
   if (params.has('north')) ride.profile = { ...ride.profile, route: 'north' }

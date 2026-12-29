@@ -1,4 +1,6 @@
 import { locale, t } from '../i18n'
+// Keep the conjunction with the following place on multi-line headings.
+export const routeLines = (title: string) => title.split(/(?<!\bund) /)
 export const fixed = (n: number, digits = 1) => n.toFixed(digits).replace('.', t(',', '.'))
 export const distance = (m: number) => (m < 999.5 ? Math.round(m) + ' m' : fixed(m / 1000) + ' km')
 export const km = (m: number) => fixed(m / 1000, 2)
@@ -55,8 +57,7 @@ export const duration = (seconds: number) => {
   return h ? h + ' h ' + m + ' min' : m + ' min'
 }
 export const num = (n: number | undefined) => (n === undefined ? '–' : String(Math.round(n)))
-export const grade = (n: number) =>
-  (n > 0.0499 ? '+' : '') + fixed(Math.abs(n) < 0.05 ? 0 : n) + ' %'
+export const grade = (n: number) => (n > 0.0499 ? '+' : '') + fixed(Math.abs(n) < 0.05 ? 0 : n) + ' %'
 export const dateOf = (ts: number) =>
   new Date(ts).toLocaleDateString(locale, { day: '2-digit', month: 'short', year: 'numeric' })
 export const clockTime = (ts: number) =>

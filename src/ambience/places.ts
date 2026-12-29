@@ -1,3 +1,4 @@
+import { overpasses } from '../paderborn-course'
 import { car, carAt, track, tramAt, tramSpeed } from '../bridges/tramMotion'
 import { createService, cruise } from '../havelverkehr/line218'
 import { lanes } from '../havelwind/layout'
@@ -215,6 +216,36 @@ function havelSound(course: Circuit, banks: Path[]) {
 export function mapSound(course: Circuit) {
   const { eastBank, westBank, basins, bridges } = course.geography
   const banks = [new Path(eastBank, false), new Path(westBank, false), ...basins.map((b) => new Path(b))]
+  if (course.id === 'haxterberg') {
+    // Church square, open fields and the wooded valley, without Rhine shipping.
+    return (distance: number) => {
+      const d = wrap(distance, course.length)
+      const zone = (a: number, b: number, edge = 80) => fade(1 + Math.min(d - a, b - d) / edge)
+      const p = course.at(d)
+      const bank = nearest(banks, p)
+      const fields = Math.max(zone(3390, 8050), zone(9200, 13500), zone(15300, 17500))
+      const under = Math.max(...overpasses.map(({ at }) => zone(at - 18, at + 18, 12)))
+      const bridge = course.viaduct(d)
+      return {
+        water: fade(1 - bank.gap / 70) * 0.42,
+        bank: pan(p, bank.point, 7),
+        cafe: Math.max(zone(450, 820), zone(8520, 8850), zone(14400, 14600)) * 0.42,
+        dike: fields,
+        traffic: Math.max(0.23 * (1 - fields), 0.58 * under),
+        paving: Math.max(zone(195, 780), zone(8550, 8840), zone(23150, 23400)) * 0.7,
+        port: 0,
+        yardSide: 0,
+        roadSide: -0.5,
+        bridge,
+        under,
+        deck: bridge ? 1 : 0,
+        joint: null,
+        ship: { level: 0, rate: 1, side: 0 },
+        tram: undefined,
+        coach: undefined,
+      }
+    }
+  }
   if (course.id === 'havel') return havelSound(course, banks)
   const axes = bridges.map((b) => new Path(b.points, false))
   const trackIndex = bridges.findIndex((b) => b.pylons.length === 1)

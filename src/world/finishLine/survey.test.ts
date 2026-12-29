@@ -73,7 +73,14 @@ function inspection(course: Circuit) {
         bottom = Math.min(...base.map((p) => p.y))
       bins(base, (i, x) => {
         const y = a.y - (normal.x * (x - a.x) + normal.z * (z - a.z)) / normal.y
-        const height = Math.min(top, Math.max(bottom, y))
+        // Where a slope only grazes the segment, its plane runs on above what it covers here.
+        const edge = (i % cells) * step - reach
+        const strip = clip(
+          clip(base, (p) => p.x - edge),
+          (p) => edge + step - p.x,
+        )
+        const reached = strip.length ? Math.max(...strip.map((p) => p.y)) : top
+        const height = Math.min(reached, Math.max(bottom, y))
         floor[i] = Math.max(floor[i], height)
         if (!natural) deck[i] = Math.max(deck[i], height)
       })

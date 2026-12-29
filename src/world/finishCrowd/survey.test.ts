@@ -28,12 +28,19 @@ function cut(points: Corner[], at: number, sign: number) {
   return kept
 }
 
+// Both Paderborn scenes use the same terrain and driving line. With STROM_FALLBACK=1
+// the second pass adds its walls and ground surfaces to the first pass in memory.
+let paderborn: { solid: Uint32Array; deck: Float32Array } | undefined
+
 function inspection(course: Circuit) {
   const first = starts(course)
   const rows = first[first.length - 1]
   const edge = new Map(course.distances.map((s, i) => [s, i]))
-  const solid = new Uint32Array(rows * columns)
-  const deck = new Float32Array(rows * columns).fill(-9)
+  const combine = course.id === 'haxterberg' && process.env.STROM_FALLBACK === '1'
+  const previous = combine ? paderborn : undefined
+  const solid = previous?.solid ?? new Uint32Array(rows * columns)
+  const deck = previous?.deck ?? new Float32Array(rows * columns).fill(-9)
+  if (combine) paderborn = { solid, deck }
   function fill(cell: number, low: number, high: number) {
     const from = Math.max(0, slice(low)),
       to = Math.min(31, slice(high))

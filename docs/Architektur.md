@@ -20,16 +20,17 @@ Für [Grafiktests unter Linux](../tools/rides/README.md) startet Chrome mit ANGL
 
 ## Rendering
 
-[Die Kurse](../src/world/course.ts) teilen sich eine metrische Darstellung mit X nach Osten, Z nach Süden und Y nach oben. Die Wasserfläche der jeweiligen Welt liegt bei Y = 0. Die Ordner [course](../src/course/), [long-course](../src/long-course/) und [havel-course](../src/havel-course/) beschreiben ihre Kartenbezüge. Die internen Kennungen sind dauerhaft mit Messreihen und Exporten verknüpft. Die Stadt ergibt sich aus der Strecke, auch bei historischen Fahrten und im Rückblick.
+[Die Kurse](../src/world/course.ts) teilen sich eine metrische Darstellung mit X nach Osten, Z nach Süden und Y nach oben. Rhein und Havel liegen im Modell bei Y = 0. In Paderborn entspricht Y = 0 einer Höhe von 100 m über NHN. Die Alme folgt dem Gefälle des Tals. Die Ordner [course](../src/course/), [long-course](../src/long-course/), [havel-course](../src/havel-course/) und [paderborn-course](../src/paderborn-course/) beschreiben ihre Kartenbezüge. Die internen Kennungen sind dauerhaft mit Messreihen und Exporten verknüpft. Die Stadt ergibt sich aus der Strecke, auch bei historischen Fahrten und im Rückblick.
 
-| Kennung | Fahrgebiet                        | Szenenaufbau |
-| ------- | --------------------------------- | ------------ |
-| `city`  | Rheinrunde                        | `urban`      |
-| `north` | Löricker Runde                    | `urban`      |
-| `long`  | Große Rheinschleife bis Uerdingen | `country`    |
-| `havel` | Berliner Havelrunde               | `havel`      |
+| Kennung      | Fahrgebiet                        | Szenenaufbau |
+| ------------ | --------------------------------- | ------------ |
+| `city`       | Rheinrunde                        | `urban`      |
+| `north`      | Löricker Runde                    | `urban`      |
+| `long`       | Große Rheinschleife bis Uerdingen | `country`    |
+| `havel`      | Berliner Havelrunde               | `havel`      |
+| `haxterberg` | Paderborn, Haxterberg und Almetal | `paderborn`  |
 
-[createWorld](../src/world/renderer.ts) verwaltet Kamera, Himmel, Wasser, Licht, Fahrer, Ausgabe und Freigabe. Die [Stadtszene](../src/world/urban.ts), die [Nordschleife](../src/world/country.ts) und die [Berliner Szene](../src/world/havel.ts) werden nach Bedarf geladen. Jedes Szenenmodul liefert eine Gruppe, eine Aktualisierung nach Fahrerposition und Weltzeit sowie eine Aufräumfunktion. Bei einem Wechsel von Fahrer oder Licht muss die Geographie nicht neu entstehen. Die beiden HDR-Himmel fragt das Fenster an, [Threes HDRLoader dekodiert sie in einem Worker](../src/world/skyPanorama.ts). Jede Welt öffnet ihre eigene Antwort. Andernfalls kann Three beim schnellen Wechsel die gleiche Datei für zwei Welten zusammenfassen und der erste Transfer entzieht der zweiten Welt ihren Puffer. Startet kein Worker, läuft derselbe Loader im Fenster.
+[createWorld](../src/world/renderer.ts) verwaltet Kamera, Himmel, Wasser, Licht, Fahrer, Ausgabe und Freigabe. Die [Stadtszene](../src/world/urban.ts), die [Nordschleife](../src/world/country.ts), die [Berliner Szene](../src/world/havel.ts) und [Paderborn](../src/world/paderborn.ts) werden nach Bedarf geladen. Jedes Szenenmodul liefert eine Gruppe, eine Aktualisierung nach Fahrerposition und Weltzeit sowie eine Aufräumfunktion. Bei einem Wechsel von Fahrer oder Licht muss die Geographie nicht neu entstehen. Die beiden HDR-Himmel fragt das Fenster an, [Threes HDRLoader dekodiert sie in einem Worker](../src/world/skyPanorama.ts). Jede Welt öffnet ihre eigene Antwort. Andernfalls kann Three beim schnellen Wechsel die gleiche Datei für zwei Welten zusammenfassen und der erste Transfer entzieht der zweiten Welt ihren Puffer. Startet kein Worker, läuft derselbe Loader im Fenster.
 
 Die Streckenkarte verwendet [lokale Kartendaten pro Region](../src/ui/mapData.ts). In der geöffneten Karte merkt sie sich die zuletzt betrachtete Runde und den gewählten Einstieg pro Strecke. Beim Schließen mit Escape werden die vorläufigen Änderungen verworfen. Bestätigte Startpunkte bleiben beim Wechsel auf der Startseite in diesem Fenster erhalten. Eine beendete Fahrt setzt den Einstieg ihrer Runde zurück. Im Journal steht stets die beim Start gewählte Distanz der Aufnahme.
 
@@ -49,7 +50,7 @@ Chrome reiht den nächsten Aufbauschritt als Hintergrundaufgabe ein. So können 
 
 Das [Sonnenlicht](../src/world/sky.ts) folgt der Fahrt. Für ruhige Schatten verschiebt sich der Ausschnitt der Schattenkarte in ganzen Texeln entlang der beiden Bildachsen der Lichtkamera. Der Abstand in Lichtrichtung bleibt kontinuierlich. Beim Tageszeitwechsel werden die beiden Bildachsen neu berechnet. Die Auflösung bleibt je Qualitätsstufe gleich.
 
-Das [Laternenlicht](../src/world/lamplight.ts) in der blauen Stunde liegt ortsfest in einem Raster mit 16 m Kantenlänge. Zwei kleine Texturen je Kurs nennen für jede Zelle die Lampen, deren Licht sie erreicht. Ein Bildpunkt liest nur diese, auf der Fahrlinie im Mittel höchstens zwei. Es gibt keine Auswahl nach Abstand zum Fahrer. Neue Lampen kommen über `lamps`, `pendants` oder `lampPositions` einer Stage hinzu und dürfen sich während der Fahrt nicht bewegen. Die [Fahrprüfung](../tools/lampenfeld/) misst alle vier Kurse.
+Das [Laternenlicht](../src/world/lamplight.ts) in der blauen Stunde liegt ortsfest in einem Raster mit 16 m Kantenlänge. Zwei kleine Texturen je Kurs nennen für jede Zelle die Lampen, deren Licht sie erreicht. Ein Bildpunkt liest nur diese, auf der Fahrlinie im Mittel höchstens zwei. Es gibt keine Auswahl nach Abstand zum Fahrer. Neue Lampen kommen über `lamps`, `pendants` oder `lampPositions` einer Stage hinzu und dürfen sich während der Fahrt nicht bewegen. Die [Fahrprüfung](../tools/lampenfeld/) misst alle fünf Kurse.
 
 Die Qualitätsstufe bestimmt Schatten und Ausgabeauflösung. Auf unterstützter Hardware verwendet [die Bildbearbeitung](../src/world/film/) einen linearen Zwischenpuffer. Die sparsame Stufe erlaubt einen einfacheren Bildpfad. Bäume und wiederholte Details nutzen Instanzen und verschiedene Detailstufen. Große statische Daten werden nach der GPU-Übertragung soweit möglich freigegeben. Das Höhenmodell behält die für Platzierung und Bodenabfragen nötigen Daten.
 

@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { RideEngine, type RideFrame } from '../ride'
-import { circuits, type Circuit } from '../world/course'
+import { circuits, limitFrom, type Circuit } from '../world/course'
 import {
   FinishPosition,
+  finishRoad,
   fixing,
   recordedFinish,
   type FinishFrame,
@@ -333,5 +334,24 @@ describe('the last climb of a timed ride', () => {
       expect(recordedFinish(plan, before, road)).toEqual(finish)
       expect(recordedFinish(plan, engine.samples, road)).toEqual(finish)
     })
+  }
+})
+
+it('expects the rider to brake before the bends of the Haxterberg', () => {
+  const course = circuits.haxterberg
+  const road = finishRoad(course, { weightKg: 75, bikeKg: 9 })
+  // Starts spread over the descents, where the forecast used to run up to 40 m too far.
+  for (const startM of [5700, 6000, 6300, 8300, 8500, 8700]) {
+    const engine = new RideEngine(
+      { ftp: 220, weightKg: 75, bikeKg: 9 },
+      (d) => course.gradeAt(startM + d),
+      limitFrom(course, startM),
+    )
+    for (const targetMinutes of [1, 1.5, 2]) {
+      while (engine.samples.length < targetMinutes * 60) engine.advance(1, { powerW: 177 })
+      const samples = engine.samples.slice(0, targetMinutes * 60)
+      const place = recordedFinish({ startM, targetKm: 0, targetMinutes }, samples, road)
+      if (place) expect(Math.abs(place.line - startM - samples.at(-1)!.distanceM)).toBeLessThan(0.5)
+    }
   }
 })
