@@ -1,4 +1,4 @@
-# Dauertest für die fünf Strecken
+# Dauertest für alle Strecken
 
 Im Projektstamm mit Node ab 22.12 und den Abhängigkeiten aus `npm ci` ausführen.
 
@@ -13,7 +13,7 @@ ergänzt zehn Fahrten. Mit `-t 'long · trainer'` lässt sich eine Fahrt auswäh
 Die Zeit läuft ab einer festen UTC-Startzeit mit vier ungleichmäßigen Ticks je
 Sekunde. Das Limit pro Fahrt entspricht 3 m/s im Mittel und 90 s Testlaufzeit.
 
-Die Tabelle zeigt die aktive Fahrzeit der zehn Simulationen auf dem M1.
+Die Tabelle zeigt die aktive Fahrzeit der Simulationen auf dem M1 und für Grafenberg auf dem M1 Pro.
 Trainerfahrten beginnen bei 43 % der Runde. Demos starten bei Meter 0 mit
 parallel sendender Rolle.
 
@@ -22,6 +22,7 @@ parallel sendender Rolle.
 | city       | VANRYSEL-HT ohne Kadenz und Puls            | 27,455 km in 3.219,665 s | 18,307 km in 2.135 s |
 | north      | FTMS mit Kadenz und Puls                    | 39,683 km in 4.591 s     | 26,453 km in 3.068 s |
 | long       | VANRYSEL-HT ohne Kadenz, separater HRS-Gurt | 110,717 km in 12.677 s   | 73,812 km in 8.447 s |
+| grafenberg | VANRYSEL-HT ohne Kadenz, separater HRS-Gurt | 66,133 km in 7.983 s     | 44,092 km in 5.263 s |
 | havel      | VANRYSEL-HT ohne Kadenz, separater HRS-Gurt | 66,400 km in 7.916,706 s | 44,270 km in 5.290 s |
 | haxterberg | VANRYSEL-HT ohne Kadenz, separater HRS-Gurt | 73,590 km in 9.316,911 s | 49,063 km in 6.197 s |
 

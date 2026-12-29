@@ -73,13 +73,17 @@ Die drei [Streckenfilme](routes.mjs) zeigen die Rennbahnstraße ab 6.446 m, den 
 Das [Vorschaupaket](https://github.com/DavidIsermann/strom/releases/download/grafenberg-previews-v1/grafenberg-previews.tar.gz) enthält die Filme, JPEG-Startbilder, WebP-Vorschauen und die [optionalen Straßenfassaden](../grafenberg/README.md). Umfang 43.847.438 Bytes. Die Dateien vor dem Build in `public` entpacken. Das reguläre Datenpaket bleibt unverändert.
 
 ```sh
-mkdir -p .cache
-curl -fL 'https://github.com/DavidIsermann/strom/releases/download/grafenberg-previews-v1/grafenberg-previews.tar.gz' -o .cache/grafenberg-previews.tar.gz
-printf '%s\n' '701642a90b74010d30c77a8ca34729485ea576dc6086a0df4c557d1ded8f1eac  .cache/grafenberg-previews.tar.gz' | shasum -a 256 -c -
-tar -xzf .cache/grafenberg-previews.tar.gz -C public
-(cd public && shasum -a 256 -c ../tools/welcome/grafenberg.sha256)
-node tools/welcome/check.mjs public/scenes grafenberg-day grafenberg-sunset grafenberg-dusk
-npm run build
+(
+  set -e
+  mkdir -p .cache public
+  curl -fL 'https://github.com/DavidIsermann/strom/releases/download/grafenberg-previews-v1/grafenberg-previews.tar.gz' -o .cache/grafenberg-previews.tar.gz
+  printf '%s\n' '701642a90b74010d30c77a8ca34729485ea576dc6086a0df4c557d1ded8f1eac  .cache/grafenberg-previews.tar.gz' | shasum -a 256 -c -
+  tar -xzf .cache/grafenberg-previews.tar.gz -C public
+  (cd public && shasum -a 256 -c ../tools/welcome/grafenberg.sha256)
+  printf '%s\n' '19d4cc9f51b145911f0f163a935adca9392a1e20bfd98884e9bb2af9142a0e9d  public/grafenberg/ufer.bin' | shasum -a 256 -c -
+  node tools/welcome/check.mjs public/scenes grafenberg-day grafenberg-sunset grafenberg-dusk
+  npm run build
+)
 ```
 
 Die Fassaden können unabhängig von den Filmen installiert werden.
