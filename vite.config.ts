@@ -6,6 +6,9 @@ export default defineConfig({
   cacheDir: process.env.VITEST ? 'node_modules/.vite-vitest' : 'node_modules/.vite',
   plugins: [react()],
   define: {
+    // The survey and unit tests supply their own buildings through fetch.
+    'import.meta.env.STROM_SIMPLE_PADERBORN':
+      !process.env.VITEST && !existsSync(new URL('./public/paderborn/stadt.bin', import.meta.url)),
     'import.meta.env.STROM_PADERBORN_PREVIEWS': ['day', 'sunset', 'dusk'].every((light) =>
       ['jpg', 'mp4', 'webp'].every((ext) =>
         existsSync(new URL(`./public/scenes/haxterberg-${light}.${ext}`, import.meta.url)),

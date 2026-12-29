@@ -91,7 +91,13 @@ STROM_CROWD_WRITE=1 nice -n 18 npx vitest run src/world/finishCrowd/zones.test.t
 nice -n 18 npx vitest run src/world/finishCrowd/zones.test.ts --maxWorkers=1
 ```
 
-`STROM_CROWD_WRITE=points` erneuert nur die Einzelplätze und behält die Streifen. Die Läufe nacheinander starten, denn alle schreiben dieselbe Datei.
+Für Paderborn müssen die Plätze mit beiden Gebäudemodellen frei bleiben. Mit `paderborn/stadt.bin` im Datenpaket den ersten Vitest-Befehl durch diesen ersetzen. Beide Durchgänge verwenden dasselbe Raster. Im Protokoll müssen einmal `LoD2 package` und einmal `fallback` stehen.
+
+```sh
+STROM_FALLBACK=1 nice -n 18 npx vitest run src/world/finishCrowd/survey.test.ts -t Haxterberg --maxWorkers=1
+```
+
+Anschließend die beiden Befehle für `zones.test.ts` mit `-t Haxterberg` ausführen. `STROM_CROWD_WRITE=points` erneuert nur die Einzelplätze und behält die Streifen. Die Läufe nacheinander starten, denn alle schreiben dieselbe Datei.
 
 [coverage.test.ts](./coverage.test.ts) vergleicht die Platzierung mit und ohne Einzelplätze auf beiden Geländen und schlägt fehl, wenn die Abdeckung unter 42 % (Große Schleife) oder 50 % (Havelrunde) sinkt. Er braucht keine Vermessung. Dort fällt auch eine geänderte Strecke auf, weil die Tabelle eine Prüfsumme jeder Strecke enthält. Neue Pflanzen, Bauten oder Figuren erkennt die Prüfsumme nicht.
 

@@ -1,3 +1,5 @@
+import { existsSync } from 'node:fs'
+import { join } from 'node:path'
 import { expect, test } from '@playwright/test'
 import { captureError } from '../tools/rides/diagnostics.mjs'
 import { journal } from './journal'
@@ -8,6 +10,12 @@ const title = 'Haxterberg und Almetal'
 test('picks the airfield on the Paderborn map, climbs, saves and replays the ride', async ({ page }) => {
   test.setTimeout(135_000)
   const errors: string[] = []
+  const model = 'paderborn/stadt.bin'
+  const packaged = existsSync(join(process.env.STROM_DIST || 'dist', model))
+  let requested = false
+  page.on('request', (request) => {
+    if (new URL(request.url()).pathname === '/' + model) requested = true
+  })
   page.on('pageerror', (e) => errors.push(e.message))
   page.on('console', (item) => captureError(errors, item))
   const button = (name: string) => page.getByRole('button', { name, exact: true })
@@ -50,6 +58,7 @@ test('picks the airfield on the Paderborn map, climbs, saves and replays the rid
   await page.setViewportSize(desktop)
   await tryRoute(page)
   await ready()
+  expect(requested).toBe(packaged)
   await expect(main).toHaveAttribute('data-phase', 'riding')
   await expect(page.locator('.location')).toContainText('Flugplatz Haxterberg')
   await expect(page.getByRole('img', { name: 'Anstieg · Haxterberg' })).toBeVisible()

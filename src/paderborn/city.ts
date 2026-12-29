@@ -73,6 +73,7 @@ export async function createPaderbornCity(
 ): Promise<Stage> {
   signal?.throwIfAborted()
   const step = assembly(signal)
+  if (import.meta.env.STROM_SIMPLE_PADERBORN === true) return fallback(ground, exclusions, step)
   let data: ReturnType<typeof readTiles>
   try {
     const response = await fetch('/paderborn/stadt.bin', { mode: 'same-origin', signal })
