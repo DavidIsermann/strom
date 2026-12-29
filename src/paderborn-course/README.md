@@ -86,7 +86,7 @@ Gemessen am 29.12.2026 in Chrome auf einem Mac mit Apple M1 und 8 GB, dem Zielre
 
 An der dichtesten Stelle sind es 305 Zeichenaufrufe und 1,23 Millionen Dreiecke. Rechnet nebenher ein anderes Programm, kann es kurz haken. Abendlicht (`LIGHT=sunset`) wurde nur vor dem Ausbau der Szene gemessen, auf einem M1 Pro mit 16 GB.
 
-Die Sicht der Verfolgerkamera blieb auf allen drei Fahrten frei. Die Korridorprüfung vergleicht die Szene mit und ohne Paket. Für beide Varianten werden Ziellinie und Zuschauer entlang des Kurses geprüft.
+Die Verfolgerkamera sah das Rad am 29.12.2026 bei Tageslicht in allen 12.683 Bildern einer Runde frei und vollständig (`SIGHT=1`). Die Korridorprüfung vergleicht die Szene mit und ohne Paket. Für beide Varianten werden Ziellinie und Zuschauer entlang des Kurses geprüft.
 
 Die App-Fahrt unten startet am Flugplatz mit einem Distanzziel von 515 m. Sie unterbricht Rolle und Pulsgurt nacheinander, verbindet beide wieder und prüft die Aufzeichnung. Der [Langzeittest](../../tools/endurance/README.md) umfasst drei Runden mit simulierter Rolle und zwei im Demomodus. Diese Tests verwenden keine echten Bluetooth-Geräte.
 
