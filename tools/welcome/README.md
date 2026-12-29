@@ -36,6 +36,8 @@ Der Befehl erzeugt ein neues Verzeichnis unter `~/.cache/strom-review` und gibt 
 
 Die neun optionalen Dateien für Haxterberg und Almetal liegen außerhalb des veröffentlichten Datenpakets. Bis zur Aufnahme ins Paket bleibt `scripts/assets.sha256` unverändert. Ohne das vollständige Set zeigt die App das Höhenprofil der Runde als Hintergrund. Nach dem Ergänzen von Dateien den Entwicklungsserver neu starten oder neu bauen.
 
+Das Vorschaupaket stammt vom 28.12.2026 und zeigt die Strecke vor dem Ausbau der Stadt. Die Ausschnitte in [routes.mjs](routes.mjs) sind bereits auf Markt, Schloß Hamborn und Michaelstraße gelegt. Neue Aufnahmen folgen mit dem nächsten Datenpaket.
+
 Das [Vorschaupaket auf dem Fork](https://github.com/DavidIsermann/strom/releases/tag/paderborn-previews-v1) umfasst 17.567.757 Byte. Die [Einzelprüfsummen](paderborn.sha256) beschreiben die drei H.264-Filme, die JPEG-Startbilder und die WebP-Bilder für die Berichte. Diese Befehle laden das Archiv im Projektverzeichnis herunter, prüfen es und spielen die Dateien ein.
 
 ```sh

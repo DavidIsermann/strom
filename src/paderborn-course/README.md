@@ -43,7 +43,7 @@ Die Haxterberg-Wertung endet auf der ersten Kuppe. Bis zum höchsten Punkt der R
 | Schloß Hamborn bei km 8,73            | [Grundriss](https://www.openstreetmap.org/way/101340973), DOM1 und DGM1 | Ecktürme an der Nordseite mit 20,6 und 20,1 m Höhe, Treppenturm im Hof mit 15,1 m. Vereinfachte Hauben, Fenster und Dachflächen.                                                    |
 | Laternen, Möbel, Schilder             | OSM, Mauerhöhen aus DOM1                                                | Bauformen sind geschätzt. Parkende Autos folgen der Befliegung von 2023 und sind eine Annäherung, die Menschen sind frei gewählt. Mehr im [Modul](../paderborn/life/README.md).     |
 | Heinz-Nixdorf-Ring, Barkhauser Straße | Luftbild, DOM1, DGM1 und OSM                                            | Kreuzung, Straßen- und Bahnbrücken im [eigenen Modul](../paderborn/crossings/README.md)                                                                                             |
-| A 33 und B 64                         | OSM-Brückenenden beider Richtungen und DOM1-Höhen über den Fahrspuren   | Bei km 15,84 liegt die A 33 rund 35 m über dem Radweg, bei km 19,10 rund 14 m. Pfeiler, Fahrbahnbreiten, Brückenstärken und Geländer sind angenähert.                               |
+| A 33 und B 64                         | OSM-Brückenenden beider Richtungen und DOM1-Höhen über den Fahrspuren   | Bei km 15,84 liegt die A 33 rund 35 m über dem Radweg, bei km 19,10 rund 12 m. Pfeiler, Fahrbahnbreiten, Brückenstärken und Geländer sind angenähert.                               |
 
 Bei 95 % der 7.008 Stützpunkte beträgt der seitliche Abstand zur OSM-Linie höchstens 1,33 m. Die größte Abweichung von 9,94 m liegt in der aufgeweiteten Kehre im Haxtergrund bei km 6,87. Ohne die acht Brückendecks beträgt der Höhenunterschied zum DGM1 an 95 % der Punkte höchstens 0,19 m. Direkt an der Brücke am Heinz-Nixdorf-Ring erreicht er 4,50 m, weil das DGM1 dort schon in den Bahneinschnitt fällt. Im geglätteten Profil liegen die Extreme bei −12,96 % auf der Abfahrt in den Haxtergrund und +9,79 % bei km 11,22.
 
@@ -77,7 +77,14 @@ COURSES=haxterberg STEP=0.25 SIGHT=1 WIDTH=1280 HEIGHT=720 DPR=1 npm run test:ri
 
 ## Fahrprüfung
 
-Geprüft am 28.12.2026 in Chrome auf einem Mac mit M1 Pro und 16 GB bei 1280 × 720, DPR 1 und automatischer Bildqualität. Die beschleunigte Fahrt mit 177 W ergab bei Tageslicht, Abendlicht (`LIGHT=sunset`) und Dämmerung (`LIGHT=dusk`) je 12.420 Bilder über eine komplette Runde. In allen drei Läufen lag der Mittelwert bei 59,98 Bildern pro Sekunde, das 95. Perzentil der Bildzeiten bei 16,7 ms. Pro Lauf dauerte ein Bild länger als 33 ms. Diese Fahrten fanden vor dem Einbau der gemessenen Vegetation statt. Eine Wiederholung und eine Messung auf dem Basismodell mit M1 und 8 GB stehen aus.
+Gemessen am 29.12.2026 in Chrome auf einem Mac mit Apple M1 und 8 GB, dem Zielrechner, mit vollständigem Datenpaket und automatischer Bildqualität. Die beschleunigte Fahrt mit 177 W umfasst je eine komplette Runde mit 12.683 Bildern.
+
+| Licht     | Fenster        | Bilder pro Sekunde | 95. Perzentil | Bilder über 33 ms | Längstes Bild |
+| --------- | -------------- | -----------------: | ------------: | ----------------: | ------------: |
+| Tag       | 1280 × 720, 1× |              59,99 |       16,7 ms |                 1 |         67 ms |
+| Dämmerung | 1440 × 820, 2× |              59,97 |       16,7 ms |                 1 |         83 ms |
+
+An der dichtesten Stelle sind es 305 Zeichenaufrufe und 1,23 Millionen Dreiecke. Rechnet nebenher ein anderes Programm, kann es kurz haken. Abendlicht (`LIGHT=sunset`) wurde nur vor dem Ausbau der Szene gemessen, auf einem M1 Pro mit 16 GB.
 
 Die Sicht der Verfolgerkamera blieb auf allen drei Fahrten frei. Die Korridorprüfung vergleicht die Szene mit und ohne Paket. Für beide Varianten werden Ziellinie und Zuschauer entlang des Kurses geprüft.
 

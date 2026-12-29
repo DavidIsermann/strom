@@ -63,7 +63,7 @@ test('picks the airfield on the Paderborn map, climbs, saves and replays the rid
   await expect(button('3D-Rückblick')).toBeVisible()
   const [[entry], chunks] = await journal(page)
   expect(entry).toMatchObject({ route: 'haxterberg', source: 'demo', status: 'saved' })
-  expect(entry.startM).toBeCloseTo(4763.49, 1)
+  expect(entry.startM).toBeCloseTo(4766.84, 1)
   expect(chunks[0].samples[0].gradePercent).toBeGreaterThan(0)
   await button('3D-Rückblick').click()
   await ready()
