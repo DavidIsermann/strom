@@ -52,8 +52,14 @@ export async function installedAssets(project, directory = path.join(project, 'p
       if (error.code !== 'ENOENT') throw error
       if (name.startsWith('scenes/')) missingScenes.push(name.slice('scenes/'.length))
     }
-    // Optional previews can be installed even on a checkout with no ride data.
-    if (digest && !name.startsWith('scenes/') && !name.startsWith('panorama/')) baseOnly = false
+    // The standalone Grafenberg download also works without the shared ride data.
+    if (
+      digest &&
+      name !== 'grafenberg/ufer.bin' &&
+      !name.startsWith('scenes/') &&
+      !name.startsWith('panorama/')
+    )
+      baseOnly = false
     fingerprint.update(name + ':' + (digest ?? '-') + '\n')
   }
   return { id: fingerprint.digest('hex'), missingScenes, baseOnly }

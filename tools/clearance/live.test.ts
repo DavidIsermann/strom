@@ -23,7 +23,7 @@ import { fewest, gather } from '../../src/world/finishCrowd/sites'
 import { createField } from '../../src/grafenberg/field'
 import { urban } from '../../src/world/urban'
 import { grunewald } from './grunewald'
-import { inspection, rider } from './inspection'
+import { finishSurvey, inspection, rider } from './inspection'
 import { terrainStrip, vegetation } from './landscape'
 import { buried } from './profile'
 import { obstructedOrbits } from './room'
@@ -319,7 +319,7 @@ async function finishInspection(
   fallback: boolean,
   checks: ReturnType<typeof inspection> & { saveSurvey?: (fallback: boolean) => void },
 ) {
-  checks.saveSurvey?.(fallback)
+  if (checks.saveSurvey) return checks.saveSurvey(fallback)
   const { body, camera, wind, room } = checks
   console.info('Camera probes', camera.length ? '\n' + camera.join('\n') : 'clear')
   console.info('Wind envelope (advisory)', wind.length ? '\n' + wind.join('\n') : 'clear')
@@ -510,7 +510,7 @@ async function checkGrafenberg(fallback: boolean) {
     const atlas = all.find((s) => s.root.name === 'Grafenberg · Straßenfassaden')
     expect(!!atlas).toBe(grafenbergFronts && !fallback)
     if (atlas) {
-      if (!('saveSurvey' in checks)) checkStaufenplatz(course, atlas.root)
+      if (!finishSurvey) checkStaufenplatz(course, atlas.root)
       expect(atlas.root.getObjectByName(oldTown.name)).toBeDefined()
       expect(walls.map((w) => w.mock.calls.length)).toEqual(walls.map(() => 1))
     }
@@ -533,7 +533,6 @@ describe(circuits.haxterberg.title, () => {
 // The standard asset pack predates this atlas. Keep checking the plain scene
 // there, but do not replace the two finish surveys with two identical inputs.
 const grafenbergFronts = existsSync(join(assets, 'grafenberg/ufer.bin'))
-const finishSurvey = Boolean(process.env.STROM_FINISH_OUT || process.env.STROM_CROWD_OUT)
 describe.skipIf(finishSurvey && !grafenbergFronts)(circuits.grafenberg.title, () => {
   it('live road, terrain, town, racetrack and gliding field', () => checkGrafenberg(false), 120_000)
   it.skipIf(!finishSurvey && process.env.STROM_FALLBACK !== '1')(

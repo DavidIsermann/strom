@@ -6,6 +6,7 @@ import { RideEngine } from '../../src/ride'
 import { compareCanopy, comparePasses } from './canopy-comparison.mjs'
 
 const cuts = {
+  grafenberg: [6446, 13, 'day', 146, 194],
   haxterberg: [6440, 13, 'day', 156, 171],
   havel: [8720, 13, 'day', 227, 182],
   city: [1210, 12, 'sunset', 208, 180],

@@ -11,6 +11,7 @@ for (const title of [
   'Löricker Runde',
   'Havelrunde',
   'Haxterberg und Almetal',
+  'Grafenberger Bergrunde',
 ]) {
   test('starts without failed asset requests · ' + title, async ({ page }) => {
     test.setTimeout(100_000)

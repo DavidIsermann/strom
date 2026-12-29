@@ -87,7 +87,6 @@ function inspection(course: Circuit) {
     },
   )
   const totals: Record<string, number> = {}
-  const room = { bins: [] as number[][] }
   function scan(
     root: Object3D,
     options: { include?: (mesh: Mesh) => boolean; label?: string; terrain?: boolean } = {},
@@ -106,10 +105,6 @@ function inspection(course: Circuit) {
   return {
     scan,
     totals,
-    wind: [],
-    camera: [],
-    body: [],
-    room,
     saveSurvey(fallback: boolean) {
       const name = course.id + (fallback ? '-offline' : '')
       mkdirSync(out!, { recursive: true })
@@ -122,6 +117,7 @@ function inspection(course: Circuit) {
 }
 
 vi.mock('../../../tools/clearance/inspection', () => ({
+  finishSurvey: true,
   rider: { left: 0.85, right: 0.85, floor: 0.09, height: 2.2 },
   inspection,
 }))

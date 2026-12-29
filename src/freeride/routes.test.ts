@@ -7,13 +7,14 @@ import { START_GEAR, shift, stepFreeRide, type FreeRideState } from './index'
 
 const config = { weightKg: 72, bikeKg: 8, ftp: 220 }
 
-it('trennt alle 13 Gänge auch an den steilen Stellen der fünf Runden', () => {
+it('trennt alle 13 Gänge auch an den steilen Stellen aller Runden', () => {
   for (const [course, metres] of [
     [circuits.city, [2389, 3432]],
     [circuits.north, [2388, 3433]],
     [circuits.long, [17790, 23685]],
     [circuits.havel, [16340, 7839]],
     [circuits.haxterberg, [11222, 6444]],
+    [circuits.grafenberg, [5331, 17915]],
   ] as const) {
     for (const metre of metres) {
       let last = -1

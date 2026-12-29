@@ -74,7 +74,7 @@ npm run assets:check  # verify the installed pack
 npm start             # builds Strom and opens http://localhost:5190
 ```
 
-For a lighter installation, skip both asset commands. All six loops also work with simplified scenery. The local tour shows their maps and descriptions without the films. The [0.1.2 data pack](https://github.com/jwckr/strom/releases/download/v0.1.2/Strom-assets-0.1.2.tar.gz) includes the detailed Paderborn city model and preview films for all five loops. The Mac app includes these files. If you have an older source checkout, run `npm run assets:sync` again after updating the code.
+For a lighter installation, skip both asset commands. All six loops also work with simplified scenery. The local tour still shows maps and descriptions for the five published loops. The [0.1.2 data pack](https://github.com/jwckr/strom/releases/download/v0.1.2/Strom-assets-0.1.2.tar.gz) includes the detailed Paderborn city model and preview films for those five loops. The Mac app includes these files. If you have an older source checkout, run `npm run assets:sync` again after updating the code.
 
 For development use `npm run dev` on port 5187. `npm test` runs the unit tests. See [Contributing](CONTRIBUTING.md) for verified data packs, release checks and the test ports.
 
