@@ -20,18 +20,21 @@ Für [Grafiktests unter Linux](../tools/rides/README.md) startet Chrome mit ANGL
 
 ## Rendering
 
-[Die Kurse](../src/world/course.ts) teilen sich eine metrische Darstellung mit X nach Osten, Z nach Süden und Y nach oben. Die Wasserfläche der jeweiligen Welt liegt bei Y = 0. Die Ordner [course](../src/course/), [long-course](../src/long-course/) und [havel-course](../src/havel-course/) beschreiben ihre Kartenbezüge. Die internen Kennungen sind dauerhaft mit Messreihen und Exporten verknüpft. Die Stadt ergibt sich aus der Strecke, auch bei historischen Fahrten und im Rückblick.
+[Die Kurse](../src/world/course.ts) teilen sich eine metrische Darstellung mit X nach Osten, Z nach Süden und Y nach oben. Rhein und Havel liegen in ihren jeweiligen Welten bei Y = 0. Die Gewässer in Grafenberg haben eigene Pegel. Die Ordner [course](../src/course/), [long-course](../src/long-course/), [grafenberg-course](../src/grafenberg-course/) und [havel-course](../src/havel-course/) beschreiben ihre Kartenbezüge. Die internen Kennungen sind dauerhaft mit Messreihen und Exporten verknüpft. Die Stadt ergibt sich aus der Strecke, auch bei historischen Fahrten und im Rückblick.
 
-| Kennung | Fahrgebiet                        | Szenenaufbau |
-| ------- | --------------------------------- | ------------ |
-| `city`  | Rheinrunde                        | `urban`      |
-| `north` | Löricker Runde                    | `urban`      |
-| `long`  | Große Rheinschleife bis Uerdingen | `country`    |
-| `havel` | Berliner Havelrunde               | `havel`      |
+| Kennung      | Fahrgebiet                        | Szenenaufbau |
+| ------------ | --------------------------------- | ------------ |
+| `city`       | Rheinrunde                        | `urban`      |
+| `north`      | Löricker Runde                    | `urban`      |
+| `long`       | Große Rheinschleife bis Uerdingen | `country`    |
+| `grafenberg` | Grafenberger Bergrunde            | `grafenberg` |
+| `havel`      | Berliner Havelrunde               | `havel`      |
 
-[createWorld](../src/world/renderer.ts) verwaltet Kamera, Himmel, Wasser, Licht, Fahrer, Ausgabe und Freigabe. Die [Stadtszene](../src/world/urban.ts), die [Nordschleife](../src/world/country.ts) und die [Berliner Szene](../src/world/havel.ts) werden nach Bedarf geladen. Jedes Szenenmodul liefert eine Gruppe, eine Aktualisierung nach Fahrerposition und Weltzeit sowie eine Aufräumfunktion. Bei einem Wechsel von Fahrer oder Licht muss die Geographie nicht neu entstehen. Die beiden HDR-Himmel fragt das Fenster an, [Threes HDRLoader dekodiert sie in einem Worker](../src/world/skyPanorama.ts). Jede Welt öffnet ihre eigene Antwort. Andernfalls kann Three beim schnellen Wechsel die gleiche Datei für zwei Welten zusammenfassen und der erste Transfer entzieht der zweiten Welt ihren Puffer. Startet kein Worker, läuft derselbe Loader im Fenster.
+[createWorld](../src/world/renderer.ts) verwaltet Kamera, Himmel, Wasser, Licht, Fahrer, Ausgabe und Freigabe. Die [Stadtszene](../src/world/urban.ts), die [Nordschleife](../src/world/country.ts), der [Düsseldorfer Osten](../src/world/grafenberg.ts) und die [Berliner Szene](../src/world/havel.ts) werden nach Bedarf geladen. Jedes Szenenmodul liefert eine Gruppe, eine Aktualisierung nach Fahrerposition und Weltzeit sowie eine Aufräumfunktion. Bei einem Wechsel von Fahrer oder Licht muss die Geographie nicht neu entstehen. Die beiden HDR-Himmel fragt das Fenster an, [Threes HDRLoader dekodiert sie in einem Worker](../src/world/skyPanorama.ts). Jede Welt öffnet ihre eigene Antwort. Andernfalls kann Three beim schnellen Wechsel die gleiche Datei für zwei Welten zusammenfassen und der erste Transfer entzieht der zweiten Welt ihren Puffer. Startet kein Worker, läuft derselbe Loader im Fenster.
 
-Die Streckenkarte verwendet [lokale Kartendaten pro Region](../src/ui/mapData.ts). In der geöffneten Karte merkt sie sich die zuletzt betrachtete Runde und den gewählten Einstieg pro Strecke. Beim Schließen mit Escape werden die vorläufigen Änderungen verworfen. Bestätigte Startpunkte bleiben beim Wechsel auf der Startseite in diesem Fenster erhalten. Eine beendete Fahrt setzt den Einstieg ihrer Runde zurück. Im Journal steht stets die beim Start gewählte Distanz der Aufnahme.
+Die Streckenkarte verwendet [lokale Kartendaten](../src/ui/mapData.ts). Die Grafenberger Bergrunde bleibt in der Region Düsseldorf und nutzt einen eigenen Kartenausschnitt östlich der Bahn. In der geöffneten Karte merkt sie sich die zuletzt betrachtete Runde und den gewählten Einstieg pro Strecke. Beim Schließen mit Escape werden die vorläufigen Änderungen verworfen. Bestätigte Startpunkte bleiben beim Wechsel auf der Startseite in diesem Fenster erhalten. Eine beendete Fahrt setzt den Einstieg ihrer Runde zurück. Im Journal steht stets die beim Start gewählte Distanz der Aufnahme.
+
+Das [Gelände von Grafenberg](../src/grafenberg/README.md), die einfache Bebauung und der Wald liegen als eigene, erst zur Fahrt geladene Daten im Web-Build. Der optionale Fassadenatlas ersetzt die zugeordneten Häuser erst nach erfolgreichem Laden. Fehlen die drei Streckenfilme oder die zugehörigen Standbilder beim Bauen, liefert [routeMedia](../src/ui/routeMedia.ts) eine lokale Illustration je Lichtstimmung.
 
 Die [Berliner Ausgangsdaten](../tools/berlin/README.md) werden vorab aufbereitet. Die Höhe der befahrenen Linie ist Teil des Quellstands. Der Mac nutzt das [Geländemodell](../src/havel-terrain/README.md) für die Umgebung. Die Höhendaten und die [Gebäudeteile](../tools/havelstadt/README.md) können einzeln auf die im Quellstand enthaltenen kleineren Varianten zurückfallen. Beide Varianten verwenden dieselbe Fahrtphysik. [Platzierung und Freihaltungen](../src/world/havelSites.ts) koordinieren die Lichtmasten, Gehwege, den Baumbestand und die niedrige Vegetation an der Strecke.
 
@@ -49,7 +52,7 @@ Chrome reiht den nächsten Aufbauschritt als Hintergrundaufgabe ein. So können 
 
 Das [Sonnenlicht](../src/world/sky.ts) folgt der Fahrt. Für ruhige Schatten verschiebt sich der Ausschnitt der Schattenkarte in ganzen Texeln entlang der beiden Bildachsen der Lichtkamera. Der Abstand in Lichtrichtung bleibt kontinuierlich. Beim Tageszeitwechsel werden die beiden Bildachsen neu berechnet. Die Auflösung bleibt je Qualitätsstufe gleich.
 
-Das [Laternenlicht](../src/world/lamplight.ts) in der blauen Stunde liegt ortsfest in einem Raster mit 16 m Kantenlänge. Zwei kleine Texturen je Kurs nennen für jede Zelle die Lampen, deren Licht sie erreicht. Ein Bildpunkt liest nur diese, auf der Fahrlinie im Mittel höchstens zwei. Es gibt keine Auswahl nach Abstand zum Fahrer. Neue Lampen kommen über `lamps`, `pendants` oder `lampPositions` einer Stage hinzu und dürfen sich während der Fahrt nicht bewegen. Die [Fahrprüfung](../tools/lampenfeld/) misst alle vier Kurse.
+Das [Laternenlicht](../src/world/lamplight.ts) in der blauen Stunde liegt ortsfest in einem Raster mit 16 m Kantenlänge. Zwei kleine Texturen je Kurs nennen für jede Zelle die Lampen, deren Licht sie erreicht. Ein Bildpunkt liest nur diese, auf der Fahrlinie im Mittel höchstens zwei. Es gibt keine Auswahl nach Abstand zum Fahrer. Neue Lampen kommen über `lamps`, `pendants` oder `lampPositions` einer Stage hinzu und dürfen sich während der Fahrt nicht bewegen. Die [Fahrprüfung](../tools/lampenfeld/) misst alle Kurse.
 
 Die Qualitätsstufe bestimmt Schatten und Ausgabeauflösung. Auf unterstützter Hardware verwendet [die Bildbearbeitung](../src/world/film/) einen linearen Zwischenpuffer. Die sparsame Stufe erlaubt einen einfacheren Bildpfad. Bäume und wiederholte Details nutzen Instanzen und verschiedene Detailstufen. Große statische Daten werden nach der GPU-Übertragung soweit möglich freigegeben. Das Höhenmodell behält die für Platzierung und Bodenabfragen nötigen Daten.
 

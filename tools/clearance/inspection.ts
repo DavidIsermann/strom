@@ -5,6 +5,10 @@ import { rideCamera } from '../../src/world/rideCamera'
 import { passages } from './passages'
 import { lateralRoom } from './room'
 
+// The two finish survey modules substitute their own triangle collectors.
+// Output paths can remain set while running an ordinary clearance check.
+export const finishSurvey = false
+
 export const rider = { left: 0.85, right: 0.85, floor: 0.09, height: 2.2 }
 
 type Hit = { name: string; metres: number[] }

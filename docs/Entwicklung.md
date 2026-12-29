@@ -25,7 +25,7 @@ npm start
 
 Die Synchronisation prüft die Dateien gegen [das Verzeichnis der Prüfsummen](../scripts/assets.sha256). Bei einem bereits aktiven Server derselben Fassung öffnet `npm start` die laufende App. Nach Änderungen an der Web-App erst mit `npm run build` den Stand aktualisieren und die Seite neu laden. Bei einer laufenden Fahrt vorher speichern.
 
-Die vier Streckenfilme je Tageszeit gehören zum Datenpaket. Beim Blättern bleibt die 3D-Welt geschlossen. Die Aufnahme zeigt eine charakteristische Stelle der Runde mit einem Beispieloutfit. Dein Startpunkt und deine Ausrüstung gelten in der echten 3D-Fahrt. Bei reduzierter Bewegung bleibt das erste Bild stehen. Mehr zur Prüfung der Streckenvorschau.
+Die vier Streckenfilme je Tageszeit im regulären Datenpaket zeigen die Rheinstrecken und Berlin. Für die Grafenberger Bergrunde gibt es ein [optionales Paket mit Filmen und Straßenfassaden](../tools/welcome/README.md#grafenberger-bergrunde). Ohne diese Dateien zeigt die Streckenwahl eine Illustration des Fluggeländes. Beim Blättern bleibt die 3D-Welt geschlossen. Die Aufnahme zeigt eine charakteristische Stelle der Runde mit einem Beispieloutfit. Dein Startpunkt und deine Ausrüstung gelten in der echten 3D-Fahrt. Bei reduzierter Bewegung bleibt das erste Bild stehen. Mehr zur Prüfung der Streckenvorschau.
 
 ## Städte entdecken
 
@@ -33,7 +33,7 @@ Unter [Strom entdecken](http://localhost:5190/entdecken/) wechseln beim Scrollen
 
 ## Die erste Fahrt
 
-1. **Workout starten** öffnet die Streckenwahl. Auf eine der vier Streckensilhouetten klicken oder mit den Pfeiltasten wechseln. Das Lichtsymbol wechselt zwischen Tageslicht, Abendlicht, blauer Stunde und **Automatisch**. Automatisch richtet sich nach der lokalen Uhrzeit: ab 6 Uhr Tageslicht, ab 17 Uhr Abendlicht, ab 21 Uhr blaue Stunde. Während der Fahrt bleibt das Licht vom Start. Dieselbe Wahl liegt unter **Einstellungen → Darstellung**. Unter **Strecke → Alle Orte** lässt sich ein Startpunkt wählen. Mit **Hier starten** bestätigen. Jede Runde wiederholt sich automatisch. Ein persönliches Zeit- oder Distanzziel kann über eine Runde hinausgehen.
+1. **Workout starten** öffnet die Streckenwahl. Auf eine Streckensilhouette klicken oder mit den Pfeiltasten wechseln. Das Lichtsymbol wechselt zwischen Tageslicht, Abendlicht, blauer Stunde und **Automatisch**. Automatisch richtet sich nach der lokalen Uhrzeit: ab 6 Uhr Tageslicht, ab 17 Uhr Abendlicht, ab 21 Uhr blaue Stunde. Während der Fahrt bleibt das Licht vom Start. Dieselbe Wahl liegt unter **Einstellungen → Darstellung**. Unter **Strecke → Alle Orte** lässt sich ein Startpunkt wählen. Mit **Hier starten** bestätigen. Jede Runde wiederholt sich automatisch. Ein persönliches Zeit- oder Distanzziel kann über eine Runde hinausgehen.
 2. Unter **Umkleide** die Figur, Kleidung und das Rad zusammenstellen. **Trikot → Selbst gestalten** öffnet den Rückendruck mit zwei Farben, Schriftzug und Nummer. Beide Felder können leer bleiben. Die Vorschau lässt sich drehen und zwischen Studio und Strecke umschalten. **Anziehen** speichert das Outfit im lokalen Browserprofil.
 3. Für eine **Probefahrt** genügt der Startknopf. Für ein Training die Rolle mit Strom versorgen, kurz treten und bereits verbundene Trainings-Apps schließen. Unter **Hardware verbinden** die Rolle und bei Bedarf den Pulssensor oder einen Kurbelgeber einzeln im Chrome-Dialog freigeben. **Losfahren** startet den Streckenaufbau. Mit Esc lässt er sich abbrechen. Die Aufzeichnung wartet auf das erste Bild oder die Ersatzansicht und bei der Rolle auf positive Leistung.
 4. Über **Zone 2 → Einrichten** die eigenen Pulsgrenzen in bpm eintragen und speichern. Der Schalter bleibt auch unter **Einstellungen → Training** sichtbar. Die Anzeige im Cockpit braucht Grenzen und ein aktuelles Pulssignal. Ausblenden lässt die Zeitmessung mit gültigem Puls weiterlaufen. Gewicht, Radgewicht und Ton lassen sich ebenfalls in den Einstellungen ändern.
@@ -43,16 +43,19 @@ Unter **Dashboard → Fahrt → Tempo** zeigt die grüne Linie dein Tempo auf de
 
 Unter **Puls** und **Kadenz** steht neben der Fahrzeit, wie viel Zeit in den jeweiligen Durchschnitt eingeht. Bei einem Training mit Pulsziel markiert ein helles Band in der Pulskurve den damals eingestellten Bereich. Spätere Änderungen deiner Pulsgrenzen verschieben dieses Band in früheren Fahrten nicht. Die Kurve lässt Intervalle mit fehlenden Werten frei. Das funktioniert auch ohne Pulsziel. Bei einem eingestellten Ziel zählt die Zonenanzeige zusätzlich einzelne gemessene Teile einer Sekunde. Fehlt nur das Pulsband, bleiben die Zeit und die Leistung der Rolle erhalten.
 
-| Runde               |  Distanz | Aufstieg | Unterwegs                                                              |
-| ------------------- | -------: | -------: | ---------------------------------------------------------------------- |
-| Rheinrunde          |  9,15 km |     32 m | Burgplatz, Landtag, Medienhafen, Rheinkniebrücke und Oberkassel        |
-| Löricker Runde      | 13,23 km |     35 m | Innenstadt, Rheinwiesen und Lörick                                     |
-| Große Rheinschleife | 36,90 km |     65 m | Golzheim, Arena, Flughafenbrücke, Uerdingen, Wittlaer und Kaiserswerth |
-| Havelrunde          | 22,13 km |    153 m | S Grunewald, Krone, Havelchaussee, Grunewaldturm, Heerstraße und Messe |
+| Runde                  |  Distanz | Aufstieg | Unterwegs                                                               |
+| ---------------------- | -------: | -------: | ----------------------------------------------------------------------- |
+| Rheinrunde             |  9,15 km |     32 m | Burgplatz, Landtag, Medienhafen, Rheinkniebrücke und Oberkassel         |
+| Löricker Runde         | 13,23 km |     35 m | Innenstadt, Rheinwiesen und Lörick                                      |
+| Große Rheinschleife    | 36,90 km |     65 m | Golzheim, Arena, Flughafenbrücke, Uerdingen, Wittlaer und Kaiserswerth  |
+| Grafenberger Bergrunde | 22,04 km |    165 m | Zoopark, Galopprennbahn, Gerresheim, Knittkuhl, Wolfsaap und Aaper Wald |
+| Havelrunde             | 22,13 km |    153 m | S Grunewald, Krone, Havelchaussee, Grunewaldturm, Heerstraße und Messe  |
+
+Auf der **Grafenberger Bergrunde** startet die erste Bergwertung an der **Fahneburgstraße**. Wer direkt in den zweiten Anstieg einsteigen möchte, wählt unter **Strecke → Alle Orte** die **Bergische Landstraße**.
 
 Für den Anstieg in Berlin auf der Strecke **Havelrunde** den Startpunkt **Willi** wählen. Auf knapp 1,2 km geht es zum Grunewaldturm rund 48 m bergauf. Mit **Blick zum Grunewaldturm** startet man kurz vor dem höchsten Punkt. Bei **Einstellungen → Darstellung → Kameraschwenks** lassen sich die kurzen seitlichen Blicke auf Sehenswürdigkeiten ausschalten.
 
-Auf elf längeren Auffahrten wechselt das Höhenprofil zum aktuellen Anstieg. Es zeigt die Distanz und den Höhenunterschied bis zur Kuppe. Wer die ganze Runde im Blick behalten möchte, kann **Einstellungen → Darstellung → Anstiege vergrößern** ausschalten.
+Auf längeren Auffahrten wechselt das Höhenprofil zum aktuellen Anstieg. Es zeigt die Distanz und den Höhenunterschied bis zur Kuppe. Wer die ganze Runde im Blick behalten möchte, kann **Einstellungen → Darstellung → Anstiege vergrößern** ausschalten.
 
 Unter **Dashboard → Fahrt → Anstiege** erscheinen die Fahrzeit und die mittlere Leistung je vollständiger Auffahrt. Die Uhr zählt nur aktive Zeit. Angefangene Anstiege bleiben draußen, auch bei einem Einstieg auf halber Höhe. Mit **3D** startet die Wiederholung kurz vor der jeweiligen Auffahrt.
 
@@ -136,7 +139,7 @@ Zum Wiederherstellen im Zielbrowser unter **Dashboard → Sicherung → Sicherun
 
 - [Eine neue Stadt hinzufügen](Adding-a-city.md) und [Datenquellen](Data-sources.md), beide auf Englisch
 - [Architektur](Architektur.md)
-- [Stadtstrecken](../src/course/README.md), [Nordschleife](../src/long-course/README.md) und [Havelrunde](../src/havel-course/README.md)
+- [Stadtstrecken](../src/course/README.md), [Nordschleife](../src/long-course/README.md), [Grafenberger Bergrunde](../src/grafenberg-course/README.md) und [Havelrunde](../src/havel-course/README.md)
 - [Trainingsauswertung](../src/trends/README.md) und [Testfahrten im Renderer](../tools/rides/README.md)
 - [Sicht- und Fahrkorridor](../tools/clearance/README.md) und [Tests der Aufzeichnung](../tools/endurance/README.md)
 
