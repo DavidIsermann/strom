@@ -28,6 +28,7 @@ import shapely as geo
 from scipy.spatial import cKDTree
 
 import front_gardens
+from crossing import crossing
 from life_walks import BENCHES, DOGS, OUTINGS, PARASOLS, STANDING
 from riding_line import EDGE, RidingLine
 from survey import ROOT, project
@@ -159,7 +160,10 @@ class Site:
         far[self.walls.query(geo.points(steps.reshape(-1, 2)), "dwithin", 0.06)[0]] = False
         steps = steps[far.reshape(-1, 3).any(axis=1)]
         steps = geo.buffer(geo.convex_hull(geo.multipoints(steps)), 0.02, quad_segs=1)
-        self.walls = geo.STRtree([*walls, *steps])
+        # The junctions and bridges of src/paderborn/crossings. An island there is free ground.
+        self.crossing = crossing()
+        taken = [part for k in ("road", "track", "mast", "rail") for part in geo.get_parts(self.crossing[k])]
+        self.walls = geo.STRtree([*walls, *steps, *taken])
         near = self.doors[line.tree.query(self.doors[:, :2])[0] < 52]
         # Nobody parks or puts a bin in front of a door.
         self.doorways = geo.STRtree([box(d[:2] + 0.75 * d[2:], d[2:], 1.5, 1.2) for d in near])
@@ -256,6 +260,11 @@ class Builder:
             return q
         return self.drop(what)
 
+    def level_with(self, p, road, step=1.2):
+        """Not down in a cutting or up on a bank."""
+        a, b = self.survey.ground(np.array([p, road]))
+        return abs(a - b) < step
+
     def drop(self, what):
         self.dropped[what] = self.dropped.get(what, 0) + 1
 
@@ -297,7 +306,7 @@ class Builder:
                     before = dict(self.dropped)
                     q = self.settle("lamp", self.line.place(s, side * 3.3), 0.2, disc)
                     self.dropped = before
-                    if q is not None and not self.site.on_street(q):
+                    if q is not None and not self.site.on_street(q) and self.level_with(q, q0):
                         found.append((q, s, side * 3.3, style))
                         self.site.reserve(disc(q))
                         estimated += 1
@@ -459,7 +468,14 @@ class Builder:
                     continue
             side = np.array([-d[1], d[0]])
             on = int(gap < 1.5)
-            zebra.append([*tenths(q), yaw(d), round(span[0] * 10), round(span[1] * 10), int(stripes), on])
+            road = self.site.crossing["road"]
+            if road.contains(geo.Point(q)):
+                # Its markings are traced from the aerial image. The posts go to the kerbs.
+                across = geo.LineString([q - side * 16, q + side * 16]).intersection(road)
+                part = min(geo.get_parts(across), key=lambda g: g.distance(geo.Point(q)))
+                span = sorted(float((np.array(c) - q) @ side) for c in part.coords)
+            else:
+                zebra.append([*tenths(q), yaw(d), round(span[0] * 10), round(span[1] * 10), int(stripes), on])
             if not lights:
                 continue
             for k, edge in ((-1, span[0]), (1, span[1])):
@@ -542,6 +558,7 @@ class Builder:
             if self.site.gap(line) > REACH["barrier"]:
                 continue
             line = line.simplify(0.2).intersection(room).difference(roads)
+            line = line.difference(self.site.crossing["rail"].buffer(1.5))  # The same railing, drawn there
             near = [self.site.walls.geometries[i] for i in self.site.walls.query(line)]
             line = line.difference(geo.unary_union(near).buffer(0.25)) if near else line
             for part in geo.get_parts(line):
@@ -798,24 +815,32 @@ class Builder:
         out = []
         water = [geo.Polygon(p).buffer(0) for _, t, p, r in self.ways if t.get("natural") == "water" and r[0] == r[-1] and len(p) > 3]
         water = geo.STRtree(water or [geo.Point(1e7, 0)])
+        river = self.site.crossing["water"]
 
         def clear(shape, thing=0.45):
             return (
                 self.site.gap(shape) >= FREE + 0.12
                 and not self.site.blocked(shape, wall=0.5, thing=thing, stem=0.35)
                 and not len(water.query(shape, "dwithin", 0.6))
+                and (river.distance(shape) > 0.3 or dry(shape))
             )
+
+        def dry(shape):
+            """The sheet of the Alme runs on below its banks."""
+            at = geo.get_coordinates(geo.segmentize(shape, 2))
+            return all(self.level_with(p, self.line.at(self.line.project(p)[0])[0], 0.7) for p in at)
 
         for group, (action, a, b, right, size) in enumerate(OUTINGS):
             choice = None
-            for cut, shift in ((1, 0), (0.8, 0), (0.8, 8), (0.8, -8), (0.62, 0), (0.62, 14), (0.62, -14), (0.45, 0), (0.45, 20), (0.45, -20)):
+            # Where one side is taken over the whole stretch, the walk uses the other one.
+            for sign, cut, shift in ((sign, *k) for sign in (1, -1) for k in ((1, 0), (0.8, 0), (0.8, 8), (0.8, -8), (0.62, 0), (0.62, 14), (0.62, -14), (0.45, 0), (0.45, 20), (0.45, -20))):
                 mid, half = (a + b) / 2 + shift, (b - a) / 2 * cut
                 n = max(2, round(abs(2 * half) / 2.5))
                 for move in (0, 0.3, -0.3, 0.6, -0.6, 1, -1, 1.5, 2.2, 3, 4, 5.5):
-                    r = right + math.copysign(1, right) * move
+                    r = sign * (right + math.copysign(1, right) * move)
                     if abs(r) < FREE + 0.12:
                         continue
-                    lanes = [r + math.copysign(0.95, right) * k for k in range(size)]
+                    lanes = [r + math.copysign(0.95, r) * k for k in range(size)]
                     lines = [
                         [self.line.place(mid - half + 2 * half * i / n, lane) for i in range(n + 1)] for lane in lanes
                     ]

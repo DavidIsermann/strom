@@ -17,7 +17,7 @@ type Band = readonly [from: number, through: number, left: number, right?: numbe
 // envelopes rather than breathing in and out at every individual fence post.
 const limits: Record<Circuit['id'], readonly Band[]> = {
   haxterberg: [
-    [0, 24525, 2.46],
+    [0, 24528, 2.46],
     // Neptune fountain, then the lane between the houses behind the market.
     [612, 634, 1.95],
     [663, 676, 1.2],

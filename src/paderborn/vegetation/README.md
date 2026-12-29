@@ -52,7 +52,7 @@ Von 9.386 Bäumen im gesamten OSM-Ausschnitt gehören 2.612 zu einer gemessenen 
 
 Plan und Vergleich benutzen dieselbe Kronensuche. Die Tabelle belegt die Übertragung in die App, keine unabhängige Kontrolle im Gelände.
 
-2.247 Pflanzen über der Fahrbahn, auf Nebenstraßen oder an Hauswänden rücken nach außen, im Mittel 1,74 m und höchstens 5,5 m.
+2.426 Pflanzen rücken zur Seite, im Median 2,06 m und höchstens 5,5 m. Sie stünden sonst über der Fahrbahn, auf Nebenstraßen, Gleisen, Brücken oder an Hauswänden. Findet sich im Umkreis kein Platz, entfällt die Pflanze. Der Test prüft den gezeichneten Standort aller Pflanzen gegen Häuser, [Kreuzungen](../crossings/README.md) und Gleise.
 
 ## Abstände
 
@@ -64,7 +64,7 @@ Gemessen von der Fahrlinie: Stämme mindestens 7,1 m, unter 11 m Höhe 7,6 m. St
 | ------------------- | ---------------------------------------- | -------------------------------------- |
 | Bodenpflanzen       | 16 bis 46 m, danach verblassen sie       | `RANGE`, `HORIZON` in `scatter.ts`     |
 | Dichte am Weg       | 44 Büschel je 6 m und Seite              | `PATCHES` in `scatter.ts`              |
-| Puffer              | 60.478 Dreiecke an der vollsten Stelle   | `CAPACITY` in `undergrowth.ts`         |
+| Puffer              | 61.020 Dreiecke an der vollsten Stelle   | `CAPACITY` in `undergrowth.ts`         |
 | Unterholz           | bis 34 m vom Weg, sichtbar bis etwa 86 m | `DENSITY`, `REACH` in `understorey.ts` |
 | Reihen und Struktur | bis 155 m                                | `NEAR_DETAIL` in `ground.ts`           |
 
@@ -72,7 +72,7 @@ Wald und Straßenbäume verwenden die Stufen von [Grunewald](../../grunewald/REA
 
 ## Dateien
 
-- `../trees.json`: 48.346 Pflanzen in Blöcken von 128 m, acht Zeichen je Pflanze. Ort und Höhe in Dezimetern, Kronenbreite in halben Metern, Art.
+- `../trees.json`: 48.288 Pflanzen in Blöcken von 128 m, acht Zeichen je Pflanze. Ort und Höhe in Dezimetern, Kronenbreite in halben Metern, Art.
 - `ground.webp`: 1392 × 1536 Bildpunkte zu 6 m. Der Alphakanal trennt Belag, Acker, Gras und Wald. Kann der Browser das Bild nicht lesen, färbt das 24-m-Raster aus `relief.json` den Boden.
 - `fields.json`: Umriss, Kultur und Richtung der Äcker.
 - `roadside.json`: Flächenart entlang des Wegs, zuerst links, dann rechts.
@@ -91,7 +91,7 @@ npx vitest run src/paderborn/vegetation
 STROM_ASSETS="$PWD/public" STROM_FALLBACK=1 npx vitest run tools/clearance -t Haxterberg
 ```
 
-Nach einer Änderung an Gebäuden oder Nebenstraßen (`streets.json`) läuft `plants.py` erneut.
+Nach einer Änderung an Gebäuden, Nebenstraßen (`streets.json`) oder Kreuzungen läuft `plants.py` erneut. Nach einer Änderung der Fahrlinie muss auch `roadside.json` neu entstehen, weil es ihre Meter zählt. Bodenbild und Äcker hängen nicht an einzelnen Metern.
 
 ## Quellen
 

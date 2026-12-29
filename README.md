@@ -14,7 +14,7 @@
 | Löricker Runde         | Düsseldorf            | 13.2 km  | 35 m     |
 | Große Rheinschleife    | Düsseldorf to Krefeld | 36.9 km  | 65 m     |
 | Havelrunde             | Berlin                | 22.1 km  | 153 m    |
-| Haxterberg und Almetal | Paderborn             | 24.5 km  | 247 m    |
+| Haxterberg und Almetal | Paderborn             | 24.5 km  | 248 m    |
 
 Roads, elevation and buildings come from open map and survey data, rebuilt for the game.
 

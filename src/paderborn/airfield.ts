@@ -172,9 +172,9 @@ export function airfield(course: Circuit, field: Field) {
   }
   runway(root, objects, field, [1063, 4027], [2036, 3503], false)
   runway(root, objects, field, [1343, 4017], [1871, 3733], true)
-  const sock = windsock(at(4862, -8.2), objects)
+  const sock = windsock(at(4865, -8.2), objects)
   const plane = glider()
-  plane.position.copy(at(4891, -16.2))
+  plane.position.copy(at(4894, -16.2))
   plane.rotation.y = -2.21
   root.add(sock, plane)
   objects.build(root, new T.MeshStandardMaterial({ roughness: 0.8 }))

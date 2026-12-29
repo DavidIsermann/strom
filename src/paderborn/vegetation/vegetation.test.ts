@@ -4,6 +4,9 @@ import type { InstancedBufferGeometry, Mesh, MeshLambertMaterial } from 'three'
 import { describe, expect, it, vi } from 'vitest'
 import { stride } from '../../waldgrund/scatter'
 import { circuits } from '../../world/course'
+import { buildings } from '../buildings.json'
+import { covers } from '../crossings'
+import { ballast, sampler } from '../crossings/survey'
 import { createField } from '../field'
 import { crops, drawFields, parcelAt, type Crop } from './fields'
 import { carry, distance, need, plan, sites } from './plan'
@@ -36,6 +39,37 @@ describe('Paderborn · gemessene Vegetation', () => {
     const { forest, open } = plan(course, ground, [])
     expect(forest.length + open.length).toBe(all.length)
     expect(forest.every((tree) => Number.isFinite(tree.diameter) && Number.isFinite(tree.y))).toBe(true)
+  })
+
+  it('plants nothing in a house, on a junction or on the railway', () => {
+    const cell = (v: number) => Math.floor(v / 32)
+    const houses = new Map<string, number[][]>()
+    for (const row of buildings as number[][]) {
+      const axis = (k: number) => row.slice(4).flatMap((v, i) => (i % 2 === k ? [v / 10] : []))
+      const [xs, zs] = [axis(0), axis(1)]
+      for (let i = cell(Math.min(...xs)); i <= cell(Math.max(...xs)); i++)
+        for (let j = cell(Math.min(...zs)); j <= cell(Math.max(...zs)); j++) {
+          const key = i + ',' + j
+          houses.set(key, [...(houses.get(key) ?? []), row])
+        }
+    }
+    const inside = (row: number[], x: number, z: number) => {
+      let odd = false
+      for (let i = 4, j = row.length - 2; i < row.length; j = i, i += 2) {
+        const [ax, az, bx, bz] = [row[j], row[j + 1], row[i], row[i + 1]].map((v) => v / 10)
+        if (az > z !== bz > z && x < ((bx - ax) * (z - az)) / (bz - az) + ax) odd = !odd
+      }
+      return odd
+    }
+    const rails = sampler(ballast)
+    // The drawn places, after `carry`.
+    const { forest, open } = plan(course, ground, [])
+    for (const { x, z } of [...forest, ...open]) {
+      const place = `${x.toFixed(1)}, ${z.toFixed(1)}`
+      expect(covers(x, z) || rails(x, z) !== undefined, 'junction ' + place).toBe(false)
+      const near = houses.get(cell(x) + ',' + cell(z)) ?? []
+      if (near.some((row) => inside(row, x, z))) throw new Error('Plant in a house at ' + place)
+    }
   })
 
   it('keeps landmarks clear, including the spread of a hedge', () => {

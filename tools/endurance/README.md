@@ -23,7 +23,7 @@ beginnen bei 43 % der Runde. Demos starten bei Meter 0 mit parallel sendender Ro
 | north      | FTMS mit Kadenz und Puls                    | 39,683 km in 4.591 s   | 26,453 km in 3.068 s |
 | long       | VANRYSEL-HT ohne Kadenz, separater HRS-Gurt | 110,717 km in 12.677 s | 73,812 km in 8.447 s |
 | havel      | VANRYSEL-HT ohne Kadenz, separater HRS-Gurt | 66,400 km in 7.933 s   | 44,270 km in 5.290 s |
-| haxterberg | VANRYSEL-HT ohne Kadenz, separater HRS-Gurt | 73,575 km in 9.134 s   | 49,052 km in 6.081 s |
+| haxterberg | VANRYSEL-HT ohne Kadenz, separater HRS-Gurt | 73,590 km in 9.341 s   | 49,063 km in 6.197 s |
 
 Die simulierten Bluetooth-Benachrichtigungen gehen durch `Workout.pair` und die
 echten Parser. Die D100-ähnlichen Pakete enthalten Geschwindigkeit, Watt und zehn

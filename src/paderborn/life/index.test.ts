@@ -6,6 +6,8 @@ import type { Stage } from '../../world/renderer'
 import { rideCamera } from '../../world/rideCamera'
 import { createMotion } from '../../promenade-people/motion'
 import { buildings } from '../buildings.json'
+import { covers } from '../crossings'
+import { ballast, sampler } from '../crossings/survey'
 import { createField } from '../field'
 import {
   createLevel,
@@ -154,6 +156,34 @@ describe('life beside the Haxterberg loop', () => {
         if (t < 60) expect(houseGap(p.x, p.z), place).toBeGreaterThan(0.3)
         expect(Math.abs(p.y - level(p.x, p.z)), place).toBeLessThan(0.07)
       }
+    }
+  })
+
+  it('leaves the carriageways and tracks of the junctions free', () => {
+    const rails = sampler(ballast)
+    const { lamps, dispose } = streetLights(course, level)
+    dispose()
+    const spots: [name: string, x: number, z: number][] = [
+      ...lamps.map(({ x, z }): [string, number, number] => ['lamp', x, z]),
+      ...parkedCars(level).map(({ x, z }): [string, number, number] => ['car', x, z]),
+      ...(['signals', 'posts', 'towns', 'bench', 'bin', 'stop', 'board', 'crossings'] as const).flatMap(
+        (name) =>
+          data[name].map(([x, z]): [string, number, number] => [name, Number(x) / 10, Number(z) / 10]),
+      ),
+    ]
+    for (const person of plan(level)) {
+      const sample = createMotion(person, 1.4)
+      for (let t = 0; t < 60; t += 1.5) {
+        const { x, z } = sample(t)
+        spots.push([person.action, x, z])
+      }
+    }
+    expect(spots.length).toBeGreaterThan(5000)
+    for (const [name, x, z] of spots) {
+      const place = `${name} at ${level.locate(x, z).distance.toFixed(0)} m`
+      // An island is part of the paved mesh, and signals may stand on it.
+      if (name !== 'signals' && name !== 'lamp') expect(covers(x, z), place).toBe(false)
+      expect(rails(x, z), place).toBeUndefined()
     }
   })
 

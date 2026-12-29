@@ -39,7 +39,7 @@ Grundlage der Ausschnitte sind die Daten der [OpenStreetMap-Mitwirkenden](https:
 | Löricker Runde         | 15 %      | 25 %            | 60 %    |
 | Große Schleife         | 23 %      | 23 %            | 54 %    |
 | Havelrunde             | 27 %      | 29 %            | 44 %    |
-| Haxterberg und Almetal | 76,4 %    | 12,3 %          | 11,3 %  |
+| Haxterberg und Almetal | 68,0 %    | 19,3 %          | 12,7 %  |
 
 Stichprobe der Zielpositionen im Spiel. Der Gewinn durch die Einzelplätze, gemessen alle 17 m:
 

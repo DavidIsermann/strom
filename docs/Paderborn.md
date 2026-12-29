@@ -2,7 +2,7 @@
 
 ## Haxterberg und Almetal
 
-Das mit diesem Projekt gelieferte [Strom.command](../Strom.command) startet die lokale Version. Die erste Paderborner Runde ist unter **Workout starten → Haxterberg und Almetal** verfügbar. Sie beginnt am westlichen Maspernplatz. Die 24,52 km lange Strecke führt über den Markt und das Rosentor zum Flugplatz, durch den Haxtergrund und über Schloß Hamborn nach Borchen. Über Wewer und den Riemekepark geht es zurück. Strom zählt 247 Höhenmeter pro Runde.
+Das mit diesem Projekt gelieferte [Strom.command](../Strom.command) startet die lokale Version. Die erste Paderborner Runde ist unter **Workout starten → Haxterberg und Almetal** verfügbar. Sie beginnt am westlichen Maspernplatz. Die 24,53 km lange Strecke führt über den Markt und das Rosentor zum Flugplatz, durch den Haxtergrund und über Schloß Hamborn nach Borchen. Über Wewer und den Riemekepark geht es zurück. Strom zählt 248 Höhenmeter pro Runde.
 
 ### Einstiege zum Ausprobieren
 

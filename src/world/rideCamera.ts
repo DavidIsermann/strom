@@ -66,7 +66,7 @@ export function rideCamera(
   const fov = pov ? 65 : side ? 45 : wide ? 57 : 49.5
 
   if (course.id === 'haxterberg' && !reduced && !pov && !side) {
-    const look = squeeze(wrap(s, course.length), 4841, 4881, 69)
+    const look = squeeze(wrap(s, course.length), 4844, 4884, 69)
     if (look) {
       return {
         eye: offset(course.at(s - d, 5), over + 2.4 * look, height + 0.6 * look),

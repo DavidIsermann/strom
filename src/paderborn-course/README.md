@@ -1,6 +1,6 @@
 # Haxterberg und Almetal
 
-Die Paderborner Runde `haxterberg` läuft im Uhrzeigersinn vom Maspernplatz über den Flugplatz in den Haxtergrund und über Schloß Hamborn, Borchen und Wewer zurück. Die gefahrene Linie misst **24.524,58 m mit 246,74 m Aufstieg**. Ihr höchster Punkt liegt bei 247,84 m über NHN nahe Kilometer 5,60.
+Die Paderborner Runde `haxterberg` läuft im Uhrzeigersinn vom Maspernplatz über den Flugplatz in den Haxtergrund und über Schloß Hamborn, Borchen und Wewer zurück. Die gefahrene Linie misst **24.527,35 m mit 248,14 m Aufstieg**. Ihr höchster Punkt liegt bei 247,84 m über NHN nahe Kilometer 5,60.
 
 ## Welche Strecke Strom fährt
 
@@ -8,36 +8,44 @@ Die [Stadt Paderborn](https://www.paderborn.de/sport-freizeit/aktive-freizeit/ra
 
 Die [Liste der 198 Wege](../../tools/paderborn-course/itinerary.py) folgt den Straßen und Wegen aus OpenStreetMap. Ein negatives Vorzeichen dreht einen Weg um. Die [Relation PB 3](https://www.openstreetmap.org/relation/1069752) und der GPX-Track sind Orientierungshilfen. In der Innenstadt verläuft die Spiellinie über die Mühlenstraße. Die Verbindung am Maspernplatz schließt die Runde, der Start liegt bereits auf der Geraden. Der Generator prüft Anschluss, Fahrtrichtung und Radfreigabe der gewählten Wege.
 
-Für das Fahren auf der Rolle werden enge Ecken abgerundet und Bögen mit sehr kleinem Radius lokal aufgeweitet. Das Profil basiert auf dem digitalen Geländemodell. An Brücken verbindet der Generator die Rampen und glättet das Profil über die Rundengrenze hinweg. Diese Bearbeitung und die abweichende Wegwahl erklären, weshalb die Zahlen vom [städtischen Flyer](https://www.paderborn.de/sport-freizeit/download/Flyer_PB3_Haxterberg_Almetal.pdf) abweichen. Die Simulation eignet sich nicht zur Navigation.
+Für das Fahren auf der Rolle werden enge Ecken abgerundet und Bögen mit sehr kleinem Radius lokal aufgeweitet. Das Profil basiert auf dem digitalen Geländemodell. Auf den acht Brücken folgt es der gemessenen Fahrbahn aus dem DOM1. Der Generator glättet es über die Rundengrenze hinweg.
+
+Zwischen Markt und Grube, bei km 0,64 bis 0,72, führt der kartierte Weg dicht an der westlichen Hauswand entlang. Die abgerundete Ecke würde dort ein Haus schneiden. Die Fahrlinie liegt deshalb bis zu 2,7 m weiter östlich, in der Mitte der Gasse. Laut LoD2 ist sie 9 m breit.
+
+Vor engen Kurven bremst das Rad rechtzeitig ab. [cornerSpeed.ts](../world/cornerSpeed.ts) begrenzt die Geschwindigkeit so, dass die Seitenbeschleunigung unter 4,9 m/s² bleibt. Prognose und Ziellinie rechnen mit derselben Grenze.
+
+Die Bearbeitung der Linie und die abweichende Wegwahl erklären, weshalb die Zahlen vom [städtischen Flyer](https://www.paderborn.de/sport-freizeit/download/Flyer_PB3_Haxterberg_Almetal.pdf) abweichen. Die Simulation eignet sich nicht zur Navigation.
 
 | Gewerteter Anstieg      |  Beginn |    Ende |
 | ----------------------- | ------: | ------: |
 | Michaelstraße und Markt | 0,34 km | 0,93 km |
-| Haxterberg ab Rosentor  | 1,24 km | 5,28 km |
-| Schloß Hamborn          | 8,03 km | 8,53 km |
+| Haxterberg ab Rosentor  | 1,25 km | 5,28 km |
+| Schloß Hamborn          | 8,03 km | 8,54 km |
 
 Die Haxterberg-Wertung endet auf der ersten Kuppe. Bis zum höchsten Punkt der Runde folgt eine flache Senke. Wer erst am Flugplatz einsteigt, sieht den Rest des Anstiegs im Profil. In der Auswertung zählen ausschließlich vollständige Auffahrten.
 
 ## Daten und Szene
 
 - Der Ursprung liegt bei 51,723106° N und 8,751818° E. X wächst nach Osten mit 69.130 m je Längengrad, Z nach Süden mit 111.260 m je Breitengrad. Y entspricht der NHN-Höhe in Metern minus 100. Die Alme erhält ein eigenes Gefälle.
-- [data.json](data.json) enthält 7.007 Punkte in Millimeterdifferenzen, acht Brückenabschnitte, die Alme und die sechs Fahrbahnachsen der A 33 und B 64. Die Rundengrenze ist eine reguläre Kante. [Path](../world/path.ts) schließt sie ohne doppelten Startpunkt. [index.ts](index.ts) ordnet 21 Einstiege zu.
-- Die [Karte](../cartography/paderborn.ts) lädt getrennt von der [3D-Szene](../world/paderborn.ts). Die Szene verwendet [7.374 Gebäudeteile aus LoD2 und OSM](../../tools/paderborn-city/README.md), ohne Datenpaket 5.461 einfache Häuser, 381 Abschnitte von Nebenstraßen und 48.346 gemessene Bäume und Sträucher. Bäume, Hecken und Boden beschreibt [ein eigenes Modul](../paderborn/vegetation/README.md). Sie funktioniert auch ohne das große Datenpaket.
+- [data.json](data.json) enthält 7.008 Punkte in Millimeterdifferenzen, acht Brückenabschnitte, die Alme und die sechs Fahrbahnachsen der A 33 und B 64. Die Rundengrenze ist eine reguläre Kante. [Path](../world/path.ts) schließt sie ohne doppelten Startpunkt. [index.ts](index.ts) ordnet 21 Einstiege zu.
+- Die [Karte](../cartography/paderborn.ts) lädt getrennt von der [3D-Szene](../world/paderborn.ts). Die Szene verwendet [7.374 Gebäudeteile aus LoD2 und OSM](../../tools/paderborn-city/README.md), ohne Datenpaket 5.461 einfache Häuser, 381 Abschnitte von Nebenstraßen und 48.288 gemessene Bäume und Sträucher. Bäume, Hecken und Boden beschreibt [ein eigenes Modul](../paderborn/vegetation/README.md). Sie funktioniert auch ohne das große Datenpaket.
 - Die drei [Menüfilme und ihre Standbilder](../../tools/welcome/README.md#paderborn) sind optional. Ohne sie zeigen Menü und Rückblick eine Grafik mit dem Höhenprofil der Runde. Die Streckenwahl lädt keine 3D-Welt.
 
 ### Messwerte und Annäherungen
 
-| Abschnitt                  | Datengrundlage                                                          | Bearbeitung für die Fahrt                                                                                                                                                       |
-| -------------------------- | ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Fahrlinie                  | 198 OSM-Wege, DGM1 im 1-m-Raster                                        | Abgerundete Kurven, geglättetes Profil, verbundene Brückenrampen. Die engste Kurve hat 13,2 m Radius bei km 9,07.                                                               |
-| Gelände und Alme           | DGM1 und OSM-Flussachse                                                 | Raster von 24 m mit engerer Unterteilung an Fahrbahn und Fluss. Geschätzte Breiten, Ufer und Wasserstände.                                                                      |
-| Innenstadt und Dörfer      | OSM-Umrisse, teils Geschosse oder Höhen                                 | Fassaden und Dachformen sind vereinfacht. Fehlende Höhen werden geschätzt. Der Dom und die Marktbebauung bilden nur die Silhouette nach.                                        |
-| Flugplatz bei km 4,76      | OSM-Pisten und Hangars                                                  | Der Segler und der Windsack stehen für den Flugbetrieb. Ihre Standorte sind geschätzt.                                                                                          |
-| Schloß Hamborn bei km 8,73 | [Grundriss](https://www.openstreetmap.org/way/101340973), DOM1 und DGM1 | Ecktürme an der Nordseite mit 20,6 und 20,1 m Höhe, Treppenturm im Hof mit 15,1 m. Vereinfachte Hauben, Fenster und Dachflächen.                                                |
-| Laternen, Möbel, Schilder  | OSM, Mauerhöhen aus DOM1                                                | Bauformen sind geschätzt. Parkende Autos folgen der Befliegung von 2023 und sind eine Annäherung, die Menschen sind frei gewählt. Mehr im [Modul](../paderborn/life/README.md). |
-| A 33 und B 64              | OSM-Brückenenden beider Richtungen und DOM1-Höhen über den Fahrspuren   | Bei km 15,84 liegt die A 33 rund 35 m über dem Radweg, bei km 19,10 rund 14 m. Pfeiler, Fahrbahnbreiten, Brückenstärken und Geländer sind angenähert.                           |
+| Abschnitt                             | Datengrundlage                                                          | Bearbeitung für die Fahrt                                                                                                                                                           |
+| ------------------------------------- | ----------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Brücken der Runde                     | Fahrbahnhöhen aus dem DOM1 von 2023                                     | Mit den Rampen verbunden und leicht geglättet. Die Almebrücke bei km 15,2 ist im DOM1 von Bäumen verdeckt, dort zählen nur die Ufer aus dem DGM1.                                   |
+| Fahrlinie                             | 198 OSM-Wege, DGM1 im 1-m-Raster                                        | Abgerundete Kurven, geglättetes Profil. Die engste Kurve hat 13,3 m Radius bei km 9,07.                                                                                             |
+| Gelände und Alme                      | DGM1 und OSM-Flussachse                                                 | Raster von 24 m mit engerer Unterteilung an Fahrbahn und Fluss. Geschätzte Breiten, Ufer und Wasserstände.                                                                          |
+| Innenstadt und Dörfer                 | LoD2 mit Dachformen und Höhen, ergänzt aus OSM und DOM1                 | Fenster, Türen und Farben sind geschätzt, siehe [Häuser](../../tools/paderborn-city/README.md). Dom, Kirchen und Markt haben ein [eigenes Modul](../paderborn/landmarks/README.md). |
+| Flugplatz bei km 4,77                 | OSM-Pisten und Hangars                                                  | Der Segler und der Windsack stehen für den Flugbetrieb. Ihre Standorte sind geschätzt.                                                                                              |
+| Schloß Hamborn bei km 8,73            | [Grundriss](https://www.openstreetmap.org/way/101340973), DOM1 und DGM1 | Ecktürme an der Nordseite mit 20,6 und 20,1 m Höhe, Treppenturm im Hof mit 15,1 m. Vereinfachte Hauben, Fenster und Dachflächen.                                                    |
+| Laternen, Möbel, Schilder             | OSM, Mauerhöhen aus DOM1                                                | Bauformen sind geschätzt. Parkende Autos folgen der Befliegung von 2023 und sind eine Annäherung, die Menschen sind frei gewählt. Mehr im [Modul](../paderborn/life/README.md).     |
+| Heinz-Nixdorf-Ring, Barkhauser Straße | Luftbild, DOM1, DGM1 und OSM                                            | Kreuzung, Straßen- und Bahnbrücken im [eigenen Modul](../paderborn/crossings/README.md)                                                                                             |
+| A 33 und B 64                         | OSM-Brückenenden beider Richtungen und DOM1-Höhen über den Fahrspuren   | Bei km 15,84 liegt die A 33 rund 35 m über dem Radweg, bei km 19,10 rund 14 m. Pfeiler, Fahrbahnbreiten, Brückenstärken und Geländer sind angenähert.                               |
 
-Bei 95 % der 7.007 Stützpunkte beträgt der seitliche Abstand zur OSM-Linie höchstens 1,31 m. Die größte Abweichung von 10,16 m liegt in der aufgeweiteten Kehre im Haxtergrund bei km 6,87. Ohne die acht Brückendecks beträgt der Höhenunterschied zum DGM1 an 95 % der Punkte höchstens 0,20 m. Direkt an der Brückenrampe am Heinz-Nixdorf-Ring erreicht er 3,77 m. Im geglätteten Profil liegen die Extreme bei −12,95 % auf der Abfahrt in den Haxtergrund und +9,79 % bei km 11,21.
+Bei 95 % der 7.008 Stützpunkte beträgt der seitliche Abstand zur OSM-Linie höchstens 1,33 m. Die größte Abweichung von 9,94 m liegt in der aufgeweiteten Kehre im Haxtergrund bei km 6,87. Ohne die acht Brückendecks beträgt der Höhenunterschied zum DGM1 an 95 % der Punkte höchstens 0,19 m. Direkt an der Brücke am Heinz-Nixdorf-Ring erreicht er 4,50 m, weil das DGM1 dort schon in den Bahneinschnitt fällt. Im geglätteten Profil liegen die Extreme bei −12,96 % auf der Abfahrt in den Haxtergrund und +9,79 % bei km 11,22.
 
 ## Quellen und Nachbau
 
@@ -77,6 +85,6 @@ Die App-Fahrt unten startet am Flugplatz mit einem Distanzziel von 515 m. Sie un
 
 ```sh
 STROM_ASSETS="$PWD/public" STROM_FALLBACK=1 npx vitest run tools/clearance tools/encounters --maxWorkers=1 -t 'Haxterberg|haxterberg'
-COURSES=haxterberg START_M=4763.4897 WATTS=204 UNTIL=585 TARGET_M=515 \
+COURSES=haxterberg START_M=4766.8446 WATTS=204 UNTIL=585 TARGET_M=515 \
   PULSE=band DROP=1 BAND_DROP=1 WIDTH=1280 HEIGHT=720 DPR=1 npm run test:app-rides
 ```

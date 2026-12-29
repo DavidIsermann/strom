@@ -49,7 +49,7 @@ Unter **Puls** und **Kadenz** steht neben der Fahrzeit, wie viel Zeit in den jew
 | Löricker Runde         | 13,23 km |     35 m | Innenstadt, Rheinwiesen und Lörick                                      |
 | Große Rheinschleife    | 36,90 km |     65 m | Golzheim, Arena, Flughafenbrücke, Uerdingen, Wittlaer und Kaiserswerth  |
 | Havelrunde             | 22,13 km |    153 m | S Grunewald, Krone, Havelchaussee, Grunewaldturm, Heerstraße und Messe  |
-| Haxterberg und Almetal | 24,52 km |    247 m | Maspernplatz, Flugplatz, Haxtergrund, Schloß Hamborn, Borchen und Wewer |
+| Haxterberg und Almetal | 24,53 km |    248 m | Maspernplatz, Flugplatz, Haxtergrund, Schloß Hamborn, Borchen und Wewer |
 
 Für die Paderborner Runde **Haxterberg und Almetal** auswählen. Unter **Strecke → Alle Orte** gibt es 21 Einstiege. Ab **Rosentor** zählt die ganze Auffahrt zum Haxterberg. Ab **Flugplatz Haxterberg** erreicht man in rund 100 m den Windsack. Für den Rückweg durchs Almetal eignet sich **Borchen**. [Verlauf und Datenquellen](../src/paderborn-course/README.md)
 

@@ -114,6 +114,13 @@ export function createField(course: Circuit) {
   const detailed = (i: number, j: number) =>
     road.edges.has(key(i, j)) || river.edges.has(key(i, j)) || refined(i, j)
 
+  const corners = new Map<number, number>()
+  function corner(i: number, j: number) {
+    const id = Math.round(j * cellSplit) * 16384 + Math.round(i * cellSplit)
+    let y = corners.get(id)
+    if (y === undefined) corners.set(id, (y = ground(west + i * step, north + j * step)))
+    return y
+  }
   /** Height of the drawn triangles. Between the survey points they differ from `ground`. */
   function surface(x: number, z: number) {
     const u = clamp((x - west) / step, 0, width - 1e-6),
@@ -123,7 +130,7 @@ export function createField(course: Circuit) {
       j = Math.floor(v * n) / n
     const s = (u - i) * n,
       t = (v - j) * n
-    const at = (a: number, b: number) => ground(west + (i + a / n) * step, north + (j + b / n) * step)
+    const at = (a: number, b: number) => corner(i + a / n, j + b / n)
     const nw = at(0, 0),
       se = at(1, 1)
     return t > s

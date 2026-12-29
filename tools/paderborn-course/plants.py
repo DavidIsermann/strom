@@ -18,6 +18,7 @@ import shapely as geo
 from scipy.spatial import cKDTree
 
 from cover import BUILT, CELL, FIELD, PAVED, WATER, WOOD, X, Z
+from crossing import crossing
 from survey import ROOT
 from survey_tiles import footprints, local, mapped, names, track
 
@@ -30,7 +31,10 @@ BLOCK = 128  # metres. Offsets inside a block take two base 36 digits in decimet
 TRUNK = 7.1
 SAPLING = 7.6
 SHRUB = (6.2, 1.25)  # metres, plus this share of the height
+WALL = 0.7  # metres between a stem and a wall
 SHIFT = 5.5  # farthest move of a crown that hangs over the road
+CARRY = 1 / 0.34765625  # metres between two places where a tree stays visible longest
+CARRY_FROM = 30  # metres. Trees further away than this move there, see carry().
 FULL = 120  # every crown up to here, thinned out in the woods behind
 
 CONIFERS = {"Pinus", "Picea", "Abies", "Larix", "Taxus", "Thuja", "Pseudotsuga", "Chamaecyparis", "Cedrus", "Metasequoia"}
@@ -42,6 +46,12 @@ def height_need(kind, h):
     if kind in "SH":
         return SHRUB[0] + SHRUB[1] * h
     return SAPLING if h < 11 else TRUNK
+
+
+def carry(x, z):
+    """As in src/paderborn/vegetation/plan.ts: the app moves a broadleaf tree by up to 1.44 m."""
+    seed = x * 0.34765625 + z * 0.12890625
+    return x + (np.modf(0.95 - (seed - np.floor(seed)) + 0.5)[0] - 0.5) * CARRY
 
 
 class Route:
@@ -81,16 +91,28 @@ def surveyed(cache, cover):
         elif tags.get("barrier") == "hedge":
             hedges.append(inner(shape))
         elif road in ROADS and shape.geom_type == "LineString" and tags.get("tunnel") in (None, "no"):
-            blocked.append(inner(shape).buffer(ROADS[road] - 0.4, cap_style="flat"))
+            blocked.append(inner(shape).buffer(ROADS[road] - 0.4))
+        elif tags.get("railway") in ("rail", "siding") and shape.geom_type == "LineString" and tags.get("tunnel") in (None, "no"):
+            blocked.append(inner(shape).buffer(2.6, cap_style="flat"))
         elif "building" in tags and "Polygon" in shape.geom_type:
-            blocked.append(inner(shape).buffer(0.7))
+            blocked.append(inner(shape).buffer(WALL))
     seen = set()
     for e, n in names(cache, "dom"):
         for shape in footprints(cache, e, n):
             key = tuple(np.round(shape.bounds, 1))
             if key not in seen:
                 seen.add(key)
-                blocked.append(inner(shape).buffer(0.7))
+                blocked.append(inner(shape).buffer(WALL))
+    # The houses as drawn. Some were added after LoD2, see tools/paderborn-city/amend.py
+    for row in json.loads((ROOT / "src/paderborn/buildings.json").read_text())["buildings"]:
+        blocked.append(geo.Polygon(np.array(row[4:]).reshape(-1, 2) / 10).buffer(0).buffer(WALL))
+    # The app keeps this distance from the junctions and tracks as well, see `exclusions` there.
+    site = crossing()
+    for name, margin in (("road", 4), ("island", 4), ("deck", 4), ("track", 4.4), ("water", 2.4)):
+        blocked += geo.get_parts(site[name].buffer(margin)).tolist()
+    # The two motorways on their decks
+    for deck in json.loads((ROOT / "src/paderborn-course/data.json").read_text())["overpasses"]:
+        blocked += [geo.LineString(np.array(axis)[:, :2] / 10).buffer(6.5, cap_style="flat") for axis in deck["axes"]]
     streets = json.loads((ROOT / "src/paderborn/streets.json").read_text())["streets"]
     for width, *coords in streets:
         blocked.append(geo.LineString(np.array(coords).reshape(-1, 2) / 10).buffer(width / 2 + 0.4))
@@ -217,8 +239,27 @@ def settle(route, blocked, table, alme):
             xy[i] += v / size * (4.3 - size)
             moved[i] += 4.3 - size
     gap = route.nearest(xy)[0]
-    free = np.ones(len(table), bool)
-    free[blocked.query(geo.points(xy), predicate="intersects")[0]] = False
+
+    def clear(points):
+        free = np.ones(len(points), bool)
+        free[blocked.query(geo.points(points), predicate="intersects")[0]] = False
+        return free
+
+    xy = xy.round(1)  # As stored
+    # The app moves these sideways once more. Where that ends in a wall, take the next such place.
+    sort = np.array([row[3] for row in table])
+    for step in (0, -CARRY, CARRY, None):
+        drawn = np.column_stack((carry(*xy.T), xy[:, 1]))
+        stuck = np.flatnonzero((sort == "L") & (gap > CARRY_FROM - 1) & clear(xy) & ~clear(drawn))
+        if step is None:
+            moved[stuck] = np.inf
+        elif step:
+            place = drawn[stuck] + [step, 0]
+            good = clear(place)
+            moved[stuck[good]] += np.abs(place[good, 0] - xy[stuck[good], 0])
+            xy[stuck[good]] = place[good].round(1)
+        print("moved into a wall by the app", len(stuck))
+    free = clear(xy)
     ok = free & (gap >= need - 0.05) & (moved <= SHIFT)
     order = sorted(np.flatnonzero(ok), key=lambda i: (moved[i] > 0, -table[i][2]))
     for i in order:
