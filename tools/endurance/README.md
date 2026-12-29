@@ -1,4 +1,4 @@
-# Dauertest für die vier Strecken
+# Dauertest für alle Strecken
 
 Im Projektstamm mit Node ab 22.12 und den Abhängigkeiten aus `npm ci` ausführen.
 
@@ -9,20 +9,21 @@ npx tsc -p tools/endurance
 ```
 
 Der erste Aufruf prüft die kurzen Fälle, die auch in `npm test` laufen. Der zweite
-ergänzt acht Fahrten. Mit `-t 'long · trainer'` lässt sich eine Fahrt auswählen.
+ergänzt zehn Fahrten. Mit `-t 'long · trainer'` lässt sich eine Fahrt auswählen.
 Die Zeit läuft ab einer festen UTC-Startzeit mit vier ungleichmäßigen Ticks je
 Sekunde. Das Limit pro Fahrt entspricht 3 m/s im Mittel und 90 s Testlaufzeit.
 
-Die Tabelle zeigt eine Referenzmessung auf dem M1. Die drei Rheinstrecken
+Die Tabelle zeigt Referenzmessungen auf dem M1 und für Grafenberg auf dem M1 Pro. Die drei Rheinstrecken
 ergaben unter Linux mit Stand `ea93302` dieselben Ergebnisse. Trainerfahrten
 beginnen bei 43 % der Runde. Demos starten bei Meter 0 mit parallel sendender Rolle.
 
-| Strecke | Sensoren im Trainerbetrieb                  | Trainer, 3 Runden      | Demo, 2 Runden       |
-| ------- | ------------------------------------------- | ---------------------- | -------------------- |
-| city    | VANRYSEL-HT ohne Kadenz und Puls            | 27,455 km in 3.220 s   | 18,307 km in 2.135 s |
-| north   | FTMS mit Kadenz und Puls                    | 39,683 km in 4.591 s   | 26,453 km in 3.068 s |
-| long    | VANRYSEL-HT ohne Kadenz, separater HRS-Gurt | 110,717 km in 12.677 s | 73,812 km in 8.447 s |
-| havel   | VANRYSEL-HT ohne Kadenz, separater HRS-Gurt | 66,400 km in 7.933 s   | 44,270 km in 5.290 s |
+| Strecke    | Sensoren im Trainerbetrieb                  | Trainer, 3 Runden      | Demo, 2 Runden       |
+| ---------- | ------------------------------------------- | ---------------------- | -------------------- |
+| city       | VANRYSEL-HT ohne Kadenz und Puls            | 27,455 km in 3.220 s   | 18,307 km in 2.135 s |
+| north      | FTMS mit Kadenz und Puls                    | 39,683 km in 4.591 s   | 26,453 km in 3.068 s |
+| long       | VANRYSEL-HT ohne Kadenz, separater HRS-Gurt | 110,717 km in 12.677 s | 73,812 km in 8.447 s |
+| grafenberg | VANRYSEL-HT ohne Kadenz, separater HRS-Gurt | 66,133 km in 7.983 s   | 44,092 km in 5.263 s |
+| havel      | VANRYSEL-HT ohne Kadenz, separater HRS-Gurt | 66,400 km in 7.933 s   | 44,270 km in 5.290 s |
 
 Die simulierten Bluetooth-Benachrichtigungen gehen durch `Workout.pair` und die
 echten Parser. Die D100-ähnlichen Pakete enthalten Geschwindigkeit, Watt und zehn
@@ -52,7 +53,7 @@ Er vergleicht Marken und Trinkbewegung nach jedem Tick und nach beiden
 Wiederherstellungen, die Marken auch in jeder Sicherung und in der fertigen Fahrt. Vor
 jedem Absturz muss es mindestens eine Marke geben, nach dem letzten mindestens eine neue.
 
-In den acht Fahrten fällt kein Griff in die ungesicherten Sekunden vor einem Absturz.
+In den zehn Fahrten fällt kein Griff in die ungesicherten Sekunden vor einem Absturz.
 Das prüft ein kurzer Fall in `journal.test.ts`. Dort schreibt das Journal verzögert oder
 bestätigt zu spät, während weitere Griffe folgen. Jede Sicherung darf nur die Marken bis
 zu ihrem eigenen Zeitpunkt enthalten.

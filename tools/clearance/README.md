@@ -4,6 +4,8 @@ Die große Rheinschleife heißt im Code `long`. `north` ist die Löricker Runde,
 
 Für die [Grafenberger Bergrunde](../../src/grafenberg/README.md) ist das Gelände in beiden Szenen identisch. `grafenberg/ufer.bin` ergänzt die Straßenfassaden. Ist die Datei vorhanden, müssen der Atlas und alle 14 Wandabschnitte am Flachsmarkt laden. `STROM_FALLBACK=1` prüft zusätzlich den Ausfall der Datei. Die Waldprüfung verwendet die beweglichen Kronen und die möglichen Kamerapositionen.
 
+Bei Meter 3.720 am Staufenplatz prüft ein Strahl von der Fahrbahn zu jedem Zuschauer, ob eine Fassade die Sicht versperrt. Die getrennte [Vermessung der Standplätze](../../src/world/finishCrowd/README.md) und [Zielmasten](../../src/world/finishLine/README.md) bearbeitet diesen Kurs nur mit installiertem Fassadenmodell.
+
 ## Unter macOS und Linux ausführen
 
 ```sh

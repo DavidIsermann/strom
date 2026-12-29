@@ -45,7 +45,11 @@ npm run build
 npm test
 STROM_ASSETS="$PWD/public" STROM_FALLBACK=1 npx vitest run tools/clearance tools/encounters --maxWorkers=1 -t 'Grafenberger|grafenberg'
 npm run test:e2e -- tests/grafenberg.e2e.ts tests/preview.e2e.ts
-COURSES=grafenberg WIDTH=1280 HEIGHT=720 CAMERA=chase LIGHT=day DPR=1 SIGHT=1 STEP=.25 SHOTS=135 WATTS=177 QUALITY=auto npm run test:rides
+for light in day sunset dusk; do
+  COURSES=grafenberg WIDTH=1280 HEIGHT=720 CAMERA=chase LIGHT="$light" DPR=1 SIGHT=1 STEP=.25 SHOTS=135 WATTS=177 QUALITY=auto npm run test:rides
+done
 ```
 
-Die Tabellen für [Zielband](../world/finishLine/README.md) und [Publikum](../world/finishCrowd/README.md) stammen aus dem Durchlauf mit und ohne Fassaden. Die [freien Kameras](../world/photoCamera.ts) berücksichtigen beide Szenen. Bei der ersten Tagesfahrt auf einem M1 Pro mit 16 GB meldete Chrome mit automatischer Qualität 60 Bilder/s. Die Simulation rückte pro Bild um 0,25 Sekunden vor. Der Basistyp M1 mit 8 GB wurde nicht gemessen.
+Die Tabellen für [Zielband](../world/finishLine/README.md) und [Publikum](../world/finishCrowd/README.md) stammen aus dem Durchlauf mit und ohne Fassaden. Die [freien Kameras](../world/photoCamera.ts) berücksichtigen beide Szenen. Der Sichttest am Staufenplatz prüft die Zuschauer zusätzlich gegen die texturierten Hauswände.
+
+Auf einem M1 Pro mit 16 GB erreichte Chrome in der Verfolgerkamera bei Tageslicht, Abendlicht und in der blauen Stunde jeweils 60 Bilder/s. Die Messung lief in automatischer Qualität bei 1.280 × 720, DPR 1 und 177 W. Pro Runde rückte die Simulation in 10.677 Bildern um je 0,25 Sekunden vor. Die Bildzeiten betrugen auf allen drei Runden 16,7 ms im 95. und 16,8 ms im 99. Perzentil. Die Kamera verlor die Fahrerin in keinem der 32.031 Bilder aus dem Blick. Gemessen wurde die 3D-Szene ohne Bedienoberfläche. Für den Basistyp M1 mit 8 GB liegt keine Messung vor.

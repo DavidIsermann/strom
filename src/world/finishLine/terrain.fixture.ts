@@ -25,6 +25,12 @@ const files = {
   havel: ['havel-terrain/grunewald-v1.bin'],
 }
 
+// Grafenberg uses the same ground with or without the optional street fronts.
+// Buildings differ, so a valid spot has to pass both independent surveys.
+export function finishSurveys(course: Circuit) {
+  return course.id === 'grafenberg' ? [course.id, course.id + '-offline'] : [course.id]
+}
+
 export const surveyed = (course: Circuit) => files[course.id].every((f) => existsSync(join(assets, f)))
 
 /** The height sampler of the app without meshes and textures. Damaged data throws and never falls back. */

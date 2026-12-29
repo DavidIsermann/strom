@@ -16,6 +16,8 @@ import type { Stage } from '../../src/world/renderer'
 import { havel } from '../../src/world/havel'
 import { oldTown } from '../../src/margareta/streets'
 import { grafenberg } from '../../src/world/grafenberg'
+import { fewest, gather } from '../../src/world/finishCrowd/sites'
+import { createField } from '../../src/grafenberg/field'
 import { urban } from '../../src/world/urban'
 import { grunewald } from './grunewald'
 import { inspection, rider } from './inspection'
@@ -309,8 +311,9 @@ async function check(course: Circuit, fallback: boolean) {
 async function finishInspection(
   course: Circuit,
   fallback: boolean,
-  checks: ReturnType<typeof inspection>,
+  checks: ReturnType<typeof inspection> & { saveSurvey?: (fallback: boolean) => void },
 ) {
+  checks.saveSurvey?.(fallback)
   const { body, camera, wind, room } = checks
   console.info('Camera probes', camera.length ? '\n' + camera.join('\n') : 'clear')
   console.info('Wind envelope (advisory)', wind.length ? '\n' + wind.join('\n') : 'clear')
@@ -400,11 +403,28 @@ async function checkHavel(fallback: boolean) {
   }
 }
 
+// The fallback block at Staufenplatz leaves more space than the measured wall.
+// Cast from the road to each spectator independently of the survey grid.
+function checkStaufenplatz(course: Circuit, fronts: T.Object3D) {
+  const finish = 3720
+  const audience = gather(course, finish, createField(course).ground)
+  expect(audience.length).toBeGreaterThanOrEqual(fewest)
+  const ray = new T.Raycaster()
+  fronts.updateMatrixWorld(true)
+  for (const person of audience) {
+    const road = course.at(finish + person.along, 3.8)
+    const eye = new T.Vector3(road.x, person.y + 1.35, road.z)
+    const sight = new T.Vector3(person.x - road.x, 0, person.z - road.z)
+    ray.far = sight.length()
+    ray.set(eye, sight.normalize())
+    expect(ray.intersectObject(fronts).length, `spectator ${person.member} at ${finish} m`).toBe(0)
+  }
+}
+
 async function checkGrafenberg(fallback: boolean) {
   const course = circuits.grafenberg
   headless(course, fallback)
   const woodland = vi.spyOn(trees, 'createTrees')
-  const textured = existsSync(join(assets, 'grafenberg/ufer.bin'))
   const walls = oldTown.walls.map((wall) => vi.spyOn(wall, 'decorate'))
   const all = await grafenberg(
     course,
@@ -426,8 +446,9 @@ async function checkGrafenberg(fallback: boolean) {
     for (const { mesh, label, foliage } of vegetation(course, forest, woodland.mock.calls[0][0]))
       checks.scan(mesh, { label, foliage })
     const atlas = all.find((s) => s.root.name === 'Grafenberg · Straßenfassaden')
-    expect(!!atlas).toBe(textured && !fallback)
+    expect(!!atlas).toBe(grafenbergFronts && !fallback)
     if (atlas) {
+      if (!('saveSurvey' in checks)) checkStaufenplatz(course, atlas.root)
       expect(atlas.root.getObjectByName(oldTown.name)).toBeDefined()
       expect(walls.map((w) => w.mock.calls.length)).toEqual(walls.map(() => 1))
     }
@@ -438,9 +459,13 @@ async function checkGrafenberg(fallback: boolean) {
   }
 }
 
-describe(circuits.grafenberg.title, () => {
+// The standard asset pack predates this atlas. Keep checking the plain scene
+// there, but do not replace the two finish surveys with two identical inputs.
+const grafenbergFronts = existsSync(join(assets, 'grafenberg/ufer.bin'))
+const finishSurvey = Boolean(process.env.STROM_FINISH_OUT || process.env.STROM_CROWD_OUT)
+describe.skipIf(finishSurvey && !grafenbergFronts)(circuits.grafenberg.title, () => {
   it('live road, terrain, town, racetrack and gliding field', () => checkGrafenberg(false), 120_000)
-  it.skipIf(process.env.STROM_FALLBACK !== '1')(
+  it.skipIf(!finishSurvey && process.env.STROM_FALLBACK !== '1')(
     'live offline scene',
     () => checkGrafenberg(true),
     120_000,

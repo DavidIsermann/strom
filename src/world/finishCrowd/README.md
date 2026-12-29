@@ -14,7 +14,7 @@ Drei bis acht Menschen stehen neben dem Ziel, blicken in Fahrtrichtung zur ankom
 
 Zwei Dreiergruppen und ein Paar stehen höchstens 11 m vor oder hinter der Linie. Passt eine Gruppe nicht, rückt sie weiter oder wechselt die Seite. Aus einer Dreiergruppe kann ein Paar werden. Zwischen zwei Standplätzen bleiben mindestens 90 cm, auch in der Kurveninnenseite. Die vordere Gruppe hat eine winkende Person dabei. Bei weniger als drei Personen bleibt das Ziel leer.
 
-[zones.ts](./zones.ts) nennt den freien Streifen für jeden Meter der vier Runden. Er stammt aus einer Vermessung der kompletten Szenen und hält Abstand zu:
+[zones.ts](./zones.ts) nennt den freien Streifen für jeden Meter der Runden. Er stammt aus einer Vermessung der kompletten Szenen und hält Abstand zu:
 
 - Fahrbahn aller Runden und Richtungen, Fahrkameras und freier Kamera
 - Bauten, Bäumen, Fußwegen, Kaikanten, Böschungen und Wasser
@@ -39,6 +39,8 @@ Grundlage der Ausschnitte sind die Daten der [OpenStreetMap-Mitwirkenden](https:
 | Löricker Runde | 15 %      | 25 %            | 60 %    |
 | Große Schleife | 23 %      | 23 %            | 54 %    |
 | Havelrunde     | 27 %      | 29 %            | 44 %    |
+
+Auf der Grafenberger Bergrunde gibt es an 17.147 von 22.042 ganzen Streckenmetern Platz für alle acht Personen, an 3.435 für drei bis sieben und an 1.460 für keine. Am Staufenplatz bei Meter 3.720 stehen sechs Personen. Vier Standplätze der ersten Vermessung lagen hinter einer Hauswand. Der [Sichttest](../../../tools/clearance/live.test.ts) prüft dort die tatsächlichen Fassadendreiecke auf 1,35 m Körperhöhe.
 
 Stichprobe der Zielpositionen im Spiel. Der Gewinn durch die Einzelplätze, gemessen alle 17 m:
 
@@ -80,7 +82,9 @@ nice -n 18 npx vitest run src/world/finishCrowd --maxWorkers=1
 
 Geprüft werden Lebenszyklus, geteilte Kleidung und ihre Freigabe, Runden, Budget, Haltungen ohne Durchdringung und alle Standplätze. Mit `STROM_ASSETS` gilt das für das DGM1, sonst für das Ersatzgelände.
 
-Nach Änderungen an Strecke, Bauwerken, Pflanzen oder Figuren neu vermessen. `-t` wählt eine Strecke, jeder Lauf dauert etwa eine Minute.
+Nach Änderungen an Strecke, Bauwerken, Pflanzen oder Figuren neu vermessen. `-t` wählt eine Strecke, die Vermessung dauert etwa eine Minute. Die anschließende Berechnung der Streifen für beide Grafenberger Varianten dauerte auf dem M1 Pro gut zehn Minuten.
+
+Für die Grafenberger Bergrunde müssen die [Straßenfassaden](../../../tools/welcome/README.md#grafenberger-bergrunde) im verwendeten Datenordner liegen. Ein leeres Ausgabeverzeichnis wählen. Ohne die Fassaden überspringt die Vermessung diese Runde. Mit den Fassaden erfasst sie automatisch beide Varianten. Die Messreihen `grafenberg.*` und `grafenberg-offline.*` bleiben getrennt. Nur Plätze, die in beiden Varianten frei sind, kommen in die Tabelle.
 
 ```sh
 mkdir -p .cache
@@ -99,7 +103,7 @@ Der letzte Befehl prüft die Tabelle an anderen Stellen als der Generator und da
 ## Grenzen
 
 - Die Testfahrt auf der Löricker Runde mit Zeitziel, Dämmerung und simulierten Messwerten lief auf dem M1 mit durchschnittlich 58,2 Bildern pro Sekunde. Eine einzelne Testfahrt belegt keine Mindestbildrate.
-- Die Tabelle gilt für die Welt mit vollständigem Datenpaket. Im Ersatzgelände prüft das Modul nur Höhe und Neigung, einzelne Büsche können dort im Weg stehen.
+- Außerhalb von Grafenberg gilt die Tabelle für die Welt mit vollständigem Datenpaket. Im Ersatzgelände prüft das Modul nur Höhe und Neigung, einzelne Büsche können dort im Weg stehen.
 - Einzelplätze liegen meist einen Meter auseinander. Ob die Reihen natürlich wirken, ist noch am Bildschirm zu prüfen.
 - Hunde, Picknicks und Fans sind mitgeprüft. Bewegte Fahrzeuge abseits der Fahrbahn zählen nur mit ihrer Lage beim Aufbau der Szene.
 - Auf Wiesen reicht das Gras bis zur halben Wade.

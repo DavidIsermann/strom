@@ -11,6 +11,7 @@ import { mounts } from './mounts'
 import { strip } from './model'
 import { banner, plate, readMounts, type Mount, type Side } from './placement'
 import { carriageway } from './profile'
+import { finishSurveys } from './terrain.fixture'
 
 // Needs the result of survey.test.ts. STROM_FINISH_WRITE=1 replaces the table, otherwise it is checked.
 const folder = process.env.STROM_FINISH_OUT ?? ''
@@ -20,8 +21,8 @@ const cells = 320,
   high = 2
 
 /** What the triangles leave free, minus road, traffic, pedestrians and every path of a camera. */
-function occupancy(course: Circuit) {
-  const read = (kind: string) => readFileSync(join(folder, `${course.id}.${kind}`))
+function occupancy(course: Circuit, name: string) {
+  const read = (kind: string) => readFileSync(join(folder, `${name}.${kind}`))
   const solid = new Uint8Array(read('solid'))
   const heights = (kind: string) => new Float32Array(new Uint8Array(read(kind)).buffer)
   const floor = heights('floor'),
@@ -153,7 +154,11 @@ const options = kinds.flatMap(({ cost, ...kind }) =>
 )
 
 /** Cheapest sequence of places along the lap: near the road, and with few changes. */
-function plan(course: Circuit, side: Side, { n, free }: ReturnType<typeof occupancy>) {
+function plan(
+  course: Circuit,
+  side: Side,
+  { n, free }: Pick<ReturnType<typeof occupancy>, 'n' | 'free'>,
+) {
   const none = options.length,
     change = 9
   let costs = new Float64Array(none + 1)
@@ -190,7 +195,11 @@ describe.each(Object.values(circuits))('$title', (course) => {
   it.skipIf(!existsSync(join(folder, course.id + '.solid')))(
     'keeps every mast in surveyed free space',
     () => {
-      const survey = occupancy(course)
+      const surveys = finishSurveys(course).map((name) => occupancy(course, name))
+      const survey = {
+        n: course.points.length,
+        free: (i: number, side: Side, mount: Mount) => surveys.every((s) => s.free(i, side, mount)),
+      }
       if (write) found[course.id] = { left: plan(course, -1, survey), right: plan(course, 1, survey) }
       const tables = write ? found[course.id] : mounts[course.id]
       for (const [name, side] of [
@@ -212,10 +221,8 @@ describe.each(Object.values(circuits))('$title', (course) => {
       for (let i = 0; i < survey.n; i++) {
         const road = carriageway(course, course.distances[i])
         for (let r = road.left + strip.sides; r < road.right - strip.sides; r += step)
-          peak = Math.max(
-            peak,
-            survey.floor[i * cells + Math.floor(r / step + cells / 2)] - road.height(r),
-          )
+          for (const { floor } of surveys)
+            peak = Math.max(peak, floor[i * cells + Math.floor(r / step + cells / 2)] - road.height(r))
       }
       expect(peak).toBeLessThan(strip.relief)
     },

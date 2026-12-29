@@ -113,12 +113,13 @@ function inspection(course: Circuit) {
     wind: [],
     camera: [],
     body: [],
-    get room() {
+    room,
+    saveSurvey(fallback: boolean) {
+      const name = course.id + (fallback ? '-offline' : '')
       mkdirSync(out!, { recursive: true })
-      writeFileSync(`${out}/${course.id}.solid`, new Uint8Array(solid.buffer))
-      writeFileSync(`${out}/${course.id}.deck`, new Uint8Array(deck.buffer))
-      writeFileSync(`${out}/${course.id}.people`, JSON.stringify(walkers.splice(0)))
-      return room
+      writeFileSync(`${out}/${name}.solid`, new Uint8Array(solid.buffer))
+      writeFileSync(`${out}/${name}.deck`, new Uint8Array(deck.buffer))
+      writeFileSync(`${out}/${name}.people`, JSON.stringify(walkers.splice(0)))
     },
   }
 }
