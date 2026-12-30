@@ -31,6 +31,8 @@ export default defineConfig({
               !existsSync(resolve(directory, 'panorama/rider.webp')) &&
               !existsSync(resolve(directory, 'panorama/lights.json')),
             // The survey and unit tests supply their own buildings through fetch.
+            'import.meta.env.STROM_SIMPLE_SEENTOUR':
+              !process.env.VITEST && !existsSync(resolve(directory, 'paderborn/seentour.bin')),
             'import.meta.env.STROM_SIMPLE_PADERBORN':
               !process.env.VITEST && !existsSync(resolve(directory, 'paderborn/stadt.bin')),
           },

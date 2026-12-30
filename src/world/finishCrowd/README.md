@@ -87,6 +87,8 @@ Geprüft werden Lebenszyklus, geteilte Kleidung und ihre Freigabe, Runden, Budge
 
 Nach Änderungen an Strecke, Bauwerken, Pflanzen oder Figuren neu vermessen. `-t` wählt eine Strecke. Für die Neuberechnung der Paderborner Streifen mehrere Minuten einplanen.
 
+Für die Seentour muss `paderborn/seentour.bin` vorliegen. Die Vermessung erfasst dann automatisch beide Gebäudevarianten und schreibt getrennte Messreihen für `seentour` und `seentour-offline`. Nur Plätze, die in beiden Varianten frei sind, kommen in die Tabelle. Für jeden Lauf einen leeren Ausgabeordner verwenden. Ohne Stadtmodell überspringt die Vermessung diese Runde.
+
 ```sh
 mkdir -p .cache
 export STROM_ASSETS="$HOME/.cache/strom-assets" STROM_CROWD_OUT="$(mktemp -d "$PWD/.cache/plaetze.XXXXXXXX")"
@@ -110,7 +112,7 @@ Der letzte Befehl prüft die Tabelle an anderen Stellen als der Generator und da
 ## Grenzen
 
 - Die Testfahrt auf der Löricker Runde mit Zeitziel, Dämmerung und simulierten Messwerten lief auf dem M1 mit durchschnittlich 58,2 Bildern pro Sekunde. Eine einzelne Testfahrt belegt keine Mindestbildrate.
-- Die Tabelle gilt für die Welt mit vollständigem Datenpaket. Im Ersatzgelände prüft das Modul nur Höhe und Neigung, einzelne Büsche können dort im Weg stehen.
+- Außerhalb der Seentour gilt die Tabelle für die Welt mit vollständigem Datenpaket. Im Ersatzgelände prüft das Modul nur Höhe und Neigung, einzelne Büsche können dort im Weg stehen.
 - Einzelplätze liegen meist einen Meter auseinander. Ob die Reihen natürlich wirken, ist noch am Bildschirm zu prüfen.
 - Hunde, Picknicks und Fans sind mitgeprüft. Bewegte Fahrzeuge abseits der Fahrbahn zählen nur mit ihrer Lage beim Aufbau der Szene.
 - Auf Wiesen reicht das Gras bis zur halben Wade.

@@ -30,6 +30,11 @@ const files = {
   havel: ['havel-terrain/grunewald-v1.bin'],
 }
 
+// Same path and ground, different walls. Both models must leave the finish clear.
+export function finishSurveys(course: Circuit) {
+  return course.id === 'seentour' ? [course.id, course.id + '-offline'] : [course.id]
+}
+
 export const surveyed = (course: Circuit) => files[course.id].every((f) => existsSync(join(assets, f)))
 
 /** The height sampler of the app without meshes and textures. Damaged data throws and never falls back. */

@@ -10,7 +10,7 @@ import { clearance, forest } from '../../waldgrund/clearance'
 import * as undergrowth from '../../waldgrund/scatter'
 import { circuits, type Circuit } from '../course'
 import { placement, plate } from '../finishLine/placement'
-import { terrain } from '../finishLine/terrain.fixture'
+import { finishSurveys, terrain } from '../finishLine/terrain.fixture'
 import { trafficSpace } from '../finishLine/traffic.fixture'
 import { carriageway } from '../finishLine/profile'
 import { havelSites } from '../havelSites'
@@ -54,12 +54,12 @@ const disc = Array.from({ length: 15 * 15 }, (_, i) => [
   .filter(({ r }) => r <= body.reach + margin + 0.01)
   .sort((a, b) => a.r - b.r)
 
-async function site(course: Circuit) {
-  const read = (kind: string) => new Uint8Array(readFileSync(join(folder, `${course.id}.${kind}`)))
+async function site(course: Circuit, name: string, reasons: Record<string, number>) {
+  const read = (kind: string) => new Uint8Array(readFileSync(join(folder, `${name}.${kind}`)))
   const solid = new Uint32Array(read('solid').buffer),
     deck = new Float32Array(read('deck').buffer)
   const people: { action: string; line: number[] }[] = JSON.parse(
-    readFileSync(join(folder, `${course.id}.people`), 'utf8'),
+    readFileSync(join(folder, `${name}.people`), 'utf8'),
   )
   const ground = await terrain(course, 'DGM1')
   const n = course.points.length
@@ -179,7 +179,6 @@ async function site(course: Circuit) {
     course.viaduct(s + 30) ||
     spans.some(({ from, to }) => s > from - 30 && s < to + 30)
 
-  const reasons: Record<string, number> = {}
   const no = (why: string) => {
     reasons[why] = (reasons[why] ?? 0) + 1
     return false
@@ -312,8 +311,7 @@ async function site(course: Circuit) {
           if (solid[cell] & (1 << k)) return no('sight')
     return true
   }
-  const single = (s: number, right: number, spare = 0) => free(s, right, spare, true)
-  return { free, single, reasons, ground }
+  return { free, ground }
 }
 
 /** The front row is never further away, and the group needs no deeper space. */
@@ -429,7 +427,13 @@ describe.each(Object.values(circuits))('$title', (course) => {
     'keeps every zone in surveyed free space',
     { timeout: 900_000 },
     async () => {
-      const { free, single: spot, reasons, ground } = await site(course)
+      const reasons: Record<string, number> = {}
+      const checks = await Promise.all(finishSurveys(course).map((name) => site(course, name, reasons)))
+      const { ground } = checks[0]
+      const free = (s: number, right: number, spare = 0) =>
+        checks.every(({ free }) => free(s, right, spare))
+      const spot = (s: number, right: number, spare = 0) =>
+        checks.every(({ free }) => free(s, right, spare, true))
       // Strips of an older course would stay behind.
       if (only) expect(track(course)).toBe(tracks[course.id])
       if (write && !only)

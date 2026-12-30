@@ -43,6 +43,8 @@ Der Test vergleicht das Band auf allen sechs Runden mit den Dreiecken der echten
 
 Nach Änderungen an Strecke, Bauwerken, Bäumen, Fußwegen, Radmodellen oder Begegnungen die Tabelle neu erzeugen. Der Lauf liest die kompletten Szenen und dauert je Runde 15 bis 60 s.
 
+Für die Seentour muss `paderborn/seentour.bin` vorliegen. Die Vermessung erfasst dann automatisch beide Gebäudevarianten und schreibt getrennte Messreihen für `seentour` und `seentour-offline`. Nur Plätze, die in beiden Varianten frei sind, kommen in die Tabelle. Für jeden Lauf einen leeren Ausgabeordner verwenden. Ohne Stadtmodell überspringt die Vermessung diese Runde.
+
 ```sh
 export STROM_ASSETS="$HOME/.cache/strom-assets" STROM_FINISH_OUT="$HOME/.cache/strom-zielband"
 nice -n 18 npx vitest run src/world/finishLine/survey.test.ts --maxWorkers=1
@@ -55,4 +57,4 @@ Die Mast- und Publikumsprüfung vermessen zusätzlich den Gegenverkehr mit 60 Hz
 
 Am gemeinsamen Deich fährt der erste Pendler bis 16 m über die Rundengrenze zurück. Dort folgt er weiter der Gegenlinie. Die linke Tafel steht deshalb ab 36.879 m bis zum Rundenende 4,80 m von der Fahrlinie entfernt. `traffic.test.ts` prüft die bewegten Modellpunkte unabhängig von der Tabelle der Reservierungen gegen beide vollständigen Masten und die Reichweite des Publikums.
 
-**Grenzen:** Die Tabelle gilt für die Welt mit vollständigem Datenpaket. Im Ersatzgelände stehen die Fußplatten ebenfalls fest, einzelne Büsche oder Böschungen können ein Banner aber berühren. Farben und Lesbarkeit im fertigen Bild sind noch nicht am Bildschirm geprüft.
+**Grenzen:** Außerhalb der Seentour gilt die Tabelle für die Welt mit vollständigem Datenpaket. Im Ersatzgelände stehen die Fußplatten ebenfalls fest, einzelne Büsche oder Böschungen können ein Banner aber berühren. Farben und Lesbarkeit im fertigen Bild sind noch nicht am Bildschirm geprüft.

@@ -20,7 +20,7 @@ import { seentour } from '../../src/world/seentour'
 import { paderborn } from '../../src/world/paderborn'
 import { urban } from '../../src/world/urban'
 import { grunewald } from './grunewald'
-import { inspection, rider } from './inspection'
+import { finishSurvey, inspection, rider } from './inspection'
 import { terrainStrip, vegetation } from './landscape'
 import { buried } from './profile'
 import { obstructedOrbits } from './room'
@@ -314,8 +314,9 @@ async function check(course: Circuit, fallback: boolean) {
 async function finishInspection(
   course: Circuit,
   fallback: boolean,
-  checks: ReturnType<typeof inspection>,
+  checks: ReturnType<typeof inspection> & { saveSurvey?: (fallback: boolean) => void },
 ) {
+  if (checks.saveSurvey) return checks.saveSurvey(fallback)
   const { body, camera, wind, room } = checks
   console.info('Camera probes', camera.length ? '\n' + camera.join('\n') : 'clear')
   console.info('Wind envelope (advisory)', wind.length ? '\n' + wind.join('\n') : 'clear')
@@ -428,9 +429,14 @@ async function checkSeentour(fallback: boolean) {
   }
 }
 
-describe(circuits.seentour.title, () => {
+const lakeCity = existsSync(join(assets, 'paderborn/seentour.bin'))
+describe.skipIf(finishSurvey && !lakeCity)(circuits.seentour.title, () => {
   it('live road, terrain, water and town', () => checkSeentour(false), 120_000)
-  it.skipIf(process.env.STROM_FALLBACK !== '1')('live offline scene', () => checkSeentour(true), 120_000)
+  it.skipIf(!finishSurvey && process.env.STROM_FALLBACK !== '1')(
+    'live offline scene',
+    () => checkSeentour(true),
+    120_000,
+  )
 })
 
 async function checkPaderborn(fallback: boolean) {
