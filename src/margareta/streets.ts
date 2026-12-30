@@ -117,6 +117,19 @@ function rowHouses(rows: Elevation[], historic: boolean): Street['walls'] {
   return rows.map((row) => ({ edge: row[0], decorate: (w) => facade(w, row, historic) }))
 }
 
+// End wall facing the tram stop. The three narrow stair windows and the
+// horizontal bands are visible on the oblique image, the ground floor is shaded.
+const stairwell: Street['walls'][number] = {
+  edge: [5479.17, -1011.42, 5473.93, -999.25],
+  decorate(w) {
+    w.face(0, w.width, 46.53, 58.58, 0.06, 0x936b58, brick)
+    for (const y of [49.65, 52.64, 55.65]) {
+      w.ledge(0, w.width, y + 0.14, y + 0.35, 0, 0.1, shell)
+      w.window(w.width * 0.48, y - 0.38, 1.36, 0.55, chalk, sash)
+    }
+  },
+}
+
 export const oldTown: Street = {
   name: 'Grafenberg · Fassadenrelief',
   // Cull each neighbourhood independently, including in the shadow pass.
@@ -124,6 +137,6 @@ export const oldTown: Street = {
     [...rowHouses(elevations, true), ...gable],
     hillside,
     rowHouses(staufen, false),
-    rowHouses(bender, false),
+    [...rowHouses(bender, false), stairwell],
   ].flatMap((walls, tile) => walls.map((wall) => ({ ...wall, tile }))),
 }

@@ -16,7 +16,7 @@ it('locates the relief along the four surveyed streets', () => {
   const ranges = [
     [3700, 4350, 12],
     [5070, 5340, 29],
-    [8200, 9170, 34],
+    [8200, 9170, 37],
     [9250, 9470, 43],
   ]
   const stations = oldTown.walls.map(({ edge: [x, z, a, b] }) => {

@@ -35,7 +35,7 @@ Zur Sichtkontrolle dienten die Orthophotos 346/5680, 348/5678, 348/5680, 349/567
 
 ## Häuser aus der Fahrperspektive
 
-Bei der Kontrolle der ersten Vorschau waren an der Fahneburgstraße ganze Fensterreihen und am Flachsmarkt einzelne Giebel verwaschen. Die verkleinerten Schrägbilder lieferten teils weniger als zwei Bildpunkte je Meter. Für [118 Wandflächen](../margareta/README.md) an vier Orten ergänzt die Szene das Modell um räumliche Fassadendetails. Verdeckte oder nicht belegbare Öffnungen bleiben ausgespart. Ohne Fassadenpaket verwendet die Strecke weiter die vereinfachten Häuser.
+Bei der Kontrolle der ersten Vorschau waren an der Fahneburgstraße ganze Fensterreihen und am Flachsmarkt einzelne Giebel verwaschen. Die verkleinerten Schrägbilder lieferten teils weniger als zwei Bildpunkte je Meter. Für [121 Wandflächen](../margareta/README.md) an vier Orten ergänzt die Szene das Modell um räumliche Fassadendetails. Verdeckte oder nicht belegbare Öffnungen bleiben ausgespart. Ohne Fassadenpaket verwendet die Strecke weiter die vereinfachten Häuser.
 
 Die Nachprüfung am 31.12.2026 verwendet dieselben Positionen, 195 s Szenenzeit und die Verfolgerkamera bei Tageslicht, Abendlicht und Dämmerung. Zusätzliche Nahaufnahmen bei 5.140, 5.200 und 5.290 m sowie 9.279, 9.330 und 9.340 m zeigen die Übergänge an Giebeln und Ladenfronten mit 1.600 × 900 Pixeln bei Tag und Dämmerung.
 
