@@ -2,15 +2,15 @@
 
 [`cartography(xMin, zMin, xMax, zMax, detail)`](./index.ts) liefert acht SVG-`d`-Strings in [Kursmetern](../course/README.md), Osten = +x, Süden = +z. Leere Ebenen ergeben `''`. Keine DOM-, Renderer- oder Netzabhängigkeiten.
 
-| Ebene | Inhalt |
-| --- | --- |
-| `major` | Autobahnen, Schnellstraßen und primäre Straßen |
-| `minor` | Sekundäre und tertiäre Straßen |
-| `local` | Ortsstraßen, Fußgängerzonen und ausgewählte Zufahrten und Feldwege |
-| `rail` | Bahn, Stadtbahn, Straßenbahn und benannte Hafenbahngleise |
-| `urban` | Wohn-, Gewerbe-, Industrie- und Handelsflächen |
-| `parks`, `woods` | Parks, Gärten, größere Wiesen und weitere Grünflächen bzw. Wald |
-| `water` | Hafenbecken, Seen und kleinere Gewässer. Den Rhein aus den Kursufern ergänzen. |
+| Ebene            | Inhalt                                                                         |
+| ---------------- | ------------------------------------------------------------------------------ |
+| `major`          | Autobahnen, Schnellstraßen und primäre Straßen                                 |
+| `minor`          | Sekundäre und tertiäre Straßen                                                 |
+| `local`          | Ortsstraßen, Fußgängerzonen und ausgewählte Zufahrten und Feldwege             |
+| `rail`           | Bahn, Stadtbahn, Straßenbahn und benannte Hafenbahngleise                      |
+| `urban`          | Wohn-, Gewerbe-, Industrie- und Handelsflächen                                 |
+| `parks`, `woods` | Parks, Gärten, größere Wiesen und weitere Grünflächen bzw. Wald                |
+| `water`          | Hafenbecken, Seen und kleinere Gewässer. Den Rhein aus den Kursufern ergänzen. |
 
 Flächen in der Reihenfolge `urban`, `parks`, `woods`, `water` mit `fill-rule="evenodd"` zeichnen, Linien darüber mit `fill="none"`. Die Abfrage wählt Gruppen nach ihrem Begrenzungsrechteck aus. Pfade und Innenringe dürfen über den Rand reichen. Den Ausschnitt über SVG-Viewport oder Clip-Pfad begrenzen, bei gedrehter Karte alle vier Ecken abdecken.
 
@@ -43,7 +43,6 @@ Die Wege werden nach Straßentyp sortiert, räumlich beschnitten, zusammengefüg
 ## Paderborn, Almetal und Seen
 
 Die [Karte](./paderborn.ts) verwendet den Maspernplatz als Ursprung. Straßen, Gewässer, Wald und Siedlungen stammen aus dem Detmolder OSM-Auszug. Die abgeleitete [Datenbank](./paderborn.json) steht unter der [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/), © [OpenStreetMap-Mitwirkende](https://www.openstreetmap.org/copyright). Beide Paderborner Strecken nutzen dieselbe Karte. Der [größere Ausschnitt für die Seentour](../paderborn-course/Seentour.md#nachbau) reicht vom Almetal bis zu den nördlichen Seen.
-
 
 ## Paderborn · Seentour
 
