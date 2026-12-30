@@ -43,7 +43,7 @@ Grundlage der Ausschnitte sind die Daten der [OpenStreetMap-Mitwirkenden](https:
 | Havelrunde             | 27,0 %    | 28,7 %          | 44,2 %  |
 | Haxterberg und Almetal | 67,9 %    | 19,3 %          | 12,8 %  |
 
-Auf der Grafenberger Bergrunde gibt es an 17.147 von 22.042 ganzen Streckenmetern Platz für alle acht Personen, an 3.435 für drei bis sieben und an 1.460 für keine. Am Staufenplatz bei Meter 3.720 stehen sechs Personen. Vier Standplätze der ersten Vermessung lagen hinter einer Hauswand. Der [Sichttest](../../../tools/clearance/live.test.ts) prüft dort die tatsächlichen Fassadendreiecke auf 1,35 m Körperhöhe.
+Auf der Grafenberger Bergrunde gibt es an 14.182 von 22.042 ganzen Streckenmetern Platz für alle acht Personen, an 3.707 für drei bis sieben und an 4.153 für keine. Am Staufenplatz bei Meter 3.720 stehen acht Personen. Vier Standplätze der ersten Vermessung lagen hinter einer Hauswand. Der [Sichttest](../../../tools/clearance/live.test.ts) prüft dort die tatsächlichen Fassadendreiecke auf 1,35 m Körperhöhe.
 
 Die [Stichprobe](./crowd.test.ts) beginnt bei 3 m und prüft alle 37 m mit dem vollständigen Datenpaket. Die nächste Tabelle zeigt den Gewinn durch die Einzelplätze alle 17 m.
 
@@ -85,7 +85,7 @@ nice -n 18 npx vitest run src/world/finishCrowd --maxWorkers=1
 
 Geprüft werden Lebenszyklus, geteilte Kleidung und ihre Freigabe, Runden, Budget, Haltungen ohne Durchdringung und alle Standplätze. Mit `STROM_ASSETS` gilt das für das DGM1, sonst für das Ersatzgelände.
 
-Nach Änderungen an Strecke, Bauwerken, Pflanzen oder Figuren neu vermessen. `-t` wählt eine Strecke. Für die Neuberechnung der Paderborner Streifen mehrere Minuten einplanen. Die anschließende Berechnung der Streifen für beide Grafenberger Varianten dauerte auf dem M1 Pro gut zehn Minuten.
+Nach Änderungen an Strecke, Bauwerken, Pflanzen oder Figuren neu vermessen. `-t` wählt eine Strecke. Für die Neuberechnung der Paderborner Streifen mehrere Minuten einplanen. Der Abgleich beider Grafenberger Varianten kann mehr als eine Viertelstunde dauern.
 
 Für die Grafenberger Bergrunde müssen die [Straßenfassaden](../../../tools/welcome/README.md#grafenberger-bergrunde) im verwendeten Datenordner liegen. Ein leeres Ausgabeverzeichnis wählen. Ohne die Fassaden überspringt die Vermessung diese Runde. Mit den Fassaden erfasst sie automatisch beide Varianten. Die Messreihen `grafenberg.*` und `grafenberg-offline.*` bleiben getrennt. Nur Plätze, die in beiden Varianten frei sind, kommen in die Tabelle.
 
