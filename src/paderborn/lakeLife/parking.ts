@@ -29,7 +29,7 @@ export function parked(level: Field['ground']) {
 
 /** Only the nearest cars use detailed coachwork. In particular, a whole
  * row of bays faces the rider at the start on Maspernplatz. */
-export function parking(level: Field['ground']): Stage {
+export function parking(level: Field['ground']): Stage & { showAll(): void } {
   const root = new Group()
   root.name = 'Seentour · Parkplätze'
   const all = parked(level)
@@ -64,16 +64,13 @@ export function parking(level: Field['ground']): Stage {
   const pools = groups.flat()
   let lastX = Infinity,
     lastZ = Infinity
-  function update(x: number, z: number) {
-    if (Math.hypot(x - lastX, z - lastZ) < 3) return
-    lastX = x
-    lastZ = z
+  function fill(x: number, z: number, survey = false) {
     for (const { mesh } of pools) mesh.count = 0
     contact.count = 0
-    for (const c of all) c.d = (c.x - x) ** 2 + (c.z - z) ** 2
+    for (const c of all) c.d = survey ? 0 : (c.x - x) ** 2 + (c.z - z) ** 2
     const visible = all.filter((c) => c.d < far ** 2).sort((a, b) => a.d - b.d)
     visible.forEach(({ model, d, pose, color }, i) => {
-      const { mesh, travel } = groups[model][i < NEAR_LIMIT && d < near ** 2 ? 0 : 1]
+      const { mesh, travel } = groups[model][survey || (i < NEAR_LIMIT && d < near ** 2) ? 0 : 1]
       mesh.setMatrixAt(mesh.count, pose.matrix)
       mesh.setColorAt(mesh.count, color)
       pose.travel.toArray(travel.array, mesh.count++ * 4)
@@ -87,10 +84,21 @@ export function parking(level: Field['ground']): Stage {
     contact.visible = contact.count > 0
     contact.instanceMatrix.needsUpdate = true
   }
+  function update(x: number, z: number) {
+    if (Math.hypot(x - lastX, z - lastZ) < 3) return
+    lastX = x
+    lastZ = z
+    fill(x, z)
+  }
   update(0, 0)
   return {
     root,
     update,
+    // Both finish surveys need all the cars, including the distant rows.
+    showAll() {
+      lastX = lastZ = Infinity
+      fill(0, 0, true)
+    },
     setDusk(active) {
       dusk.value = Number(active)
     },

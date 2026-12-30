@@ -131,12 +131,16 @@ for (const course of Object.values(circuits))
       }, 60_000)
       return
     }
-    if (course.id === 'haxterberg')
+    if (course.region === 'paderborn')
       it('keeps walkers, runners and dogs off the full rider corridor', () => {
         sweep(course, (test) => {
           const counts = paderbornVisitors(course, test)
           console.info(course.id, counts)
-          expect(counts).toEqual({ walk: 111, run: 17, sit: 43, stand: 57, dogs: 3 })
+          expect(counts).toEqual(
+            course.id === 'seentour'
+              ? { walk: 81, run: 21, sit: 14, stand: 0, dogs: 0 }
+              : { walk: 111, run: 17, sit: 43, stand: 57, dogs: 3 },
+          )
         })
       })
     if (course.region !== 'duesseldorf') return

@@ -68,3 +68,9 @@ STROM_FALLBACK=1 npx vitest run tools/clearance/live.test.ts -t Seentour --maxWo
 ```
 
 Nach einer Änderung der Fahrlinie oder des Geländes auch den Höhenexport erneuern. Nach Änderungen an Gebäuden die [Zielmasten](../../src/world/finishLine/README.md) und die [Publikumsplätze](../../src/world/finishCrowd/README.md) mit beiden Gebäudevarianten neu vermessen.
+
+### Gegenprobe der Dachhöhen
+
+Für den Vergleich vom 31.12.2026 wurden die ursprünglichen Dachhöhen aus dem Geländesampler, dem Sockel und dem First des ersten [Seentour-Modells](https://github.com/jwckr/strom/commit/d9c3fc38c308cda7b65f457e2d0163468f9f70a1) berechnet. Maßstab ist die höchste Dachkante im unveränderten LoD2 von Geobasis NRW. Die neue Höhe stammt aus dem höchsten Eckpunkt des Baukörpers im NCT1-Paket, ohne Fassadendetails.
+
+Für 1.734 Gebäudeteile ab 32 m² in höchstens 260 m Entfernung zur Fahrlinie ist der Vergleich eindeutig. Der auf Meter gerundete Schwerpunkt kommt in LoD2 und NCT1 jeweils genau einmal vor. Der Schnitt des alten und des amtlichen Grundrisses deckt mindestens 80 % ihrer Vereinigungsfläche. Bei 114 dieser Teile wich der alte First um mehr als 3 m ab, im neuen Modell bei keinem. Das 95. Perzentil des absoluten Abstands sank von 3,86 m auf 0,01 m. Die Stichprobe prüft die Übertragung der Vermessung. Sie sagt nichts über die Messgenauigkeit der Quelle oder die Gestaltung der Fenster aus.

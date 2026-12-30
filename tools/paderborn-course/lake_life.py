@@ -101,33 +101,21 @@ def coordinates(flat):
     return np.reshape(flat, (-1, 2)) / 10
 
 
-def reserves(line):
-    """Leave the existing finish crowd's entire placement strips clear."""
-    text = (ROOT / "src/world/finishCrowd/zones.ts").read_text().split("seentour: {")[1].split("},")[0]
-    for side, part in zip((-1, 1), text.split("right:")):
-        changes = re.findall(r"(\d+):(-|\d+-\d+)", part)
-        for (start, span), end in zip(changes, [int(s) for s, _ in changes[1:]] + [int(line.length) + 1]):
-            if span == "-":
-                continue
-            near, far = map(int, span.split("-"))
-            path = [
-                line.place(s, side * (near + far) / 20)
-                for s in np.linspace(int(start), end, 2 + (end - int(start)) // 2)
-            ]
-            yield geo.LineString(path).buffer((far - near) / 20 + 0.63)
-
-
 class LakeSite(Site):
     def __init__(self, line, sites):
         self.line = line
         self.track = geo.LinearRing(line.points)
         geo.prepare(self.track)
-        self.walls = geo.STRtree([geo.Polygon(coordinates(r[2:])).buffer(0) for r in sites["buildings"]])
+        # Leave room for both the original OSM footprints and the surveyed
+        # houses. Finish positions are derived from this scene afterwards.
+        walls = [geo.Polygon(coordinates(r[2:])).buffer(0) for r in sites["buildings"]]
+        walls.extend(geo.Polygon(coordinates(r[4:])).buffer(0) for r in data("lake-buildings")["buildings"])
+        self.walls = geo.STRtree(walls)
         self.roads = [(geo.LineString(coordinates(r[1:])), r[0] / 2) for r in sites["streets"]]
         self.surfaces = geo.STRtree([axis.buffer(w) for axis, w in self.roads])
         stems = np.asarray(sites["trees"])[:, :2] / 10
         self.stems = geo.STRtree(geo.buffer(geo.points(stems[line.tree.query(stems)[0] < 60]), 0.35))
-        fixed = list(reserves(line))
+        fixed = []
         for lake in data("lakes")["water"]:
             shell, *holes = map(coordinates, lake["rings"])
             fixed.append(geo.Polygon(shell, holes).buffer(0.7))

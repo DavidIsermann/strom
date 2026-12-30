@@ -8,6 +8,7 @@ import * as groves from '../../src/nordgruen/render'
 import { readSites } from '../../src/nordgruen/plan'
 import roadside from '../../src/nordgruen/sites.csv?raw'
 import * as banks from '../../src/revetments/profiles'
+import type { parking } from '../../src/paderborn/lakeLife/parking'
 import type { createParking } from '../../src/paderborn/life'
 import { createRiverLife } from '../../src/riverlife'
 import * as trees from '../../src/trees'
@@ -417,12 +418,16 @@ async function checkSeentour(fallback: boolean) {
     expect(town).toBeDefined()
     expect(town?.root.children[0]?.name === 'Paderborn 0').toBe(packed)
     console.info('Seentour buildings:', packed ? 'LoD2 package' : 'fallback')
+    const cars = all.find((s) => s.root.name === 'Seentour · Parkplätze') as ReturnType<typeof parking>
+    cars.showAll()
+    const walkers = all.find((s) => s.root.name === 'Seentour · Spaziergänger und Läufer')
+    expect(walkers).toBeDefined()
     const checks = inspection(course, true)
     const forest = woodland.mock.results[0].value
     expect(all).toContain(forest)
     for (const stage of all) {
-      // Moving bikes are swept against the player separately in tools/encounters.
-      if (stage === forest || 'sidePass' in stage) continue
+      // Sweep walkers along their whole paths in tools/encounters.
+      if (stage === forest || stage === walkers || 'sidePass' in stage) continue
       checks.scan(stage.root, { terrain: stage.root.name === 'Paderborn · Gelände' })
     }
     for (const { mesh, label, foliage } of vegetation(course, forest, woodland.mock.calls[0][0]))
