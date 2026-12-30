@@ -33,6 +33,9 @@ export async function seentour(
   signal?: AbortSignal,
 ): Promise<Stage[]> {
   const stages: Stage[] = []
+  signal?.throwIfAborted()
+  const portraits = loadPortraits(signal)
+  let ownedByCrowd = false
   try {
     await step('terrain')
     const field = createField(course, grid, water)
@@ -59,12 +62,21 @@ export async function seentour(
     await step()
     stages.push(woodland(field, sites))
     await step('people')
-    stages.push(strollers(course, ground, await loadPortraits()))
+    const faces = await portraits
+    signal?.throwIfAborted()
+    stages.push(strollers(course, ground, faces))
+    ownedByCrowd = true
     stages.push(createCyclingLife(course, field.ground))
     if (installFinish) stages.push(installFinish(field.ground))
     return stages
   } catch (error) {
     for (const stage of stages) stage.dispose()
+    if (!ownedByCrowd) {
+      for (const face of (await portraits) ?? []) {
+        face.geometry.dispose()
+        face.map.dispose()
+      }
+    }
     throw error
   }
 }
