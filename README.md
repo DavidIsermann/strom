@@ -19,11 +19,11 @@
 
 Roads, elevation and buildings come from open map and survey data, rebuilt for the game.
 
-The [Paderborner Seentour](src/paderborn-course/Seentour.md) is available when you [build from source](#build-it-yourself). You can add the optional [menu films and report images](tools/welcome/README.md#paderborner-seentour) before building.
+The [Paderborner Seentour](src/paderborn-course/Seentour.md) is available when you [build from source](#build-it-yourself). The [new previews and detailed buildings](tools/welcome/README.md#paderborner-seentour) are part of the development pack. The current public download uses simpler buildings and a drawn route profile for this loop.
 
 **New in 0.1.3** · Use the arrow keys to make pedalling easier or harder during a controlled workout. In a heart rate workout, Strom keeps your zone and continues from the new load. The ride view leaves more of the road visible. [Release notes](docs/releases/0.1.3.md)
 
-Thanks to [David (@DavidIsermann)](https://github.com/DavidIsermann) for contributing [Haxterberg und Almetal in PR #1](https://github.com/jwckr/strom/pull/1). [See the ride](https://jwckr.github.io/strom/#haxterberg) · [Route and survey notes](src/paderborn-course/README.md)
+Thanks to [David (@DavidIsermann)](https://github.com/DavidIsermann) for contributing [Haxterberg und Almetal in PR #1](https://github.com/jwckr/strom/pull/1) and the [Paderborner Seentour in PR #2](https://github.com/jwckr/strom/pull/2). [See the ride](https://jwckr.github.io/strom/#haxterberg) · [Route and survey notes](src/paderborn-course/README.md)
 
 ## Your ride
 
