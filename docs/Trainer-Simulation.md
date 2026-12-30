@@ -86,7 +86,7 @@ Zur Einordnung, meterweise aus unseren Strecken berechnet: Rheinrunde und Löric
 **A. Lesen.** Der Schritt aus der Empfehlung. Nur falls das Modell offen bleibt, separat eine Diagnose freigeben, die `0x2ACC` roh, vorhandene Bereiche, Modellnummer und Firmware liest.
 
 **B. Rein simuliert, ohne Bluetooth.** Die [virtuelle Rollenprobe](../src/freeride/README.md#virtuelle-rollenprobe)
-prüft Gänge, Last und Fahrphysik auf allen fünf Runden. Sie setzt eine Modellerlaubnis voraus.
+prüft Gänge, Last und Fahrphysik auf allen verfügbaren Runden. Sie setzt eine Modellerlaubnis voraus.
 Das Verhalten des echten Geräts bei Gefälle, Pause und Trennung bleibt offen.
 
 Eine reine Funktion bildet aus Steigung und Grenzen den Sollwert, ein nachgebauter Control Point prüft den Ablauf. Abnahme:
