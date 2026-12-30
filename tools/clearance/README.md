@@ -4,7 +4,7 @@ Die Prüfung baut alle geschlossenen Kurse mit den Szenen der App auf. Sie brauc
 
 Für die [Grafenberger Bergrunde](../../src/world/grafenberg.ts) heißt die Messreihe mit Gebäudemodell `grafenberg` und ohne `grafenberg-offline`. Nur Standorte, die in beiden Welten frei sind, kommen für Zielmasten und Publikum infrage.
 
-Für die [Grafenberger Bergrunde](../../src/grafenberg/README.md) ist das Gelände in beiden Szenen identisch. `grafenberg/ufer.bin` ergänzt die Straßenfassaden. Ist die Datei vorhanden, müssen der Atlas und alle 14 Wandabschnitte am Flachsmarkt laden. `STROM_FALLBACK=1` prüft zusätzlich den Ausfall der Datei. Die Waldprüfung verwendet die beweglichen Kronen und die möglichen Kamerapositionen.
+Für die [Grafenberger Bergrunde](../../src/grafenberg/README.md) ist das Gelände in beiden Szenen identisch. `grafenberg/ufer.bin` ergänzt die Straßenfassaden. Ist die Datei vorhanden, müssen der Atlas und alle 118 ausgearbeiteten Wandflächen an den vier Standorten laden. `STROM_FALLBACK=1` prüft zusätzlich den Ausfall der Datei. Die Waldprüfung verwendet die beweglichen Kronen und die möglichen Kamerapositionen.
 
 Bei Meter 3.720 am Staufenplatz prüft ein Strahl von der Fahrbahn zu jedem Zuschauer, ob eine Fassade die Sicht versperrt. Die getrennte [Vermessung der Standplätze](../../src/world/finishCrowd/README.md) und [Zielmasten](../../src/world/finishLine/README.md) bearbeitet diesen Kurs nur mit installiertem Fassadenmodell.
 
