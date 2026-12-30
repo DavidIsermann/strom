@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { paint, plaque, point as p, site } from '../grafenberg/site'
+import { paint, point as p, site } from '../grafenberg/site'
 import { seeded } from '../world/path'
 
 // Principal axis, parapet and two raised crowns from LoD2, 17/68012/43734.
@@ -70,16 +70,6 @@ export function aragTower() {
     specular: 0x9ca9ba,
     side: T.DoubleSide,
   })
-  const badge = paint(320, 192, (g) => {
-    g.fillStyle = '#ffdc29'
-    g.beginPath()
-    g.ellipse(160, 96, 156, 92, 0, 0, Math.PI * 2)
-    g.fill()
-    g.font = '900 83px sans-serif'
-    g.textAlign = 'center'
-    g.fillStyle = '#20262e'
-    g.fillText('ARAG', 160, 126, 259)
-  })
   for (const sign of [-1, 1]) {
     const coords: number[] = [],
       uv: number[] = [],
@@ -119,7 +109,6 @@ export function aragTower() {
     frame.box(p(end, 60, 0), 0.43, 128, depth(end) * 2, 0, ends)
     for (const z of [-6.84, -5.87, 5.87, 6.84]) frame.box(p(end, 60, z), 0.62, 128.2, 0.29, 0, steel)
     for (let k = -4; k <= 4; k++) trim.box(p(end, 60, k), 0.49, 126, 0.085, 0, 0x59748e)
-    plaque(root, p(end + sign * 0.36, 115.9, 0), 8.2, 4.92, (sign * Math.PI) / 2, badge)
   }
   return {
     ...finish(),

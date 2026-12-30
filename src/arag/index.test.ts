@@ -12,7 +12,7 @@ it('retains the curved, double-height crown all the way to the finish', () => {
   expect(cost(stage.root).triangles).toBeGreaterThan(0)
   expect(cost(stage.root).triangles).toBeLessThan(close.triangles)
   expect(depth(0)).toBeGreaterThan(depth(30))
-  const box = visit(stage, 21835, 5600, 8)
+  const box = visit(stage, 21835, 5080, 6)
   expect(box.max.y).toBeCloseTo(135, 0)
   expect(course.project(tower).separation).toBeCloseTo(72.64, 0)
 })
