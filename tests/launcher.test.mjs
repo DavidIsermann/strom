@@ -143,16 +143,13 @@ it('reuses the server for the same web folder, after a rebuild and from an ident
   expect(first.child.exitCode).toBeNull()
 })
 
-const optionalScenes = ['day', 'sunset', 'dusk'].flatMap((light) =>
-  ['jpg', 'mp4', 'webp'].map((ext) => 'grafenberg-' + light + '.' + ext),
-)
 async function prepareAssets() {
   copyFileSync(join(scripts, 'assets.mjs'), join(app, 'scripts/assets.mjs'))
   const movie = 'scenes/haxterberg-day.mp4'
   const hash = createHash('sha256').update('B').digest('hex')
   writeFileSync(join(app, 'scripts/assets.sha256'), hash + '  ' + movie)
   const base = await installedAssets(app)
-  expect(base.missingScenes).toEqual(['haxterberg-day.mp4', ...optionalScenes])
+  expect(base.missingScenes).toEqual(['haxterberg-day.mp4'])
   const index = join(app, 'dist/index.html')
   const bundle = (id) => '<meta name="strom-assets" content="' + id + '">'
   build(app, bundle(base.id))
@@ -168,7 +165,7 @@ it('does not open an older build or rebuild an active ride after installing a da
   const file = join(app, 'public', movie)
   writeFileSync(file, 'A')
   const old = await installedAssets(app)
-  expect(old.missingScenes).toEqual(optionalScenes)
+  expect(old.missingScenes).toEqual([])
   expect(old.id).not.toEqual(base.id)
   const stale = launch(app, {}, true)
   expect(await stale.outcome).toBe(1)

@@ -6,7 +6,7 @@ Acht ruhige Einstellungen aus Düsseldorf und Berlin, zusammen 36 Sekunden in ei
 
 Das geprüfte Datenpaket liefert den fertigen Film samt Startbild. `auftakt.mp4` und `auftakt.webp` kommen wie alle Bilder über das Datenpaket und nicht ins Repository. Die [Anleitung zur Aufnahme](Aufnahme.md) beschreibt Kamera, Standbilder, Clips und Schnitt. Wer Reihenfolge oder Startpunkt ändert, ändert beide Listen. `welcomeFilm.test.ts` vergleicht sie.
 
-## Filme der sechs Strecken
+## Streckenfilme
 
 Die Seite nach **Workout starten** hat pro Strecke und Tageszeit einen eigenen Film und ein erstes Bild. [Die Aufnahmeliste](routes.mjs) enthält Einstieg in Metern, Tageszeit, lokale Szenenzeit, Leistung und Beispielausrüstung. Die Aufnahmen zeigen verschiedene Abschnitte einer Runde. Das gewählte Outfit und der eigene Startpunkt gelten beim Fahren und in der 3D-Vorschau der Umkleide.
 
@@ -70,7 +70,7 @@ node tools/welcome/check.mjs "$AUSGABE" haxterberg-day haxterberg-sunset haxterb
 
 Die drei [Streckenfilme](routes.mjs) zeigen die Rennbahnstraße ab 6.446 m, den ARAG-Tower ab 21.796 m und den Flachsmarkt ab 9.279 m. `menuCamera` ändert nur den Bildausschnitt der jeweiligen Aufnahme. Der gemeinsame Einstiegsfilm bleibt unverändert.
 
-Das [Vorschaupaket](https://github.com/DavidIsermann/strom/releases/download/grafenberg-previews-v1/grafenberg-previews.tar.gz) enthält die Filme, JPEG-Startbilder, WebP-Vorschauen und die [optionalen Straßenfassaden](../grafenberg/README.md). Umfang 43.847.438 Bytes. Die Dateien vor dem Build in `public` entpacken. Das reguläre Datenpaket bleibt unverändert.
+Die neuen Aufnahmen zeigen den ARAG-Tower ohne nachgezeichnetes Firmenzeichen. Aus Davids [erstem Vorschaupaket](https://github.com/DavidIsermann/strom/releases/tag/grafenberg-previews-v1) lässt sich das [Fassadenmodell](../grafenberg/README.md) einzeln übernehmen. Die [alten Filmprüfsummen](grafenberg.sha256) dokumentieren nur den ersten Stand.
 
 ```sh
 (
@@ -78,17 +78,16 @@ Das [Vorschaupaket](https://github.com/DavidIsermann/strom/releases/download/gra
   mkdir -p .cache public
   curl -fL 'https://github.com/DavidIsermann/strom/releases/download/grafenberg-previews-v1/grafenberg-previews.tar.gz' -o .cache/grafenberg-previews.tar.gz
   printf '%s\n' '701642a90b74010d30c77a8ca34729485ea576dc6086a0df4c557d1ded8f1eac  .cache/grafenberg-previews.tar.gz' | shasum -a 256 -c -
-  tar -xzf .cache/grafenberg-previews.tar.gz -C public
-  (cd public && shasum -a 256 -c ../tools/welcome/grafenberg.sha256)
+  tar -xzf .cache/grafenberg-previews.tar.gz -C public grafenberg/ufer.bin
   printf '%s\n' '19d4cc9f51b145911f0f163a935adca9392a1e20bfd98884e9bb2af9142a0e9d  public/grafenberg/ufer.bin' | shasum -a 256 -c -
-  node tools/welcome/check.mjs public/scenes grafenberg-day grafenberg-sunset grafenberg-dusk
-  npm run build
 )
 ```
 
-Die Fassaden können unabhängig von den Filmen installiert werden.
+Für die aktuellen Filme mit `public/grafenberg/ufer.bin` wie bei Haxterberg aufnehmen, die WebP-Bilder erzeugen und die Schleifen prüfen. Die Sollwerte für alle neun Dateien und das Modell stehen in [scripts/assets.sha256](../../scripts/assets.sha256). Das veröffentlichte Datenpaket bleibt unverändert.
 
-Für neue Aufnahmen `node tools/welcome/previews.mjs grafenberg-day grafenberg-sunset grafenberg-dusk` ausführen. Die WebP-Bilder im ausgegebenen Verzeichnis mit `cwebp -q 83 "$id.jpg" -o "$id.webp"` für jede Aufnahme erstellen und vor der Übernahme die Schleifen prüfen. Die [neun Prüfsummen](grafenberg.sha256) gehören zu diesem Vorschaupaket.
+```sh
+node tools/welcome/previews.mjs grafenberg-day grafenberg-sunset grafenberg-dusk
+```
 
 Nach der Installation die Web-App neu bauen. Für jede Lichtstimmung verwendet Strom die vorhandenen Dateien. Ohne Bild zeigt es eine gezeichnete Ansicht, ohne Film bleibt das Bild stehen.
 

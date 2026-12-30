@@ -62,23 +62,28 @@ describe('public and development data', () => {
     expect(world.missingScenes).toEqual(previews.missingScenes)
   })
 
-  it('detects individual files from the optional Grafenberger Bergrunde download', async () => {
-    const empty = await installedAssets(project)
+  it('identifies standalone grafenberg files without requiring shared scenery', async () => {
     const photo = 'grafenberg-day.webp'
-    expect(empty.missingScenes).toContain(photo)
-    await writeFile(join(installed, 'scenes', photo), 'view')
+    const film = 'grafenberg-day.mp4'
+    const model = 'grafenberg/ufer.bin'
+    await writeFile(
+      join(project, 'scripts/assets.sha256'),
+      [line('scenes/' + photo, 'photo'), line('scenes/' + film, 'film'), line(model, 'model')].join(
+        '\n',
+      ),
+    )
+    const empty = await installedAssets(project)
+    expect(empty.missingScenes).toEqual([photo, film])
+    await writeFile(join(installed, 'scenes', photo), 'photo')
     const partial = await installedAssets(project)
     expect(partial.id).not.toEqual(empty.id)
-    expect(partial.baseOnly).toBe(true)
-    expect(partial.missingScenes).toEqual(empty.missingScenes.filter((name) => name !== photo))
-    expect(partial.missingScenes).toContain('grafenberg-day.mp4')
-
-    await mkdir(join(installed, 'grafenberg'))
-    await writeFile(join(installed, 'grafenberg/ufer.bin'), 'street')
-    const fronts = await installedAssets(project)
-    expect(fronts.id).not.toEqual(partial.id)
-    expect(fronts.baseOnly).toBe(true)
-    expect(fronts.missingScenes).toEqual(partial.missingScenes)
+    expect(partial.missingScenes).toEqual([film])
+    await mkdir(join(installed, 'grafenberg'), { recursive: true })
+    await writeFile(join(installed, model), 'model')
+    const buildings = await installedAssets(project)
+    expect(buildings.id).not.toEqual(partial.id)
+    expect(buildings.baseOnly).toBe(true)
+    expect(buildings.missingScenes).toEqual([film])
   })
 
   it('accepts a verified public pack offline and distinguishes it from the current pack', () => {
