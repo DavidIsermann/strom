@@ -15,14 +15,15 @@ it('keeps the west portal on the approach to the crossing tower', () => {
 it('locates the relief along the four surveyed streets', () => {
   const ranges = [
     [3700, 4350, 12],
-    [5070, 5340, 26],
+    [5070, 5340, 29],
     [8200, 9170, 34],
-    [9250, 9470, 38],
+    [9250, 9470, 43],
   ]
   const stations = oldTown.walls.map(({ edge: [x, z, a, b] }) => {
     const { distance, separation } = course.project({ x: (x + a) / 2, z: (z + b) / 2 })
     expect(separation).toBeGreaterThan(4)
-    expect(separation).toBeLessThan(26)
+    // The tall bay and its gable continue beyond the corner shop.
+    expect(separation).toBeLessThan(distance > 9340 && distance < 9350 ? 31 : 26)
     return distance
   })
   for (const [from, to, count] of ranges)

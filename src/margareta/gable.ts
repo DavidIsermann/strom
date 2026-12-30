@@ -6,6 +6,8 @@ import { attic, render, sash, shop, type Wall } from '../twin/relief'
 const plaster = 0xeee4cd
 const sandstone = 0xad6446
 const slate = 0x494950
+const stucco = 0xf0eee4
+const trim = 0xb8b3a5
 
 // The two returns of the recessed entrance sit 57 cm behind the wings.
 // Work in each face's own plane, including the two separate dormers.
@@ -30,6 +32,71 @@ export const gable: Street['walls'] = [
   dormer([6314.05, -781.08, 6315.33, -781.19], 41.66, 43.34, 1),
   dormer([6321.38, -781.67, 6322.66, -781.77], 41.66, 43.34, 1),
   dormer([6357.1, -784.62, 6359.56, -784.81], 41.83, 42.97, 2),
+  // Beyond the corner shop on the right. The bay projects 1.04 m from
+  // the main wall and has lower sills than the windows on either side.
+  {
+    edge: [6390.31, -759.34, 6392.23, -745.76],
+    decorate(w) {
+      pitch(w, 42.24, 0, w.width, 47.72, 5.62)
+      w.face(0, w.width, 29.43, 42.24, 0.06, stucco, render)
+      w.ledge(0, w.width, 28.9, 29.63, 0, 0.12, slate)
+      w.ledge(0, w.width, 41.96, 42.24, 0, 0.32, trim)
+      for (const [l, r] of [
+        [0, 6.36],
+        [9.7, w.width],
+      ])
+        w.ledge(l, r, 34.02, 34.35, 0, 0.28, trim)
+      for (const x of [1.58, 3.99, 5.71, 10.44, 12.18]) {
+        w.window(x, 34.83, 0.97, 2.26, trim)
+        w.window(x, 38.6, 0.97, 2.22, trim)
+        w.ledge(x - 0.69, x + 0.69, 37.38, 37.57, 0, 0.39, trim)
+      }
+      w.window(1.58, 29.66, 0.94, 2.26, slate, sash, 0, 0.39)
+      w.window(4.91, 29.66, 2.77, 3.23, slate, sash, 0, 0.83)
+      w.window(11.33, 29.66, 2.72, 2.73, slate)
+    },
+  },
+  {
+    edge: [6390.17, -752.9, 6390.64, -749.59],
+    decorate(w) {
+      w.face(0, w.width, 29.43, 41.18, 0.06, stucco, render)
+      w.ledge(0, w.width, 28.9, 29.63, 0, 0.12, slate)
+      w.window(w.width / 2, 29.66, 1.82, 2.7, slate)
+      for (const y of [33.78, 37.52]) {
+        w.ledge(0, w.width, y - 0.45, y - 0.17, 0, 0.31, trim)
+        for (const x of [1.05, 2.23]) w.window(x, y, 0.67, 2.23, trim)
+      }
+      w.ledge(0, w.width, 40.94, 41.18, 0, 0.24, trim)
+    },
+  },
+  {
+    edge: [6391.14, -754.45, 6392.01, -748.27],
+    decorate(w) {
+      const x = w.width / 2
+      w.quad([x, 42.37, 0.06], [w.width, 42.37, 0.06], [x, 47.32, 0.06], [0, 42.37, 0.06], stucco)
+      for (const centre of [2.4, 3.88]) w.window(centre, 42.57, 0.8, 1.27, trim, attic, 0, 0.26)
+    },
+  },
+  dormer([6390.87, -757.74, 6391.22, -755.2], 42.55, 43.63, 2),
+  {
+    edge: [6399.67, -760.67, 6390.31, -759.34],
+    decorate(w) {
+      // The adjacent shop ridge is offset from the upper ridge. Trace
+      // both pitches to the eaves instead of covering the shared wall.
+      const profile = [
+        [0, 38.06, 43.55],
+        [1.97, 38.06, 45.69],
+        [3.83, 39.81, 47.72],
+        [5.78, 41.65, 45.82],
+        [w.width, 38.2, 42.24],
+      ]
+      for (let i = 1; i < profile.length; i++) {
+        const [l, base, top] = profile[i - 1]
+        const [r, foot, head] = profile[i]
+        w.quad([l, base, 0.06], [r, foot, 0.06], [r, head, 0.06], [l, top, 0.06], 0x76584e, render)
+      }
+    },
+  },
   {
     edge: [6360.38, -784.5, 6366.73, -784.99],
     decorate(w) {

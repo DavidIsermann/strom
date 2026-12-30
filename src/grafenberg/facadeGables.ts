@@ -12,6 +12,16 @@ function panes(w: Wall, xs: number[], sill: number, width: number, height: numbe
   for (const x of xs) w.window(x, sill, width, height, grey, sash)
 }
 
+// Two dark discs flank the pale panels under the paired dormers. The
+// oblique does not show through them, so they receive no interior light.
+function disc(w: Wall, x: number) {
+  function point(i: number): [number, number, number] {
+    const angle = (i * Math.PI) / 8
+    return [x + 0.53 * Math.cos(angle), 25.3 + 0.53 * Math.sin(angle), 0.09]
+  }
+  for (let i = 0; i < 16; i += 2) w.quad([x, 25.3, 0.09], point(i), point(i + 1), point(i + 2), 0x484444)
+}
+
 // Preserve the measured ridge offset, including asymmetric eaves. Both
 // halves use their own local height so no rectangle sticks out above a rake.
 function gableEnd(
@@ -131,6 +141,23 @@ export const hillside: Street['walls'] = [
     panes(w, [4, 5.6], 28.04, 0.91, 1.19)
   }),
   dormer([3913.45, -2414.24, 3910.59, -2413.32], 27.75, 30.22, 2),
+  {
+    edge: [3921.96, -2417.25, 3909.65, -2413.25],
+    decorate(w) {
+      w.face(0, w.width, 22.23, 27.48, 0.063, 0x9c8174, render)
+      w.ledge(0, w.width, 22.1, 24.12, 0, 0.11, 0x625952)
+      w.ledge(0, w.width, 27.32, 27.48, 0, 0.26, grey)
+      for (const [l, r] of [
+        [0, 0.89],
+        [4.13, 5.94],
+        [7.23, 9.04],
+        [12.26, w.width],
+      ])
+        w.ledge(l, r, 24.14, 27.07, 0, 0.13, 0xdcd9ce)
+      disc(w, 2.51)
+      disc(w, 10.6)
+    },
+  },
   dormer([3921.07, -2416.63, 3918.33, -2415.74], 27.86, 30.15, 2),
   dormer([3956.28, -2430.92, 3952.32, -2429.72], 28.83, 30.26, 3),
   gableEnd([3947.52, -2429.61, 3951.39, -2416.75], 23.57, 27.72, 8.42, 35.05, 31.62, (w) => {
@@ -145,6 +172,30 @@ export const hillside: Street['walls'] = [
     panes(w, [4.38, 6.03, 7.68, 9.33, 10.98, 12.63, 14.28], 29.75, 1, 1.24)
     panes(w, [6.47, 8.02, 9.57, 11.12], 27.04, 1.02, 1.34)
   }),
+  // The short projection below the main roof has a sloping return. Only
+  // its side opening is legible through the vegetation in the photo.
+  {
+    edge: [3983.04, -2442.89, 3984.01, -2439.78],
+    decorate(w) {
+      w.quad(
+        [0, 24.27, 0.06],
+        [w.width, 24.27, 0.06],
+        [w.width, 31.59, 0.06],
+        [0, 29.9, 0.06],
+        white,
+        render,
+      )
+      w.window(2.51, 27.68, 1.01, 1.03, grey)
+    },
+  },
+  {
+    edge: [3988.55, -2444.61, 3983.04, -2442.89],
+    decorate(w) {
+      w.face(0, w.width, 24.27, 29.9, 0.06, 0xc3b9ab, render)
+      w.ledge(0, w.width, 29.73, 29.9, 0, 0.21, grey)
+      w.quad([0, 29.95, 0], [w.width, 29.95, 0], [w.width, 31.64, -3.26], [0, 31.64, -3.26], 0x786357)
+    },
+  },
   front([4017.63, -2450.18, 4000.1, -2444.45], 27.6, 32.95, (w) => {
     panes(w, [11.71, 12.85, 13.99, 15.13, 16.27], 30.92, 0.78, 1.23)
   }),
