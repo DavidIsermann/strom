@@ -36,7 +36,7 @@ const rathaus: Edge[] = [
 
 export type Street = {
   name: string
-  walls: readonly { edge: Edge; decorate: (wall: Wall) => void }[]
+  walls: readonly { edge: Edge; tile?: number; decorate: (wall: Wall) => void }[]
 }
 
 export function facades(
@@ -62,8 +62,11 @@ export function facades(
     } else if (max.z < 350 || min.z > 850 || max.x < -110) continue
     const find = survey(geometry)
     const fronts = new Map<Edge, Masonry>()
-    function add(edge: Edge, decorate: (w: Wall) => void) {
-      const tile = street ? 0 : Math.max(0, Math.floor((edge[1] - 360) / 120))
+    function add(
+      edge: Edge,
+      decorate: (w: Wall) => void,
+      tile = Math.max(0, Math.floor((edge[1] - 360) / 120)),
+    ) {
       const batch = tiles.get(tile) ?? new Masonry()
       const wall = find(batch, edge)
       if (!wall) return
@@ -73,7 +76,7 @@ export function facades(
       tiles.set(tile, batch)
     }
     if (street) {
-      for (const { edge, decorate } of street.walls) add(edge, decorate)
+      for (const { edge, decorate, tile } of street.walls) add(edge, decorate, tile ?? 0)
       continue
     }
     for (const edge of burgplatz) add(edge, academy)

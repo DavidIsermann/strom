@@ -104,7 +104,7 @@ def profile(t, reverse):
     return [total - right, right, *map(sidewalk, sides), paint]
 
 
-def sections(route, ways, drives):
+def sections(route, ways, drives, rails):
     """Map successive OSM starts onto the line, resolving close return branches in order."""
     rows = []
     for wid in WAYS:
@@ -116,7 +116,7 @@ def sections(route, ways, drives):
             sample = route.loop[start : start + 50, :2]
             s = round(route.station[start + np.argmin(np.linalg.norm(sample - point.coords[0], axis=1))])
         rows.append([max(s, rows[-1][0]) if rows else 0, *data])
-    # Round off changes in width and lower both kerbs only at actual road mouths.
+    # Round off changes in width. Lower the kerb where a road or tramway cuts through it.
     s = np.arange(round(route.station[-1]))
     a = np.array(rows)
     bands = a[np.searchsorted(a[:, 0], s, side="right") - 1, 1:].copy()
@@ -126,8 +126,23 @@ def sections(route, ways, drives):
         probe = geo.points(route.offset(s, side * (bands[:, i] / 10 + 0.9)))
         hit = np.unique(mouths.query(probe, predicate="dwithin", distance=0.8)[0])
         bands[hit, i + 2] = -1
+    lower_crossings(route, bands, rails)
     changes = np.r_[0, np.flatnonzero(np.any(np.diff(bands, axis=0), axis=1)) + 1]
     return np.column_stack([changes, bands[changes]]).tolist()
+
+
+def lower_crossings(route, bands, rails):
+    # Reserve both rail heads (half gauge plus groove) and the space between.
+    # Sample the width of the raised pavement, then allow for the 1.75 m road panels.
+    tracks = geo.STRtree([geo.LineString(coords(row)) for row in rails])
+    for i, side in enumerate((-1, 1)):
+        s = np.flatnonzero(bands[:, i + 2] > 0)
+        inner = bands[s, i] / 10
+        outer = inner + bands[s, i + 2] / 10
+        across = geo.linestrings(np.stack([route.offset(s, side * r) for r in (inner, outer)], axis=1))
+        hit = s[tracks.query(across, predicate="dwithin", distance=0.95)[0]]
+        for k in (-1, 0, 1):
+            bands[(hit + k) % len(bands), i + 2] = -1
 
 
 def polygons(shape):
@@ -203,7 +218,7 @@ def collect(cache, route, sites):
         elif road == "pedestrian" and t.get("area") == "yes":
             gardens.append((3, poly))
     data = dict(
-        sections=sections(route, ways, roadways), rails=rails, widths=margins, links=extra, hedges=hedge
+        sections=sections(route, ways, roadways, rails), rails=rails, widths=margins, links=extra, hedges=hedge
     )
     return data, lines, nodes, lots, gardens, garages, roadways
 

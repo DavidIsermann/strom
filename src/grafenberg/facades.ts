@@ -14,7 +14,7 @@ export type Front = [
 // Full, straight wall faces only. First three entries from the municipal
 // LoD2 mesh, then approximate finish, floors, window axes and shop divisions.
 // The optional last value is the high point of the in-game ground at the wall.
-const staufen: Front[] = [
+export const staufen: Front[] = [
   [[3913.44, -1200.26, 3900.64, -1187.42], 12.31, 26.18, 0xe4ddce, 4, 4, 0],
   [[3930.05, -1216.14, 3922.46, -1208.53], 12.36, 27.45, 0xb66350, 4, 4, 0],
   [[3983.38, -1328.87, 3990.7, -1331.5], 12.61, 22.06, 0xeee6d4, 3, 2, 0],
@@ -28,7 +28,7 @@ const staufen: Front[] = [
   [[3862.98, -1703.63, 3857.06, -1720.19], 11.86, 21.28, 0xd3c8b9, 3, 4, 0],
   [[3843.24, -1759.3, 3841.18, -1765.18], 11.52, 22.46, 0xded8cb, 3, 2, 0],
 ]
-const bender: Front[] = [
+export const bender: Front[] = [
   [[5326.93, -1041.04, 5316.75, -1045.32], 49.81, 59.67, 0xc8ad8d, 3, 4, 0],
   [[5338.03, -1036.37, 5326.93, -1041.04], 49.53, 59.55, 0x995f50, 3, 3, 0],
   [[5375.36, -1019.52, 5365.71, -1023.58], 49.17, 58.48, 0xe4dfd4, 3, 3, 0],
@@ -64,5 +64,3 @@ const bender: Front[] = [
   [[6195.25, -814.25, 6205.2, -814.71], 31.65, 44.19, 0xc18465, 3, 4, 2],
   [[6205.21, -814.14, 6219.82, -814.38], 31.44, 44.07, 0xe7dac9, 3, 4, 2, 31.71],
 ]
-
-export const streetFronts = [...staufen, ...bender]

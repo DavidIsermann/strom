@@ -511,7 +511,12 @@ async function checkGrafenberg(fallback: boolean) {
     expect(!!atlas).toBe(grafenbergFronts && !fallback)
     if (atlas) {
       if (!finishSurvey) checkStaufenplatz(course, atlas.root)
-      expect(atlas.root.getObjectByName(oldTown.name)).toBeDefined()
+      const relief = atlas.root.children.filter((mesh) => mesh.name === oldTown.name)
+      expect(relief).toHaveLength(4)
+      for (const mesh of relief) {
+        const bounds = (mesh as T.Mesh).geometry.boundingBox!
+        expect(bounds.getSize(new T.Vector3()).length()).toBeLessThan(1000)
+      }
       expect(walls.map((w) => w.mock.calls.length)).toEqual(walls.map(() => 1))
     }
     expect(checks.totals['Segelfluggelände Wolfsaap']).toBeGreaterThan(0)

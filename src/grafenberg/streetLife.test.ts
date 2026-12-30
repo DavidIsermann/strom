@@ -16,7 +16,10 @@ it('keeps the riding strip and respects the direction of the mapped cross sectio
   }
   expect(profile(3710).slice(1, 3)).toEqual([20, 20])
   expect(profile(5170).slice(1)).toEqual([39, 24, 0, 17, 1])
-  expect(profile(8350).slice(1)).toEqual([39, 24, -1, 17, 0])
+  expect(profile(8350).slice(1)).toEqual([39, 24, -1, -1, 0])
+  // Right-hand rail through the two changes of width on Benderstraße.
+  for (const s of [8367, 8376, 8480, 8484]) expect(profile(s)[4]).toBe(-1)
+  expect(profile(8495)[4]).toBe(17)
   expect(
     profile(21000)
       .slice(1, 3)

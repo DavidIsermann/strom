@@ -1,4 +1,4 @@
-import { streetFronts, type Front } from '../grafenberg/facades'
+import { staufen, bender, type Front } from '../grafenberg/facades'
 import { hillside } from '../grafenberg/facadeGables'
 import { pitch } from './roof'
 import { gable } from './gable'
@@ -119,5 +119,11 @@ function rowHouses(rows: Elevation[], historic: boolean): Street['walls'] {
 
 export const oldTown: Street = {
   name: 'Grafenberg · Fassadenrelief',
-  walls: [...rowHouses(elevations, true), ...gable, ...hillside, ...rowHouses(streetFronts, false)],
+  // Cull each neighbourhood independently, including in the shadow pass.
+  walls: [
+    [...rowHouses(elevations, true), ...gable],
+    hillside,
+    rowHouses(staufen, false),
+    rowHouses(bender, false),
+  ].flatMap((walls, tile) => walls.map((wall) => ({ ...wall, tile }))),
 }
