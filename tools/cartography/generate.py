@@ -151,15 +151,36 @@ def lines(raw, name, focus, overview):
                 start = i
 
 
-def areas(merged, name, focus, overview):
+def riding_water(region):
+    """Reuse the scene's OSM shorelines, including channels mapped as centre lines."""
+    source = {"grafenberg": "grafenberg/ponds.json"}.get(region)
+    if not source:
+        return None
+    sheets = json.loads((OUTPUT.parent.parent / source).read_text())["water"]
+    polygons = []
+    for sheet in sheets:
+        rings = [
+            [(x / 10, z / 10) for x, z in zip(row[::2], row[1::2])]
+            for row in sheet["rings"]
+        ]
+        polygons.append(geo.make_valid(geo.Polygon(rings[0], rings[1:])))
+    return geo.union_all(polygons, grid_size=1)
+
+
+def areas(merged, name, focus, overview, shores=None):
     polygons = []
     for polygon in parts(merged, geo.Polygon):
         coarse = overview or not focus.intersects(polygon)
         minimum, tolerance = AREAS[name][coarse]
+        # Keep recognisable ponds and islands at both scales. Narrow channels
+        # can disappear altogether when simplified like a large open lake.
+        waterside = shores is not None and shores.intersects(polygon)
+        if waterside:
+            minimum, tolerance = (900, 3) if overview else (160, 1)
         if polygon.area < minimum:
             continue
         holes = [r for r in polygon.interiors if geo.Polygon(r).area > minimum * 0.45]
-        polygons.append(geo.Polygon(polygon.exterior, holes).simplify(tolerance, preserve_topology=False))
+        polygons.append(geo.Polygon(polygon.exterior, holes).simplify(tolerance, preserve_topology=waterside))
     # Dissolve any new overlaps after simplification so evenodd cannot cancel fills.
     for polygon in parts(geo.union_all(polygons, grid_size=1), geo.Polygon):
         if polygon.area > 300:
@@ -233,8 +254,15 @@ def build(raw, region):
     for name in ("major", "minor", "local", "rail", *AREAS):
         if name in AREAS:
             merged = geo.union_all([g for g in raw[name] if g.area >= 700], grid_size=1)
-            near = encode(areas(merged, name, focus, False))
-            far = encode(areas(merged, name, focus, True))
+            shores = riding_water(region) if name == "water" else None
+            if shores is not None:
+                # The two sources share nearly identical outer banks. Only add
+                # open reaches missing from the polygon layer, not rounding slivers.
+                added = [p for p in parts(shores.difference(merged), geo.Polygon) if p.area > 100]
+                merged = geo.union_all([merged, *added], grid_size=1)
+                geo.prepare(shores)
+            near = encode(areas(merged, name, focus, False, shores))
+            far = encode(areas(merged, name, focus, True, shores))
         else:
             near = encode(lines(raw, name, focus, False))
             far = encode(lines(raw, name, focus, True))

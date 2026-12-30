@@ -43,3 +43,19 @@ Die Wege werden nach Straßentyp sortiert, räumlich beschnitten, zusammengefüg
 ## Paderborn und das Almetal
 
 Die [Karte](./paderborn.ts) verwendet den Maspernplatz als Ursprung. Straßen, Gewässer, Wald und Siedlungen stammen aus dem Detmolder OSM-Auszug. Die abgeleitete [Datenbank](./paderborn.json) steht unter der [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/), © [OpenStreetMap-Mitwirkende](https://www.openstreetmap.org/copyright). [Stand und Erzeugung](../paderborn-course/README.md#quellen-und-nachbau)
+
+
+## Düsseldorf · Grafenberg
+
+Die [Offlinekarte](grafenberg.json) nutzt den [Geofabrik-Auszug vom 27.12.2026](../grafenberg-course/README.md) und die
+[Ufer der 3D-Szene](../grafenberg/ponds.json). © [OpenStreetMap-Mitwirkende](https://www.openstreetmap.org/copyright),
+[ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Die Breite von Gewässern, die nur als
+Linie kartiert sind, ist wie in der Szene angenähert. Der Kartengenerator ergänzt die offenen
+Abschnitte vor dem Vereinigen der Wasserflächen. Die Uferdaten vor der Karte neu erzeugen.
+
+Für Zooteich und die beiden Düsselarme gilt auch in der Übersicht eine feinere Vereinfachung.
+Der Generator behält dort Wasserflächen ab 900 m² und Innenringe über 405 m².
+Die [Tests](index.test.ts) prüfen beide Maßstäbe. Beim Sichtvergleich lagen Fahrlinie und
+Ufer auf den 22 von der Runde berührten Kilometerkacheln der digitalen Orthophotos von
+[Geobasis NRW](https://www.wms.nrw.de/geobasis/wms_nw_dop?SERVICE=WMS&REQUEST=GetCapabilities).
+Die Prüfsummen der Aufnahmen stimmten beim Abruf am 31.12.2026 mit der Quellenliste der Runde überein.
