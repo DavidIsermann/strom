@@ -4,6 +4,8 @@
 
 [sites.json](sites.json) enthält die offline berechneten Flächen, Standorte und Gehwege. Die Szene verwendet dieselben Daten mit und ohne Paket. Karosserien, Federwege und Kontaktschatten stammen aus [Eichkamp](../../eichkamp/coachwork.ts), die Menschen aus [promenade-people](../../promenade-people/README.md). Ohne Porträts erzeugt das Modul die Köpfe aus Geometrie. Die gemeinsamen Materialien und Sichtweiten stammen von [Haxterberg](../life/README.md). Die höchste Detailstufe der Autos ist auf die sieben nächsten Fahrzeuge innerhalb von 24 m begrenzt.
 
+Am westlichen Durchlass unter dem Heierswall beginnt der befestigte Seitenraum vor der Unterführung bei Meter 25.724. Die Position der Querung folgt den [Brückendaten](../lake-crossings.json). Der Beginn des Übergangs und die Breite unter der Brücke sind modelliert. Beim schmalen Bankett fiel das Gelände an den Mastfüßen zu weit ab. Die [Prüfung unter den Brücken](../lakes.test.ts) erfasst dort beide Tafeln einschließlich der Höhe bis zur Unterkante des Bauwerks.
+
 ## Quellen und Grenzen
 
 Die [Quellen der Seentour](../../paderborn-course/Seentour.md#quellen) und deren [Prüfsummen](../../../tools/paderborn-course/seentour.sha256) gelten auch hier. © [OpenStreetMap-Mitwirkende](https://www.openstreetmap.org/copyright), Geofabrik Detmold vom 27.12.2026. Die Ableitung in `sites.json` steht unter [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Geobasis NRW, DGM1 und DOM1 von 2022 und 2023, digitale Orthophotos vom 06.04. und 25.06.2024 mit 1 m je Pixel, [Datenlizenz Deutschland – Zero 2.0](https://www.govdata.de/dl-de/zero-2-0).

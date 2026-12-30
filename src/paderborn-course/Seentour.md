@@ -94,7 +94,7 @@ Für den zweiten Vergleich dieselben Einstellungen mit `STATIONS='755 774 3200 3
 
 Die [Korridorprüfung](../../tools/clearance/README.md) untersucht Fahrbahn, Gelände, Gewässer, Bauten und Kameras mit Datenpaket und in der Offline-Szene. Die [Begegnungsprüfung](../../tools/encounters/README.md) erfasst bei 33 Begegnungen alle 38 entgegenkommenden Personen. In 51.494 geprüften Positionen lag der kleinste Abstand bei 7,3 cm nahe Meter 8.831. Das ist der Abstand der modellierten Körper im Spiel.
 
-An 51.749 von 51.752 in 50-cm-Schritten geprüften Zielpositionen passen beide Banner. Bei 25.737, 25.737,5 und 25.738 m bleibt nur die rechte Tafel. Bei 6.684, 9.556, 11.179 und 18.497 m steht die linke Tafel weiter außen, damit auch in der Kurve Platz für den Gegenverkehr bleibt. Für das Publikum gibt es an 738 von 1.522 Stichproben acht Plätze, an 235 Stellen drei bis sieben Plätze und an 549 Stellen keinen freien Platz.
+An allen 51.752 in 50-cm-Schritten geprüften Zielpositionen passen beide Banner. Bei 6.684, 9.556, 11.179 und 18.497 m steht die linke Tafel weiter außen, damit auch in der Kurve Platz für den Gegenverkehr bleibt. Für das Publikum gibt es an 738 von 1.522 Stichproben acht Plätze, an 235 Stellen drei bis sieben Plätze und an 549 Stellen keinen freien Platz.
 
 ```sh
 STROM_ASSETS="$PWD/public" STROM_FALLBACK=1 \

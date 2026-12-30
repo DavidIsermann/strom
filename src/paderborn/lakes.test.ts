@@ -189,6 +189,16 @@ it('leaves both lanes of Dubelohstraße open under the B 1 and the verge below t
   }
 })
 
+it('supports both finish masts through the west approach to Heierswall', () => {
+  for (let s = 25728; s <= 25751; s += 0.5) {
+    const { masts } = placement(course, s, field.ground)
+    expect(masts, s + ' m').toHaveLength(2)
+    // Keep the pair together, including the half-metre step off the bridge joint.
+    expect(masts[0].section.distance).toBe(masts[1].section.distance)
+    expect(Math.abs(masts[0].section.distance - s)).toBeLessThanOrEqual(0.5)
+  }
+})
+
 it('keeps the tops of both finish banners below each overhead road and railway', () => {
   const structures = underpasses(course, field)
   const finish = finishGeometry()
