@@ -1,6 +1,8 @@
 # Freie Fahrt
 
-Die Große Rheinschleife heißt im Code `long`, die Löricker Runde `north`, die Rheinrunde `city`, die Havelrunde `havel` und Haxterberg und Almetal `haxterberg`. Die Prüfung baut die fünf geschlossenen Originalkurse mit [country](../../src/world/country.ts), [urban](../../src/world/urban.ts), [havel](../../src/world/havel.ts) und [paderborn](../../src/world/paderborn.ts) auf. Sie braucht weder einen Browser noch einen Server.
+Die Prüfung baut alle geschlossenen Kurse mit den Szenen der App auf. Sie braucht weder einen Browser noch einen Server. Die Bezeichner in den Prüfberichten folgen der [Streckenliste](../../src/world/course.ts).
+
+Für die [Grafenberger Bergrunde](../../src/world/grafenberg.ts) heißt die Messreihe mit Gebäudemodell `grafenberg` und ohne `grafenberg-offline`. Nur Standorte, die in beiden Welten frei sind, kommen für Zielmasten und Publikum infrage.
 
 Für die [Grafenberger Bergrunde](../../src/grafenberg/README.md) ist das Gelände in beiden Szenen identisch. `grafenberg/ufer.bin` ergänzt die Straßenfassaden. Ist die Datei vorhanden, müssen der Atlas und alle 14 Wandabschnitte am Flachsmarkt laden. `STROM_FALLBACK=1` prüft zusätzlich den Ausfall der Datei. Die Waldprüfung verwendet die beweglichen Kronen und die möglichen Kamerapositionen.
 
@@ -21,7 +23,7 @@ Für das vollständige Paket in `public` zuerst die freien Plätze am Ziel verme
   export STROM_FINISH_OUT="$run/masten" STROM_CROWD_OUT="$run/publikum"
   nice -n 18 node scripts/assets.mjs check --current
   nice -n 18 node_modules/.bin/vitest run --maxWorkers=1 src/world/finishLine/survey.test.ts src/world/finishCrowd/survey.test.ts
-  for id in city north long havel haxterberg; do
+  for id in city north long havel haxterberg grafenberg grafenberg-offline; do
     test -s "$STROM_FINISH_OUT/$id.solid" && test -s "$STROM_CROWD_OUT/$id.solid" || exit 1
   done
   nice -n 18 node_modules/.bin/vitest run --maxWorkers=1 src/world/finishLine/mounts.test.ts src/world/finishCrowd/zones.test.ts
