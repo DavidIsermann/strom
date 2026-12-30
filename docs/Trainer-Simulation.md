@@ -9,11 +9,11 @@ Stand 29.12.2026. Entscheidungsvorlage mit virtuellem Prüfstand. Für diese Pr�
 1. Typenschild oder Kaufbeleg ansehen und nur die Modellbezeichnung notieren, keine Seriennummer.
 2. Bei der nächsten ohnehin geplanten FTMS-Kopplung über Chrome oder die aktuelle Mac-Suche einmal **Sensoren → Smarttrainer → Signal prüfen** öffnen und die Auskunft zur Steigung ansehen. Strom liest dabei `0x2ACC` und schreibt keine Vorgaben.
 
-| Ergebnis                                | Folge                                                                                           |
-| --------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| Steigung gemeldet und Modell bekannt | Modell und Firmware abgleichen. Eine getrennte Prüfung im Stand planen                           |
-| Steigung laut Gerät nicht steuerbar     | Vorhaben stoppen, kein Ersatz über ERG oder Widerstandsstufen                                   |
-| Unbekannt                               | Bei CPS oder älterem Mac-Helfer fehlt die Abfrage. Auch eine FTMS-Antwort kann ausbleiben. |
+| Ergebnis                             | Folge                                                                                      |
+| ------------------------------------ | ------------------------------------------------------------------------------------------ |
+| Steigung gemeldet und Modell bekannt | Modell und Firmware abgleichen. Eine getrennte Prüfung im Stand planen                     |
+| Steigung laut Gerät nicht steuerbar  | Vorhaben stoppen, kein Ersatz über ERG oder Widerstandsstufen                              |
+| Unbekannt                            | Bei CPS oder älterem Mac-Helfer fehlt die Abfrage. Auch eine FTMS-Antwort kann ausbleiben. |
 
 ## Istzustand
 
