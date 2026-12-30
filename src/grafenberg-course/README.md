@@ -19,6 +19,10 @@ Die [städtische Tour D5](https://www.duesseldorf.de/fileadmin/Amt66/RADschlag/H
 
 [route.json](route.json) enthält zuerst einen absoluten Punkt und anschließend Differenzen in Millimetern in der Reihenfolge Ost, Süd, Höhe. Das Raster verwendet `x = (lon − 6,77) · 69700`, `z = (51,23 − lat) · 111250`, `y = NHN − 27,7 m`. Der erste Punkt ist am Ende nicht wiederholt. `Path` schließt die letzte Kante. Die Ziffern in `decks` und `surfaces` bezeichnen Stützpunkte nach der Glättung.
 
+Vor engen Kurven wie auf der Abfahrt am Dachsbergweg bei km 18,50 bremst das virtuelle Rad wie am Haxterberg.
+Die [Kurvengrenze](../world/cornerSpeed.ts) richtet sich nach dem Radius und gilt auch für die
+Zielprognose und beim Fortsetzen einer Fahrt. Die Leistung der Rolle bleibt davon unberührt.
+
 ## Quellen
 
 © [OpenStreetMap-Mitwirkende](https://www.openstreetmap.org/copyright), [Geofabrik Düsseldorf](https://download.geofabrik.de/europe/germany/nordrhein-westfalen/duesseldorf-regbez.html), Auszug vom 27.12.2026, 21:21:36 UTC. Die abgeleiteten Strecken-, Karten- und Ortsdaten stehen unter [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/).

@@ -2,13 +2,13 @@ import { expect, it } from 'vitest'
 import { RideEngine } from '../ride'
 import { BRAKING } from '../ride/physics'
 import { LATERAL } from './cornerSpeed'
-import { circuits, limitFrom } from './course'
+import { circuits, limitFrom, type Circuit } from './course'
 import { horizontal } from './path'
 
 const config = { weightKg: 75, bikeKg: 9, ftp: 220 }
 const loop = circuits.haxterberg
 
-function sideways(at: number, speed: number) {
+function sideways(loop: Circuit, at: number, speed: number) {
   const a = loop.position(at - 7),
     b = loop.position(at),
     c = loop.position(at + 7)
@@ -18,20 +18,25 @@ function sideways(at: number, speed: number) {
     : (speed ** 2 * 4 * area) / (horizontal(a, b) * horizontal(b, c) * horizontal(a, c))
 }
 
-it.each([0, 6300])(
-  'brakes before the hairpins of the Haxterberg, starting at %i m',
-  (startM) => {
+it.each([
+  { id: 'haxterberg', startM: 0 },
+  { id: 'haxterberg', startM: 6300 },
+  { id: 'grafenberg', startM: 15900 },
+] as const)(
+  'brakes before tight bends on $id, starting at $startM m',
+  ({ id, startM }) => {
+    const loop = circuits[id]
     const ride = new RideEngine(config, (d) => loop.gradeAt(startM + d), limitFrom(loop, startM))
     let fastest = 0
     while (ride.frame.distanceM < loop.length + 200) {
       const before = ride.frame
       const now = ride.advance(0.25, { powerW: 250 })
       expect(before.speedMps - now.speedMps).toBeLessThan((BRAKING + 0.9) * 0.25)
-      expect(sideways(startM + now.distanceM, now.speedMps)).toBeLessThan(LATERAL * 1.08)
+      expect(sideways(loop, startM + now.distanceM, now.speedMps)).toBeLessThan(LATERAL * 1.08)
       fastest = Math.max(fastest, now.speedMps)
     }
     // The straight descent stays fast.
-    expect(fastest * 3.6).toBeGreaterThan(60)
+    if (id === 'haxterberg') expect(fastest * 3.6).toBeGreaterThan(60)
   },
   30_000,
 )
