@@ -2,19 +2,16 @@ import * as T from 'three'
 import { lights, overpasses } from './lake-crossings.json'
 import { surfaceAt } from '../paderborn-course/seentour'
 import type { Circuit } from '../world/course'
-import { bakedSurface, disposeGroup, StreetObjects, Surface } from '../world/geometry'
+import { bakedSurface, bakedVariants, disposeGroup, StreetObjects, Surface } from '../world/geometry'
 import { offset, seeded, type XYZ } from '../world/path'
 import { grain } from './terrainTile'
+import { crossSection, FLARE } from './lakeLife/lanes'
+import { profiles, openings, crossings } from './lakeLife/sites.json'
 
-function town(s: number) {
-  return (
-    s < 1870 ||
-    (s > 9670 && s < 11000) ||
-    (s > 12350 && s < 14300) ||
-    (s > 21690 && s < 22090) ||
-    s > 25130
-  )
-}
+// Ground-level strips on the far shore occupy less than a pixel in height.
+// Cull complete sections together, so no kerb disappears ahead of its pavement.
+const ROAD_REACH = 1250
+const SECTION_BANDS = 384
 
 // Sixteen transverse boards per 2.56 m. Reuse the grain texture and
 // filter the seams with its mipmaps rather than drawing raised edges.
@@ -43,40 +40,82 @@ function timber() {
 }
 
 /** The riding line, finish and oncoming bikes share the same level four-metre strip.
- * Beyond it the material changes from paving to a gravel verge outside town. */
+ * Side roads, footways and kerbs begin outside this strip. */
 export function createLakeRoad(course: Circuit, manager?: T.LoadingManager) {
   const root = new T.Group()
   root.name = 'Paderborn · Fahrbahn'
   const asphalt = bakedSurface('asphalt', 0.23, manager, 0xc3c5c6)
-  const paving = bakedSurface('setts', 0.25, manager, 0xddd5ce)
+  const [paving, slabs] = bakedVariants('setts', manager, [0.25, 0xddd5ce], [0.16, 0xfff8eb])
+  const granite = new T.MeshStandardMaterial({
+    color: 0xaca89e,
+    vertexColors: true,
+    map: grain(919, 0.3),
+    side: T.DoubleSide,
+    roughness: 0.9,
+  })
+  const white = new T.MeshStandardMaterial({ color: 0xe6e1d3, side: T.DoubleSide, roughness: 0.9 })
   const gravel = new T.MeshStandardMaterial({
     color: 0xb1a68b,
     map: grain(117, 0.67),
     side: T.DoubleSide,
     vertexColors: true,
   })
-  for (const mat of [asphalt, paving, gravel]) mat.userData.roadLight = true
+  for (const mat of [asphalt, paving, slabs, granite, white, gravel]) mat.userData.roadLight = true
   const boards = timber()
   boards.userData.roadLight = true
   // The posts start exactly at each surveyed end. Split the strip there too,
   // so even the first and last post of a bridge stand on its deck.
   const bands = course.sections(1.75, 3.8)
   for (const { from, to } of course.geography.spans) bands.push(course.at(from, 3.8), course.at(to, 3.8))
+  const split = (s: number) => {
+    if (s > 0 && s < course.length) bands.push(course.at(s, 3.8))
+  }
+  for (const [s, , , line] of profiles) {
+    split(s)
+    if (line) {
+      const end = profiles.find(([start]) => start > s)![0]
+      for (let d = Math.ceil(s / 9) * 9; d < end; d += 9) {
+        split(d)
+        split(d + 3)
+      }
+    }
+  }
+  for (const [, a, b] of openings) for (const d of [a - FLARE, a, b, b + FLARE]) split(d)
+  for (const [a, b] of crossings) {
+    split(a - FLARE)
+    for (let d = a; d <= b; d += 0.5) split(d)
+    split(b + FLARE)
+  }
   bands.sort((a, b) => a.distance - b.distance)
-  for (let from = 0; from < bands.length - 1; from += 384) {
+  const edges = bands.map((p) => crossSection(p.distance))
+  const sections: { meshes: T.Object3D[]; bounds: T.Sphere }[] = []
+  for (let from = 0; from < bands.length - 1; from += SECTION_BANDS) {
     const road = new Surface(4),
       stones = new Surface(3),
       verge = new Surface(4),
-      wood = new Surface(2.56)
-    for (let i = from; i < Math.min(from + 384, bands.length - 1); i++) {
+      wood = new Surface(2.56),
+      walk = new Surface(1.6),
+      kerbs = new Surface(1.5),
+      paint = new Surface()
+    for (let i = from; i < Math.min(from + SECTION_BANDS, bands.length - 1); i++) {
       const a = bands[i],
         b = bands[i + 1],
         s = (a.distance + b.distance) / 2
       const bridge = course.viaduct(s)
-      const built = town(s) || bridge
+      if (b.distance - a.distance < 1e-6) continue
+      const profile = crossSection(s)
       const kind = surfaceAt(s)
       const paved = kind === 'paving'
-      const lane = kind === 'wood' ? wood : paved ? stones : kind === 'gravel' ? verge : road
+      const lane =
+        profile.crossing && !bridge
+          ? road
+          : kind === 'wood'
+            ? wood
+            : paved
+              ? stones
+              : kind === 'gravel'
+                ? verge
+                : road
       // Short transverse intervals keep the road level through banked S-bends.
       lane.strip(a, b, -2, 0)
       lane.strip(a, b, 0, 2)
@@ -105,23 +144,110 @@ export function createLakeRoad(course: Circuit, manager?: T.LoadingManager) {
             0.6,
           )
       }
-      const side = kind === 'wood' ? wood : built ? stones : verge
-      const width = bridge ? 3.8 : built ? 4.65 : 2.45
-      const drop = bridge ? 0 : -0.065
-      side.strip(a, b, -width, -2, drop, 0, 0.79, 1)
-      side.strip(a, b, 2, width, 0, drop, 1, 0.79)
-      for (const sign of [-1, 1]) {
-        side.strip(a, b, sign * width, sign * (width + 0.27), drop, -0.22, 0.75, 0.49)
+      for (const key of ['left', 'right'] as const) {
+        const sign = key === 'left' ? -1 : 1
+        if (bridge) {
+          const deck = kind === 'wood' ? wood : stones
+          deck.strip(a, b, sign * 2, sign * 3.8, 0, 0, 1, 0.79)
+          deck.strip(a, b, sign * 3.8, sign * 4.07, 0, -0.22, 0.75, 0.49)
+          continue
+        }
+        const p = edges[i][key],
+          q = edges[i + 1][key]
+        const mid = profile[key]
+        // The mouths of the side roads open independently, including on
+        // bends. Their asphalt takes the place of the gutter and kerb.
+        const band = (
+          surface: Surface,
+          u: number,
+          v: number,
+          w: number,
+          x: number,
+          low = 0,
+          high = low,
+          light = 1,
+          end = light,
+          lowB = low,
+          highB = high,
+        ) => {
+          if (v - u + x - w < 0.001) return
+          surface.quad(
+            offset(a, sign * u, low),
+            offset(a, sign * v, high),
+            offset(b, sign * x, highB),
+            offset(b, sign * w, lowB),
+            sign * u,
+            a.distance,
+            (sign * (v - u + x - w)) / 2,
+            b.distance - a.distance,
+            light,
+            end,
+          )
+        }
+        band(mid.flare ? road : lane, 2, p.lane, 2, q.lane)
+        if (mid.kerb) {
+          const g = Math.min(0.21, (p.rim - p.lane) * 0.45)
+          const h = Math.min(0.21, (q.rim - q.lane) * 0.45)
+          band(kerbs, p.lane, p.lane + g, q.lane, q.lane + h, 0, 0, 0.51, 0.65)
+          band(kerbs, p.lane + g, p.lane + 1.7 * g, q.lane + h, q.lane + 1.7 * h, 0, 0.005, 1.14, 1.08)
+          band(
+            walk,
+            p.lane + 1.7 * g,
+            p.rim,
+            q.lane + 1.7 * h,
+            q.rim,
+            0.005,
+            p.drop,
+            0.9,
+            1,
+            0.005,
+            q.drop,
+          )
+        } else {
+          band(mid.paved ? walk : verge, p.lane, p.rim, q.lane, q.rim, 0, p.drop, 1, 0.76, 0, q.drop)
+        }
+        band(
+          mid.kerb || mid.paved ? walk : verge,
+          p.rim,
+          p.rim + 0.27,
+          q.rim,
+          q.rim + 0.27,
+          p.drop,
+          -0.22,
+          0.76,
+          0.52,
+          q.drop,
+          -0.22,
+        )
+        if (profile.crossing && Math.floor(s * 2) % 2 === 0)
+          paint.strip(a, b, sign * 1.76, sign * 1.98, 0.006)
       }
+      if (!bridge && profile.marked && s % 9 < 3) paint.strip(a, b, -0.76, -0.64, 0.006)
     }
+    const start = root.children.length
+    walk.build(root, slabs, 'Gehweg')
+    kerbs.build(root, granite, 'Bordstein und Rinne')
+    paint.build(root, white, 'Markierungen')
     road.build(root, asphalt, 'Asphalt')
     wood.build(root, boards, 'Holzbohlen')
     stones.build(root, paving, 'Pflaster')
     verge.build(root, gravel, 'Bankett')
+    const meshes = root.children.slice(start)
+    const bounds = new T.Sphere()
+    for (const mesh of meshes) if (mesh instanceof T.Mesh) bounds.union(mesh.geometry.boundingSphere!)
+    sections.push({ meshes, bounds })
   }
   return {
     root,
-    update() {},
+    update(x: number, z: number) {
+      for (const {
+        meshes,
+        bounds: { center, radius },
+      } of sections) {
+        const visible = (center.x - x) ** 2 + (center.z - z) ** 2 <= (ROAD_REACH + radius) ** 2
+        for (const mesh of meshes) mesh.visible = visible
+      }
+    },
     dispose() {
       disposeGroup(root)
     },

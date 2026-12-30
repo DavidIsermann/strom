@@ -13,6 +13,10 @@ import { district, woodland } from '../paderborn/lakeTown'
 import grid from '../paderborn/lake-relief.json'
 import { createField } from '../paderborn/lakeField'
 import { createLakeRoad, streetLights } from '../paderborn/lakeRoad'
+import { loadPortraits } from '../portraits'
+import { roadside, strollers } from '../paderborn/lakeLife'
+import { groundLevel, pavedLevel } from '../paderborn/lakeLife/ground'
+import { parking } from '../paderborn/lakeLife/parking'
 import { landscape } from '../paderborn/lakeTerrain'
 import type { Checkpoint } from './assembly'
 import type { Circuit } from './course'
@@ -41,7 +45,11 @@ export async function seentour(
     stages.push(await district(field, step, sites))
     stages.push(await createPaderbornCity(course, field.ground, [], signal))
     await step('places')
+    const ground = groundLevel(field)
     stages.push(streetLights(course, field.ground))
+    stages.push(roadside(course, ground))
+    stages.push(parking(pavedLevel(ground)))
+    await step()
     stages.push(underpasses(course, field))
     stages.push(neuhaus())
     stages.push(stadium(field))
@@ -51,6 +59,7 @@ export async function seentour(
     await step()
     stages.push(woodland(field, sites))
     await step('people')
+    stages.push(strollers(course, ground, await loadPortraits()))
     stages.push(createCyclingLife(course, field.ground))
     if (installFinish) stages.push(installFinish(field.ground))
     return stages
