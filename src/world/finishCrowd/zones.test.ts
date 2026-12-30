@@ -425,7 +425,8 @@ const single: Record<string, Record<string, string>> = {}
 describe.each(Object.values(circuits))('$title', (course) => {
   it.skipIf(!existsSync(join(folder, course.id + '.solid')))(
     'keeps every zone in surveyed free space',
-    { timeout: 900_000 },
+    // When rebuilding, each candidate must clear every installed scene variant.
+    { timeout: write ? 900_000 * finishSurveys(course).length : 900_000 },
     async () => {
       const reasons: Record<string, number> = {}
       const checks = await Promise.all(finishSurveys(course).map((name) => site(course, name, reasons)))
