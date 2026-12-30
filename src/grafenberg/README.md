@@ -70,4 +70,10 @@ done
 
 Die Tabellen für [Zielband](../world/finishLine/README.md) und [Publikum](../world/finishCrowd/README.md) stammen aus dem Durchlauf mit und ohne Fassaden. Die [freien Kameras](../world/photoCamera.ts) berücksichtigen beide Szenen. Der Sichttest am Staufenplatz prüft die Zuschauer zusätzlich gegen die texturierten Hauswände.
 
-Die folgende Messung stammt vom Stand vor dem Ausbau des Straßenraums. Auf einem M1 Pro mit 16 GB erreichte Chrome in der Verfolgerkamera bei Tageslicht, Abendlicht und in der blauen Stunde jeweils 60 Bilder/s. Die Messung lief in automatischer Qualität bei 1.280 × 720, DPR 1 und 177 W. Pro Runde rückte die Simulation in 10.677 Bildern um je 0,25 Sekunden vor. Die Bildzeiten betrugen auf allen drei Runden 16,7 ms im 95. und 16,8 ms im 99. Perzentil. Die Kamera verlor die Fahrerin in keinem der 32.031 Bilder aus dem Blick. Gemessen wurde die 3D-Szene ohne Bedienoberfläche. Für den Basistyp M1 mit 8 GB liegt keine Messung vor.
+Messung am 31.12.2026 mit detaillierten Gebäuden, neuem Straßenraum und Kurvenbremse. Chrome auf dem Basis-M1 mit 8 GB, automatische Qualität, Verfolgerkamera, 1.280 × 720, DPR 1 und 177 W. Die Simulation rückte pro gezeichnetem Bild 0,25 Sekunden vor. Je Lichtstimmung eine vollständige beschleunigte Runde ohne Bildauslese oder zweite 3D-Szene. Die Bildrate bezieht sich auf den Renderer. Einzelne lange Bilder sind im Mittel kaum zu erkennen.
+
+| Licht      | Bilder | Bilder je Sekunde |  Median | 99. Perzentil | Längstes Bild | Über 50 ms |
+| ---------- | -----: | ----------------: | ------: | ------------: | ------------: | ---------: |
+| Tageslicht | 10.734 |             60,00 | 16,7 ms |       16,8 ms |       16,8 ms |          0 |
+| Abendlicht | 10.734 |             60,00 | 16,7 ms |       16,8 ms |       33,4 ms |          0 |
+| Dämmerung  | 10.734 |             59,94 | 16,7 ms |       16,8 ms |      100,1 ms |          1 |
