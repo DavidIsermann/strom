@@ -412,6 +412,11 @@ async function checkSeentour(fallback: boolean) {
   const woodland = vi.spyOn(trees, 'createTrees')
   const all = await seentour(course, new T.LoadingManager(), async () => {})
   try {
+    const packed = !fallback && existsSync(join(assets, 'paderborn/seentour.bin'))
+    const town = all.find((s) => s.root.name === 'Paderborn · Seentour')
+    expect(town).toBeDefined()
+    expect(town?.root.children[0]?.name === 'Paderborn 0').toBe(packed)
+    console.info('Seentour buildings:', packed ? 'LoD2 package' : 'fallback')
     const checks = inspection(course, true)
     const forest = woodland.mock.results[0].value
     expect(all).toContain(forest)

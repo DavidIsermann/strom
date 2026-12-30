@@ -57,6 +57,43 @@ def panels(geo):
 
 
 class BakeTest(unittest.TestCase):
+    def test_pb1_landmarks_and_neighbours(self):
+        from lake_city import places
+
+        castle, neighbour = solid(-10, 0, 60, 65), solid(0, 10, 55, 59)
+        plot = Polygon([(-10, -5), (0.25, -5), (0.25, 5), (-10, 5)])
+        mapped = [(284292, "", {}, plot), (160826374, "", {"roof:colour": "grey"}, neighbour.footprint)]
+        self.assertEqual(places([castle, neighbour], mapped), [neighbour])
+        self.assertEqual(neighbour.style, styles.PLASTER)
+        self.assertEqual(neighbour.roof_colour, "grey")
+        self.assertEqual(styles.roof_colour((162, 85, 67), True, False, 5, neighbour.roof_colour), styles.GRAPHITE[1])
+
+    def test_pb1_forum_window_bands(self):
+        from lake_city import FORUM, places
+
+        main, annexe = solid(-10, 0, 78, 78), solid(0, 10, 57, 57)
+        plot = main.footprint.union(annexe.footprint)
+        places([main, annexe], [(FORUM, "", {}, plot)])
+        self.assertEqual(house([main], family=main.style).storeys, 4)
+        self.assertIsNone(annexe.storeys)
+
+    def test_pb1_low_roofs_below_trees(self):
+        from lake_city import checked
+
+        tags = {"building": "yes"}
+        rows = list(checked((key, "", tags, None) for key in (1499099412, 953506210)))
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0][2]["roof:shape"], "flat")
+        self.assertNotIn("roof:shape", tags)
+
+    def test_blank_hall_wall_fits_nct1(self):
+        s = solid(-210, 210, 56, 59)
+        geo = house([s], family=styles.SHED, distance=200)
+        # A long wall hidden by its neighbour has no bays.
+        wall = max(geo.walls, key=lambda w: w.width)
+        geo.panel(wall, 0, wall.width, 0, 50, 3, 0, 0, 0)
+        self.assertLess(np.max(np.abs(geo.uv[-4:])) * 128, 32768)
+
     def test_absolute_ridge(self):
         geo = house([solid(-9, 9, 57, 62)])
         core = np.array(geo.xyz)[np.unique(geo.core)]

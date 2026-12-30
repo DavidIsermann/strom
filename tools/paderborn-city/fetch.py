@@ -36,8 +36,11 @@ def fetch(folder, name, expected):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("cache", type=Path)
-    folder = parser.parse_args().cache
-    pins = [line.split() for line in Path(__file__).with_name("sources.sha256").read_text().splitlines()]
+    parser.add_argument("--seentour", action="store_true")
+    args = parser.parse_args()
+    folder = args.cache
+    manifest = "seentour.sha256" if args.seentour else "sources.sha256"
+    pins = [line.split() for line in Path(__file__).with_name(manifest).read_text().splitlines()]
     with ThreadPoolExecutor(2) as pool:
         same = list(pool.map(lambda pin: fetch(folder, pin[1], pin[0]), pins))
     print(f"{len(same)} files, {sum(same)} identical to the pinned version")

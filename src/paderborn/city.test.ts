@@ -1,17 +1,21 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { gzipSync } from 'node:zlib'
-import { Box3, Mesh, type MeshLambertMaterial, type Uniform } from 'three'
+import { Box3, Mesh, Raycaster, Vector3, type MeshLambertMaterial, type Uniform } from 'three'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { circuits } from '../world/course'
 import { buildings } from './buildings.json'
 import { createPaderbornCity, levelAt, SIGHT } from './city'
 import { createField } from './field'
+import { createField as lakeField } from './lakeField'
+import grid from './lake-relief.json'
+import { water } from './lakes.json'
 
 const point = (x: number, z: number, y = 0) => ({ x, y, z })
 type Banks = Pick<(typeof circuits.haxterberg)['geography'], 'eastBank' | 'westBank' | 'basins'>
 const bank: Banks = { eastBank: [], westBank: [], basins: [] }
 const course = {
+  id: circuits.haxterberg.id,
   points: [point(-100, 60), point(100, 60), point(0, 200)],
   geography: { ...circuits.haxterberg.geography, ...bank },
 }
@@ -152,30 +156,101 @@ describe('Paderborn city', () => {
   })
 })
 
-const asset = join(process.env.STROM_ASSETS ?? 'public', 'paderborn/stadt.bin')
-describe.skipIf(!existsSync(asset))('Surveyed city along the ride', () => {
-  it('stays within the budget on the whole lap', async () => {
-    vi.stubGlobal('fetch', async () => new Response(new Uint8Array(readFileSync(asset))))
-    const lap = circuits.haxterberg
-    const { ground } = createField(lap)
-    const city = await createPaderbornCity(lap, ground, [])
-    let calls = 0,
-      triangles = 0
-    for (const p of lap.sections(20)) {
-      city.update(p.x, p.z, 0)
-      const shown = (city.root.children as Mesh[]).filter((mesh) => mesh.visible)
-      calls = Math.max(calls, shown.length)
-      triangles = Math.max(
-        triangles,
-        shown.reduce((n, mesh) => n + mesh.geometry.drawRange.count / 3, 0),
-      )
+const folder = join(process.env.STROM_ASSETS ?? 'public', 'paderborn')
+const lakes = circuits.seentour
+const lakeGround = lakeField(lakes, grid, water).ground
+
+describe('Seentour buildings', () => {
+  it('cancels while assembling the offline model', async () => {
+    const controller = new AbortController()
+    vi.stubGlobal('fetch', async () => new Response(null, { status: 404 }))
+    const ground = (x: number, z: number) => {
+      if (!controller.signal.aborted) controller.abort()
+      return lakeGround(x, z)
     }
-    console.info({ tiles: city.root.children.length, calls, triangles })
-    expect(calls).toBeLessThan(90)
-    expect(triangles).toBeLessThan(180_000)
-    city.dispose()
+    await expect(createPaderbornCity(lakes, ground, [], controller.signal)).rejects.toMatchObject({
+      name: 'AbortError',
+    })
   })
+
+  it('cancels the lake request before falling back to simple houses', async () => {
+    const controller = new AbortController()
+    const fetch = vi.fn(async () => {
+      controller.abort()
+      return new Response(null, { status: 404 })
+    })
+    vi.stubGlobal('fetch', fetch)
+    await expect(createPaderbornCity(lakes, lakeGround, [], controller.signal)).rejects.toMatchObject({
+      name: 'AbortError',
+    })
+    expect(fetch).toHaveBeenCalledWith('/paderborn/seentour.bin', {
+      mode: 'same-origin',
+      signal: controller.signal,
+    })
+  })
+
+  const asset = join(folder, 'seentour.bin')
+  for (const packed of [false, true]) {
+    it.skipIf(packed && !existsSync(asset))(
+      'keeps the measured roofs and leaves the custom sites clear ' + (packed ? 'with LoD2' : 'offline'),
+      async () => {
+        vi.stubGlobal(
+          'fetch',
+          async () => new Response(packed ? new Uint8Array(readFileSync(asset)) : '<html>'),
+        )
+        const city = await createPaderbornCity(lakes, lakeGround, [])
+        try {
+          expect(city.root.children[0].name === 'Paderborn 0').toBe(packed)
+          const ray = new Raycaster(new Vector3(), new Vector3(0, -1, 0))
+          const roof = (x: number, z: number) => {
+            city.update(x, z, 0)
+            ray.ray.origin.set(x, 100, z)
+            return ray.intersectObject(city.root)[0]?.point.y
+          }
+          // Absolute metres above NHN - 100, checked against DOM1.
+          expect(roof(-1115, -913)).toBeCloseTo(32.3, 0)
+          expect(roof(-2836, -2538)).toBeGreaterThan(10)
+          expect(roof(-2831, -2444)).toBeGreaterThan(12)
+          expect(roof(-78, 132)).toBeGreaterThan(18)
+          // The western castle wing and the grandstand have their own models.
+          expect(roof(-2752, -2455)).toBeUndefined()
+          expect(roof(-3591, -3749)).toBeUndefined()
+        } finally {
+          city.dispose()
+        }
+      },
+    )
+  }
 })
+
+for (const [file, lap, ground] of [
+  ['stadt.bin', circuits.haxterberg, createField(circuits.haxterberg).ground],
+  ['seentour.bin', lakes, lakeGround],
+] as const) {
+  const asset = join(folder, file)
+  describe.skipIf(!existsSync(asset))('Surveyed city along ' + lap.title, () => {
+    it('stays within the budget on the whole lap', async () => {
+      vi.stubGlobal('fetch', async () => new Response(new Uint8Array(readFileSync(asset))))
+      const city = await createPaderbornCity(lap, ground, [])
+      expect(city.root.children[0].name).toBe('Paderborn 0')
+      let calls = 0,
+        triangles = 0
+      for (const p of lap.sections(20)) {
+        city.update(p.x, p.z, 0)
+        const shown = (city.root.children as Mesh[]).filter((mesh) => mesh.visible)
+        calls = Math.max(calls, shown.length)
+        triangles = Math.max(
+          triangles,
+          shown.reduce((n, mesh) => n + mesh.geometry.drawRange.count / 3, 0),
+        )
+      }
+      console.info({ tiles: city.root.children.length, calls, triangles })
+      expect(calls).toBeLessThan(90)
+      expect(triangles).toBeLessThan(180_000)
+      city.dispose()
+    })
+  })
+}
 
 it('keeps blank plinths low on every slope without the package', async () => {
   vi.stubGlobal('fetch', async () => new Response(null, { status: 404 }))

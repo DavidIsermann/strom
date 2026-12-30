@@ -8,6 +8,7 @@ import { createCyclingLife } from '../cycling-life'
 import sites from '../paderborn/lake-sites.json'
 import { water } from '../paderborn/lakes.json'
 import { lakeSurfaces } from '../paderborn/lakes'
+import { createPaderbornCity } from '../paderborn/city'
 import { district, woodland } from '../paderborn/lakeTown'
 import grid from '../paderborn/lake-relief.json'
 import { createField } from '../paderborn/lakeField'
@@ -25,6 +26,7 @@ export async function seentour(
   installFinish?: InstallFinish,
   sun?: Vector3,
   quality?: () => string,
+  signal?: AbortSignal,
 ): Promise<Stage[]> {
   const stages: Stage[] = []
   try {
@@ -37,6 +39,7 @@ export async function seentour(
     stages.push(createLakeRoad(course, manager))
     await step('buildings')
     stages.push(await district(field, step, sites))
+    stages.push(await createPaderbornCity(course, field.ground, [], signal))
     await step('places')
     stages.push(streetLights(course, field.ground))
     stages.push(underpasses(course, field))

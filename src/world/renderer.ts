@@ -179,6 +179,7 @@ export async function createWorld(
           installFinish,
           sky.direction,
           () => options.quality,
+          signal,
         )),
       )
     } else if (course.id === 'haxterberg') {
