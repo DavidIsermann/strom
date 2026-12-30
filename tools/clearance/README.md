@@ -1,6 +1,8 @@
 # Freie Fahrt
 
-Die Große Rheinschleife heißt im Code `long`, die Löricker Runde `north`, die Rheinrunde `city`, die Havelrunde `havel` und Haxterberg und Almetal `haxterberg`. Die Prüfung baut die fünf geschlossenen Originalkurse mit [country](../../src/world/country.ts), [urban](../../src/world/urban.ts), [havel](../../src/world/havel.ts) und [paderborn](../../src/world/paderborn.ts) auf. Sie braucht weder einen Browser noch einen Server.
+Die Prüfung baut alle geschlossenen Kurse mit den Szenen der App auf. Sie braucht weder einen Browser noch einen Server. Die Bezeichner in den Prüfberichten folgen der [Streckenliste](../../src/world/course.ts).
+
+Für die [Paderborner Seentour](../../src/world/seentour.ts) heißt die Messreihe mit Gebäudemodell `seentour` und ohne `seentour-offline`. Nur Standorte, die in beiden Welten frei sind, kommen für Zielmasten und Publikum infrage.
 
 ## Unter macOS und Linux ausführen
 
@@ -17,7 +19,7 @@ Für das vollständige Paket in `public` zuerst die freien Plätze am Ziel verme
   export STROM_FINISH_OUT="$run/masten" STROM_CROWD_OUT="$run/publikum"
   nice -n 18 node scripts/assets.mjs check --current
   nice -n 18 node_modules/.bin/vitest run --maxWorkers=1 src/world/finishLine/survey.test.ts src/world/finishCrowd/survey.test.ts
-  for id in city north long havel haxterberg; do
+  for id in city north long havel haxterberg seentour seentour-offline; do
     test -s "$STROM_FINISH_OUT/$id.solid" && test -s "$STROM_CROWD_OUT/$id.solid" || exit 1
   done
   nice -n 18 node_modules/.bin/vitest run --maxWorkers=1 src/world/finishLine/mounts.test.ts src/world/finishCrowd/zones.test.ts

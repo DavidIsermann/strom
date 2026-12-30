@@ -97,6 +97,12 @@ test('picks the airfield on the Paderborn map, climbs, saves and replays the rid
 test('keeps the selected lake crossing distinct from the other Paderborn ride', async ({ page }) => {
   test.setTimeout(135_000)
   const errors: string[] = []
+  const model = 'paderborn/seentour.bin'
+  const packaged = existsSync(join(process.env.STROM_DIST || 'dist', model))
+  let requested = false
+  page.on('request', (request) => {
+    if (new URL(request.url()).pathname === '/' + model) requested = true
+  })
   page.on('pageerror', (e) => errors.push(e.message))
   page.on('console', (item) => captureError(errors, item))
   const lakes = 'Paderborner Seentour'
@@ -157,6 +163,7 @@ test('keeps the selected lake crossing distinct from the other Paderborn ride', 
   await expect(button(lakes)).toHaveAttribute('aria-pressed', 'true')
   await tryRoute(page)
   await ready()
+  expect(requested).toBe(packaged)
   await expect(page.locator('.location')).toContainText(bridge)
   await expect(page.getByRole('img', { name: /^Anstieg ·/ })).toHaveCount(0)
   await expect(page.locator('.mini-map .map-art')).toHaveAttribute(
