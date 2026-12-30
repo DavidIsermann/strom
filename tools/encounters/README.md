@@ -12,7 +12,7 @@ Ohne `STROM_ASSETS` verwendet [groundFor](ground.ts) das echte Ersatzgelände. M
 
 ## Grafenberger Bergrunde
 
-Die 33 Begegnungen umfassen 38 Räder. Der Test fährt ihre Bahnen mit 5, 12 und 22 m/s ab und prüft auch den Versatz am Rundenwechsel. Er umfasst 35 Spaziergänger, neun Läufer und zehn sitzende Personen aus [demselben Modell wie in der Fahrt](../../src/grafenberg/people.ts). Die [Wasservögel](../../src/zoopark/index.test.ts) und der [Segler](../../src/wolfsaap/index.test.ts) haben eigene Umlaufprüfungen.
+Die 33 Begegnungen umfassen 38 Räder. Der Test fährt ihre Bahnen mit 5, 12 und 22 m/s ab und prüft auch den Versatz am Rundenwechsel. Er umfasst 72 Spaziergänger, 18 Läufer, zehn Sitzende und 24 Wartende aus [demselben Modell wie in der Fahrt](../../src/grafenberg/people.ts). Die [Wasservögel](../../src/zoopark/index.test.ts) und der [Segler](../../src/wolfsaap/index.test.ts) haben eigene Umlaufprüfungen.
 
 ## Berliner Havelrunde
 

@@ -6,11 +6,14 @@ import { disposeGroup, Surface } from '../world/geometry'
 import { Path, seeded } from '../world/path'
 import type { Field } from './field'
 import { grain } from './terrain'
+import { widths, links } from './streets.json'
 import { trees } from './wood.json'
 
 const blockMetres = 360
 const visibility = 1650
 const shadowRange = 128
+const streetBlock = 720
+const streetRange = 545
 type Sites = { buildings: number[][]; streets: number[][] }
 
 /** One shared window atlas. The night mask illuminates individual rooms. */
@@ -271,60 +274,97 @@ export async function district(
       const sphere = (mesh as T.Mesh).geometry.boundingSphere!
       return { mesh, x: sphere.center.x, z: sphere.center.z, radius: sphere.radius }
     })
-    const roads = new Surface(6),
-      paths = new Surface(4)
-    for (const [w, ...coords] of streets) {
-      const paint = w === 2 ? paths : roads
+    // Bound the visible road network independently of the more distant skyline.
+    const patches = new Map<number, { roads: Surface; paths: Surface; dividers: Surface }>()
+    const survey = new Map(widths.map(([i, dm, lanes]) => [i, { width: dm / 10, lanes }]))
+    function street(w: number, lanes: number, coords: number[], foot = false) {
+      const key =
+        Math.floor(coords[0] / (streetBlock * 10)) * 100 + Math.floor(coords[1] / (streetBlock * 10))
+      let patch = patches.get(key)
+      if (!patch) {
+        patch = { roads: new Surface(6), paths: new Surface(4), dividers: new Surface() }
+        patches.set(key, patch)
+      }
+      const { roads, paths, dividers } = patch
+      const paint = foot ? paths : roads
       const nodes = []
       for (let i = 0; i < coords.length; i += 2)
         nodes.push({ x: coords[i] / 10, z: coords[i + 1] / 10, y: 0 })
       const axis = new Path(nodes, false)
-      const sections = axis.sections(2.5)
+      const sections = axis.sections(w > 7 ? 1.8 : 2.5)
       for (let i = 1; i < sections.length; i++) {
         const a = sections[i - 1],
           b = sections[i]
-        const vertices = [a, b].flatMap((p) =>
-          [-w / 2, w / 2].map((r) => {
-            const x = p.x - p.dz * r,
-              z = p.z + p.dx * r
-            return { x, z, y: field.ground(x, z) + (w === 2 ? 0.054 : 0.042) }
-          }),
-        )
-        paint.quad(
-          vertices[0],
-          vertices[1],
-          vertices[3],
-          vertices[2],
-          0,
-          a.distance,
-          w,
-          b.distance - a.distance,
-        )
+        const at = (p: typeof a, r: number, lift = 0) => {
+          const x = p.x - p.dz * r,
+            z = p.z + p.dx * r
+          return { x, z, y: field.ground(x, z) + (foot ? 0.054 : 0.042) + lift }
+        }
+        // One strip per marked lane. Wide approaches follow the crossfall
+        // instead of spanning the whole junction with a single triangle.
+        const n = Math.max(1, lanes)
+        for (let l = 0; l < n; l++) {
+          const left = w * (l / n - 0.5),
+            right = left + w / n
+          paint.quad(
+            at(a, left),
+            at(a, right),
+            at(b, right),
+            at(b, left),
+            left,
+            a.distance,
+            w / n,
+            b.distance - a.distance,
+          )
+          if (l && i % 5 < 2 && a.distance > 2 && b.distance < axis.length - 2)
+            dividers.quad(
+              at(a, left - 0.066, 0.009),
+              at(a, left + 0.066, 0.009),
+              at(b, left + 0.066, 0.009),
+              at(b, left - 0.066, 0.009),
+              0,
+              a.distance,
+              0.132,
+              b.distance - a.distance,
+            )
+        }
       }
     }
-    paths.build(
-      root,
-      new T.MeshStandardMaterial({
-        color: 0xb9ac91,
-        map: grain(251, 0.51),
-        side: T.DoubleSide,
-        roughness: 0.92,
-      }),
-      'Fußwege',
-    )
-    roads.build(
-      root,
-      new T.MeshStandardMaterial({
-        color: 0x696963,
-        roughness: 0.9,
-        side: T.DoubleSide,
-        map: grain(95, 0.45),
-      }),
-      'Nebenstraßen',
-    )
+    streets.forEach(([w, ...points], i) => {
+      const measured = survey.get(i)
+      street(measured?.width ?? w, measured?.lanes ?? 0, points, w === 2)
+    })
+    for (const [dm, lanes, ...points] of links) street(dm / 10, lanes, points)
+    const white = new T.MeshStandardMaterial({ color: 0xe8e5db, side: T.DoubleSide })
+    const sand = new T.MeshStandardMaterial({
+      color: 0xb9ac91,
+      map: grain(251, 0.51),
+      side: T.DoubleSide,
+      roughness: 0.92,
+    })
+    const bitumen = new T.MeshStandardMaterial({
+      color: 0x696963,
+      roughness: 0.9,
+      side: T.DoubleSide,
+      map: grain(95, 0.45),
+    })
+    const network: T.Mesh[] = []
+    for (const { roads, paths, dividers } of patches.values()) {
+      for (const mesh of [
+        roads.build(root, bitumen, 'Nebenstraßen'),
+        paths.build(root, sand, 'Fußwege'),
+        dividers.build(root, white, 'Fahrstreifen'),
+      ]) {
+        if (mesh) network.push(mesh)
+      }
+    }
     return {
       root,
       update(x: number, z: number) {
+        for (const mesh of network) {
+          const { center, radius } = mesh.geometry.boundingSphere!
+          mesh.visible = (center.x - x) ** 2 + (center.z - z) ** 2 < (streetRange + radius) ** 2
+        }
         for (const b of blocks) {
           const d2 = (b.x - x) ** 2 + (b.z - z) ** 2
           b.mesh.visible = d2 < (visibility + b.radius) ** 2

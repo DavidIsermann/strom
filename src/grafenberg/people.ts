@@ -1,12 +1,13 @@
 import { createPeople, type Pedestrian } from '../promenade-people'
 import { Path } from '../world/path'
 import type { Field } from './field'
+import { walks as paths, waiting } from './streets.json'
 import { benches, walks } from './sites.json'
 
 /** One person per measured path. A path stays in its own clearance envelope
  * through both turns. A seated figure uses the same local axis as the bench. */
 export function walkers(ground: Field['ground']): Pedestrian[] {
-  const people = walks.map((row, index): Pedestrian => {
+  const people = [...walks, ...paths].map((row, index): Pedestrian => {
     const nodes = []
     for (let i = 0; i < row.length; i += 2) nodes.push({ x: row[i] / 10, z: row[i + 1] / 10, y: 0 })
     const path = new Path(nodes, false)
@@ -36,6 +37,11 @@ export function walkers(ground: Field['ground']): Pedestrian[] {
     const x = a / 10,
       z = b / 10
     people.push({ x, z, y: ground(x, z) + 0.045, heading, action: 'sit' })
+  }
+  for (const [a, b, heading] of waiting) {
+    const x = a / 10,
+      z = b / 10
+    people.push({ x, z, heading, y: ground(x, z) + 0.05, action: 'stand' })
   }
   return people
 }

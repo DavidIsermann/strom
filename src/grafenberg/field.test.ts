@@ -23,7 +23,7 @@ it('seats both shoulders on the hillside without filling the three channels', ()
 it('keeps walkers, runners and seated figures off the road through both turns', () => {
   const people = walkers(field.ground)
   expect(people.filter((p) => p.action === 'sit')).toHaveLength(10)
-  expect(people.filter((p) => p.path)).toHaveLength(44)
+  expect(people.filter((p) => p.path)).toHaveLength(90)
   let nearest = Infinity,
     steepest = 0
   for (const walker of people) {

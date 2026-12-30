@@ -13,6 +13,7 @@ uv run tools/grafenberg/generate.py "$cache" --check
 uv run tools/grafenberg/check.py "$cache"
 uv run tools/cartography/generate.py "$cache/stadt-261227.osm.pbf" --region grafenberg
 uv run tools/grafenberg/landscape.py "$cache" --check
+uv run tools/grafenberg/streets.py "$cache" --check
 uv run tools/grafenberg/fronts.py "$cache"
 ```
 
@@ -21,6 +22,7 @@ uv run tools/grafenberg/fronts.py "$cache"
 - [prepare.py](prepare.py) prüft [178 Dateien](sources.sha256). Aus dem OSM-Extrakt werden vollständige Wege, zugehörige Knoten, Multipolygone und Abbiegebeschränkungen in ein lokales PBF übernommen. Maximal zwei Downloads laufen gleichzeitig.
 - [generate.py](generate.py) folgt [itinerary.py](itinerary.py). Bei geteilten Wegen bezeichnen die beiden Knoten Anfang und Ende in Fahrtrichtung. [check.py](check.py) vergleicht den gerundeten Ring mit den vollständigen Quelldaten, prüft unabhängige Streckenabschnitte auf zu geringe Abstände und misst die Entfernung zu Gebäuden.
 - [landscape.py](landscape.py) liest die fertige Fahrlinie. Gelände, Ufer, Bäume, Nebenstraßen, Leuchten und die einfache Stadt liegen gemeinsam mit der App vor. Die ausführliche Beschreibung der [Fahrstrecke](../../src/grafenberg-course/README.md) und der [Szenerie](../../src/grafenberg/README.md) enthält Messwerte und Grenzen.
+- [streets.py](streets.py) erzeugt aus demselben Cache und dem Ergebnis von `landscape.py` die [Straßendaten](../../src/grafenberg/streets.json). Ohne `--check` wird nur diese Datei geschrieben. Nach einer Änderung der Fahrlinie oder der Reihenfolge von `sites.streets` erneut ausführen und die Abstände prüfen. Die Indizes der Nebenstraßen beziehen sich auf die quantisierten Stützpunkte in `sites.json`. Die Tabelle enthält keine Adressen.
 - [fronts.py](fronts.py) nutzt den [TWN1-Exporter](../twin/README.md). Der zusätzliche [Prüfsummensatz](twin.sha256) enthält 18 Indexdateien und 118 GLB-Kacheln einschließlich der Messstellen an den markanten Gebäuden. Für die straßennahen Fassaden werden 112 Kacheln ausgewertet. Das Skript ersetzt ausschließlich eindeutig zugeordnete Grundrisse. Es exportiert keine Adressen, Fotos als Einzeldateien oder sonstigen Sachattribute.
 
 ## Datengrundlage
@@ -32,3 +34,11 @@ Die Auszüge vom 27.12.2026 von [Geofabrik](https://download.geofabrik.de/europe
 Die [texturierten LoD2-Gebäude der Stadt Düsseldorf](https://duesseldorf.virtualcitymap.de/public/datasource-data/31cdc36b-6110-42c5-98c3-150940c98b7a/tileset.json) stammen aus dem vom [Vermessungs- und Katasteramt](https://www.duesseldorf.de/vermessung/3d-impressum) veröffentlichten Layer, Version `307309404745`, Abruf 28.12.2026. Gebäude und Luftbilder aus Düsseldorf in 3D, Landeshauptstadt Düsseldorf, Vermessungs- und Katasteramt, bearbeitet, DL-DE Zero 2.0.
 
 Die optionale Datei `public/grafenberg/ufer.bin` bleibt außerhalb von Git. Der Name folgt dem Düsseldorfer TWN1-Lader. Die lokale Ausgabe hat 8.630.148 Bytes und SHA-256 `19d4cc9f51b145911f0f163a935adca9392a1e20bfd98884e9bb2af9142a0e9d`. Die WebP-Kodierung kann je nach verwendeter libwebp-Version abweichen. Datei vor dem Start des Entwicklungsservers bzw. vor dem Build ablegen. Das bestehende Datenpaket behält seine eigenen Prüfsummen.
+
+## Straßenraum nachbauen
+
+`sections` enthält Änderungen am ganzzahligen Streckenmeter. Links und rechts beziehen sich auf die Fahrt, auch bei rückwärts verwendeten OSM-Wegen. Nach dem Meter stehen die beiden Fahrbahnhälften in Dezimetern, die beiden Gehwegbreiten und die Markierung (0 keine, 1 Leitlinie, 2 Radstreifen). Bei einer Einmündung steht −1 anstelle der Gehwegbreite. Dafür schneidet das Programm auf jeder Seite eine Messlinie 90 cm außerhalb der Fahrbahn mit den gepufferten Nebenstraßen. Die Breite wird über vier Meter geglättet. Die 3D-Streckenmeter berücksichtigen die Steigung.
+
+`widths` ergänzt die Nebenstraße am jeweiligen Index um Breite in Dezimetern und Zahl der darzustellenden Einbahnspuren. `links` enthält zusätzlich die Punkte kurzer Verbindungen und Abbiegespuren. `rails` speichert die Gleisachsen. Alle Grundrisse und Punkte sind Ost/Süd in Dezimetern, Winkel in Radiant. `yards` verwendet Anfang, Ende, Seite und Tiefe ab der Linie in Metern sowie die Grünkennung. `plots` unterscheidet Parkplätze, Inseln, Grün und Fußgängerflächen. In `furniture` kennzeichnen 0 bis 4 Poller, Papierkorb, Briefkasten, Radständer und Ampel.
+
+Das Programm prüft vor der Belegung ein Rechteck von 5,10 × 2,36 m pro Auto, auch gegen die vollständigen Fußwege, Bäume, Gebäude, Gleise, Straßenmöbel und bereits belegte Plätze. Zusätzliche Fußgänger erhalten ausschließlich freie Teilstücke der kartierten Wege. Die [Tests](../../src/grafenberg/streetLife.test.ts) prüfen die gerundeten Fahrzeuglagen, Querschnitte und die im Abstand von sechs Metern eingeschalteten Detailstufen. Für Korridor und Kamera erfasst die statische Prüfung vor dem ersten Update alle Fahrzeuge auf einmal. Nach dem Nachbau auch die [Zieltabellen](../../src/world/finishLine/README.md) für beide Gebäudemodelle neu vermessen.

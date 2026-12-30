@@ -4,6 +4,8 @@ import { surfaceAt } from '../grafenberg-course'
 import type { Circuit } from '../world/course'
 import { bakedSurface, disposeGroup, StreetObjects, Surface } from '../world/geometry'
 import { offset, type XYZ } from '../world/path'
+import { sections, crossings } from './streets.json'
+import { createField } from './field'
 import { grain } from './terrain'
 
 function urban(s: number) {
@@ -16,9 +18,26 @@ function urban(s: number) {
   )
 }
 
+/** Last change at or before this station. Left and right widths are independent
+ * because the riding line sits to the right of the OSM centreline. */
+export function profile(station: number) {
+  let lo = 0,
+    hi = sections.length
+  while (hi - lo > 1) {
+    const mid = (lo + hi) >> 1
+    if (sections[mid][0] <= station) lo = mid
+    else hi = mid
+  }
+  return sections[lo]
+}
+
 /** The riding line, finish and oncoming bikes share the same level four-metre strip.
  * Beyond it the material changes from paving to a gravel verge outside town. */
-export function createHillRoad(course: Circuit, manager?: T.LoadingManager) {
+export function createHillRoad(
+  course: Circuit,
+  manager?: T.LoadingManager,
+  ground = createField(course).ground,
+) {
   const root = new T.Group()
   root.name = 'Grafenberg · Fahrbahn'
   const asphalt = bakedSurface('asphalt', 0.23, manager, 0xc3c5c6)
@@ -34,12 +53,20 @@ export function createHillRoad(course: Circuit, manager?: T.LoadingManager) {
   // The posts start exactly at each surveyed end. Split the strip there too,
   // so even the first and last post of a bridge stand on its deck.
   const bands = course.sections(1.75, 3.8)
+  const kerb = new T.MeshStandardMaterial({
+    color: 0xbeb9ac,
+    roughness: 0.94,
+    side: T.DoubleSide,
+    vertexColors: true,
+  })
+  kerb.userData.roadLight = true
   for (const { from, to } of course.geography.spans) bands.push(course.at(from, 3.8), course.at(to, 3.8))
   bands.sort((a, b) => a.distance - b.distance)
   for (let from = 0; from < bands.length - 1; from += 384) {
     const road = new Surface(4),
       stones = new Surface(3),
       verge = new Surface(4),
+      curbs = new Surface(),
       paint = new Surface()
     for (let i = from; i < Math.min(from + 384, bands.length - 1); i++) {
       const a = bands[i],
@@ -50,8 +77,114 @@ export function createHillRoad(course: Circuit, manager?: T.LoadingManager) {
       const kind = surfaceAt(s)
       const lane = kind === 'paving' ? stones : kind === 'gravel' ? verge : road
       // Short transverse intervals keep the road level through banked S-bends.
-      lane.strip(a, b, -2, 0)
-      lane.strip(a, b, 0, 2)
+      const pa = profile(a.distance),
+        pb = profile(b.distance),
+        section = profile(s)
+      for (const sign of [-1, 1]) {
+        const col = sign < 0 ? 1 : 2
+        const wa = pa[col] / 10,
+          wb = pb[col] / 10
+        const r = sign * wa,
+          t = sign * wb
+        lane.quad(
+          offset(a, 0),
+          offset(a, r),
+          offset(b, t),
+          offset(b, 0),
+          0,
+          a.distance,
+          r,
+          b.distance - a.distance,
+        )
+        const walk = section[col + 2] / 10
+        const mouth = walk < 0 && !bridge
+        const apron = walk > 0 && !bridge
+        const outer = (w: number) =>
+          sign *
+          (bridge
+            ? 3.8
+            : mouth
+              ? Math.max(4.65, w + 0.5)
+              : apron
+                ? w + walk
+                : w + (built && w === 2 ? 1.75 : 0.5))
+        const ra = outer(wa),
+          rb = outer(wb)
+        const h = apron ? 0.075 : 0
+        const edgeAt = (p: typeof a, lateral: number) => {
+          const q = offset(p, lateral)
+          if (!bridge)
+            q.y = mouth
+              ? ground(q.x, q.z) + 0.046
+              : apron
+                ? Math.max(q.y, ground(q.x, q.z) + 0.12)
+                : q.y - 0.065
+          return q
+        }
+        const u = edgeAt(a, ra),
+          v = edgeAt(b, rb)
+        const top = apron ? 0.16 * sign : 0
+        if (apron) {
+          curbs.vertical(
+            offset(a, r, h),
+            offset(a, r),
+            offset(b, t),
+            offset(b, t, h),
+            a.distance,
+            b.distance,
+            0.68,
+          )
+          curbs.quad(
+            offset(a, r, h),
+            offset(a, r + top, h),
+            offset(b, t + top, h),
+            offset(b, t, h),
+            r,
+            a.distance,
+            top,
+            b.distance - a.distance,
+          )
+        }
+        const side = mouth ? road : apron || bridge || (built && wa === 2) ? stones : verge
+        side.quad(
+          offset(a, r + top, h),
+          u,
+          v,
+          offset(b, t + top, h),
+          r + top,
+          a.distance,
+          ra - r - top,
+          b.distance - a.distance,
+          mouth ? 1 : 0.87,
+        )
+        if (!mouth)
+          side.quad(
+            u,
+            offset(a, ra + sign * 0.2, -0.23),
+            offset(b, rb + sign * 0.2, -0.23),
+            v,
+            ra,
+            a.distance,
+            0.2,
+            b.distance - a.distance,
+            0.6,
+          )
+        if (!mouth && kind === 'asphalt' && s > 5100 && s < 7880)
+          paint.quad(
+            offset(a, r - sign * 0.21, 0.009),
+            offset(a, r - sign * 0.1, 0.009),
+            offset(b, t - sign * 0.1, 0.009),
+            offset(b, t - sign * 0.21, 0.009),
+            0,
+            a.distance,
+            0.11,
+            b.distance - a.distance,
+          )
+      }
+      if (kind === 'asphalt' && section[3] >= 0 && section[4] >= 0) {
+        if (section[5] === 1 && i % 5 < 2) paint.strip(a, b, -0.76, -0.64, 0.009)
+        if (section[5] === 2) paint.strip(a, b, 0.42, 0.55, 0.009)
+      }
       if (bridge) {
         stones.strip(a, b, 3.8, -3.8, -0.36, -0.36, 0.5)
         for (const p of [a, b]) {
@@ -77,18 +210,35 @@ export function createHillRoad(course: Circuit, manager?: T.LoadingManager) {
             0.6,
           )
       }
-      const side = built ? stones : verge
-      const width = bridge ? 3.8 : built ? 3.75 : 2.5
-      const drop = bridge ? 0 : -0.065
-      side.strip(a, b, -width, -2, drop, 0, 0.79, 1)
-      side.strip(a, b, 2, width, 0, drop, 1, 0.79)
-      for (const sign of [-1, 1]) {
-        side.strip(a, b, sign * width, sign * (width + 0.27), drop, -0.22, 0.75, 0.49)
-        // White edge lines on the ascent and descent of the K 7.
-        if (kind === 'asphalt' && s > 5100 && s < 7880)
-          paint.strip(a, b, sign * 1.86, sign * 1.94, 0.008)
+    }
+    for (const [s, zebra] of crossings) {
+      if (s < bands[from].distance || s >= bands[Math.min(from + 384, bands.length - 1)].distance)
+        continue
+      const [, left, right] = profile(s)
+      const width = (left + right) / 10
+      const count = Math.floor(width / (zebra ? 1 : 0.7))
+      const step = width / count
+      for (let k = 0; k < count; k++) {
+        const r = -left / 10 + (k + 0.5) * step
+        for (const [a, b] of zebra
+          ? [
+              [-1.6, 0],
+              [0, 1.6],
+            ]
+          : [
+              [-1.6, -1.45],
+              [1.45, 1.6],
+            ])
+          paint.strip(
+            course.at(s + a, 3.8),
+            course.at(s + b, 3.8),
+            r - step * 0.25,
+            r + step * 0.25,
+            0.014,
+          )
       }
     }
+    curbs.build(root, kerb, 'Bordsteine')
     road.build(root, asphalt, 'Asphalt')
     stones.build(root, paving, 'Pflaster')
     verge.build(root, gravel, 'Bankett')

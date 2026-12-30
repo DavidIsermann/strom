@@ -8,6 +8,8 @@ import { aragTower } from '../arag'
 import { oldTown } from '../margareta/streets'
 import { margareta } from '../margareta'
 import { loadTwin } from '../twin'
+import { parking } from '../grafenberg/parking'
+import { streetLife } from '../grafenberg/streetLife'
 import { townspeople } from '../grafenberg/people'
 import { createField } from '../grafenberg/field'
 import { createCyclingLife } from '../cycling-life'
@@ -34,7 +36,7 @@ export async function grafenberg(
     const field = createField(course)
     stages.push(await landscape(field, step))
     await step('route')
-    stages.push(createHillRoad(course, manager))
+    stages.push(createHillRoad(course, manager, field.ground))
     await step('buildings')
     // The Rhine's surveyed openings have no connection to this atlas.
     // Replace blocks only after the optional file has decoded successfully.
@@ -63,6 +65,9 @@ export async function grafenberg(
     stages.push(waldstadion())
     stages.push(streetLights(course, field.ground))
     stages.push(furniture(course, field.ground, sites))
+    await step()
+    stages.push(streetLife(course, field))
+    stages.push(parking(field.ground))
     await step()
     stages.push(woodland(field))
     await step('people')
