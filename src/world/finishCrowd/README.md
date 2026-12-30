@@ -45,7 +45,7 @@ Grundlage der Ausschnitte sind die Daten der [OpenStreetMap-Mitwirkenden](https:
 
 Die [Stichprobe](./crowd.test.ts) beginnt bei 3 m und prüft alle 37 m mit dem vollständigen Datenpaket. Die nächste Tabelle zeigt den Gewinn durch die Einzelplätze alle 17 m.
 
-Für die Seentour ergaben sich bei 1.522 Zielen im Abstand von 17 m ab Meter 3 an 61,4 % aller Stellen acht Personen, an 3,7 % drei bis sieben und an 34,9 % keine.
+Für die Seentour ergaben sich bei 1.522 Zielen im Abstand von 17 m ab Meter 3 an 48,5 % aller Stellen acht Personen, an 15,4 % drei bis sieben und an 36,1 % keine.
 
 | Ziele mit mindestens drei Personen | nur Streifen | mit Einzelplätzen |
 | ---------------------------------- | ------------ | ----------------- |
