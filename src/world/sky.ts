@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { baseOnly } from '../pack'
 import { loadPanorama } from './skyPanorama'
 
 export type LightMode = 'day' | 'sunset' | 'dusk'
@@ -164,7 +165,7 @@ export function createSky(
     uniforms.hasAtlas.value = false
     // Both evening modes use the same HDR. Reuse an in-flight decode even
     // if the rider has clicked through all three modes before it finishes.
-    if (pending.has(panorama)) return
+    if (baseOnly || pending.has(panorama)) return
     pending.add(panorama)
     loadPanorama(
       '/materials/' + panorama + '.hdr',
@@ -180,7 +181,14 @@ export function createSky(
         uniforms.cloudAtlas.value?.dispose()
         uniforms.cloudAtlas.value = texture
         uniforms.hasAtlas.value = true
-        scene.environment = texture
+        // Sampling the sky works without float attachments. Three r188 also
+        // renders an RGBA16F cube map if we use it for environment lighting.
+        if (
+          renderer.extensions.has('EXT_color_buffer_float') ||
+          renderer.extensions.has('EXT_color_buffer_half_float')
+        ) {
+          scene.environment = texture
+        }
         loaded = panorama
       },
       () => {

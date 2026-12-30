@@ -29,7 +29,7 @@ Die Haxterberg-Wertung endet auf der ersten Kuppe. Bis zum höchsten Punkt der R
 - Der Ursprung liegt bei 51,723106° N und 8,751818° E. X wächst nach Osten mit 69.130 m je Längengrad, Z nach Süden mit 111.260 m je Breitengrad. Y entspricht der NHN-Höhe in Metern minus 100. Die Alme erhält ein eigenes Gefälle.
 - [data.json](data.json) enthält 7.008 Punkte in Millimeterdifferenzen, acht Brückenabschnitte, die Alme und die sechs Fahrbahnachsen der A 33 und B 64. Die Rundengrenze ist eine reguläre Kante. [Path](../world/path.ts) schließt sie ohne doppelten Startpunkt. [index.ts](index.ts) ordnet 21 Einstiege zu.
 - Die [Karte](../cartography/paderborn.ts) lädt getrennt von der [3D-Szene](../world/paderborn.ts). Die Szene verwendet [7.374 Gebäudeteile aus LoD2 und OSM](../../tools/paderborn-city/README.md), ohne Datenpaket 5.461 einfache Häuser, 381 Abschnitte von Nebenstraßen und 48.288 gemessene Bäume und Sträucher. Bäume, Hecken und Boden beschreibt [ein eigenes Modul](../paderborn/vegetation/README.md). Sie funktioniert auch ohne das große Datenpaket.
-- Die drei [Menüfilme und ihre Standbilder](../../tools/welcome/README.md#paderborn) sind optional. Ohne sie zeigen Menü und Rückblick eine Grafik mit dem Höhenprofil der Runde. Die Streckenwahl lädt keine 3D-Welt.
+- Die Mac-App und das Datenpaket 0.1.2 enthalten die drei [Menüfilme und ihre Standbilder](../../tools/welcome/README.md#paderborn). Ohne sie zeigen Menü und Rückblick eine Grafik mit dem Höhenprofil der Runde. Die Streckenwahl lädt keine 3D-Welt.
 
 ### Messwerte und Annäherungen
 
@@ -77,14 +77,14 @@ COURSES=haxterberg STEP=0.25 SIGHT=1 WIDTH=1280 HEIGHT=720 DPR=1 npm run test:ri
 
 ## Fahrprüfung
 
-Gemessen am 29.12.2026 in Chrome auf einem Mac mit Apple M1 und 8 GB, dem Zielrechner, mit vollständigem Datenpaket und automatischer Bildqualität. Die beschleunigte Fahrt mit 177 W umfasst je eine komplette Runde mit 12.683 Bildern.
+Gemessen am 29.12.2026 in Chrome auf der [Zielplattform](../../AGENTS.md#graphics-budget) mit vollständigem Datenpaket und automatischer Bildqualität. Die beschleunigte Fahrt mit 177 W umfasst je eine komplette Runde mit 12.683 Bildern.
 
 | Licht     | Fenster        | Bilder pro Sekunde | 95. Perzentil | Bilder über 33 ms | Längstes Bild |
 | --------- | -------------- | -----------------: | ------------: | ----------------: | ------------: |
 | Tag       | 1280 × 720, 1× |              59,99 |       16,7 ms |                 1 |         67 ms |
 | Dämmerung | 1440 × 820, 2× |              59,97 |       16,7 ms |                 1 |         83 ms |
 
-An der dichtesten Stelle sind es 305 Zeichenaufrufe und 1,23 Millionen Dreiecke. Rechnet nebenher ein anderes Programm, kann es kurz haken. Abendlicht (`LIGHT=sunset`) wurde nur vor dem Ausbau der Szene gemessen, auf einem M1 Pro mit 16 GB.
+An der dichtesten Stelle sind es 305 Zeichenaufrufe und 1,23 Millionen Dreiecke. Rechnet nebenher ein anderes Programm, kann es kurz haken. Abendlicht (`LIGHT=sunset`) wurde nur vor dem Ausbau der Szene auf abweichender Hardware gemessen.
 
 Die Verfolgerkamera sah das Rad am 29.12.2026 bei Tageslicht in allen 12.683 Bildern einer Runde frei und vollständig (`SIGHT=1`). Die Korridorprüfung vergleicht die Szene mit und ohne Paket. Für beide Varianten werden Ziellinie und Zuschauer entlang des Kurses geprüft.
 

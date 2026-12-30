@@ -22,7 +22,8 @@ Most READMEs and notes are in German. New ones may be in English. Read the READM
 
 ```sh
 npm ci
-npm run assets:sync   # terrain, city models and films, about 340 MB
+npm run assets:sync   # optional published pack, about 393 MB
+npm run assets:check  # add -- --current to require the full development pack
 npm run dev           # development server on port 5187
 npm run build         # type check and production build
 npm test              # unit tests
@@ -34,7 +35,7 @@ Port 5190 is the app people ride with. Never stop it, restart it or test against
 
 ## Working rules
 
-- One branch and one worktree per task. Keep changes small.
+- Use a branch and a worktree per task, starting from the public main branch. Follow [Contributing](CONTRIBUTING.md). Keep changes small.
 - Format with Prettier. Reuse what is there before you add something, and avoid new dependencies.
 - Every text in the interface exists in German and English: `t('Deutsch', 'English')`.
 - Route IDs such as `city` or `havel` are stored in saved rides. Never rename them.
@@ -63,6 +64,7 @@ The target is an Apple M1 with 8 GB of memory: 60 frames per second in the pictu
 
 - Use open data only. No tracing from Google Maps, Street View or other closed services.
 - Never commit credentials, GPS tracks, training files, Bluetooth IDs, private addresses or local paths.
+- Keep hostnames, hardware inventories, per-machine logs and personal ride measurements out of public commits, release downloads and site files. Check embedded metadata too. Document the test method and the relevant results.
 - Rendered pictures, films and large binaries stay out of Git.
 - The app sends nothing to map servers while riding. Keep it that way.
 - Treat downloaded survey data as read-only. Write results into your own new folder in `.cache/`, and delete only what you created yourself.
