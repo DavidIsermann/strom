@@ -10,6 +10,10 @@ Die 1.035 Punkte der ungerundeten Wegekette ergeben 26.468,83 m. [seentour.py](.
 
 Die 6.810 endgültigen Stützpunkte haben rund 3,80 m Abstand. Bei 95 % der Punkte beträgt der Abstand zur ursprünglichen Wegekette höchstens 2,26 m. Am größten ist er mit 12,83 m bei km 21,20 am Zugang zum Auenpark. Der kleinste Kurvenradius liegt bei etwa 15 m bei km 21,86. Die erste und letzte Kante am Maspernplatz sind je rund 3,80 m lang. Der [Nahttest](seentour.test.ts) misst zusätzlich Radius und Höhenwechsel der versetzten Linie sowie Blick- und Zielpunkte aller vier Fahrkameras im Bereich von 38 m vor und nach dem Start. Eine 22-sekündige Fahrt aus der Verfolgerperspektive überquert den Start von km 25,793 bis 90 m in die neue Runde.
 
+Vor engen Kurven wie hinter Schloss Neuhaus bei km 21,86 bremst das virtuelle Rad wie am Haxterberg.
+Die [Kurvengrenze](../world/cornerSpeed.ts) richtet sich nach dem Radius und gilt auch für die
+Zielprognose und beim Fortsetzen einer Fahrt. Die Leistung der Rolle bleibt davon unberührt.
+
 ## Quellen
 
 | Grundlage                                                                                                                                            | Stand und Verwendung                                                                                                                                                                                                          |

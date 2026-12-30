@@ -90,10 +90,9 @@ export class Circuit extends Path {
   gradeAt = (distance: number) => this.grade(distance)
 
   private corners?: (distance: number) => number
-  /** Brakes ahead of tight bends. Only the Haxterberg has a hairpin below a 13 % descent.
-   * The other loops stay without a limit, so their recorded rides replay unchanged. */
+  /** Keep the original four loops unchanged so saved rides replay at their recorded speed. */
   get limitAt() {
-    if (this.id === 'haxterberg') this.corners ??= cornerSpeed(this)
+    if (this.id === 'haxterberg' || this.id === 'seentour') this.corners ??= cornerSpeed(this)
     return this.corners
   }
 
