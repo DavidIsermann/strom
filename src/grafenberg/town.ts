@@ -543,15 +543,16 @@ async function streetNetwork(
   }
   for (const [dm, lanes, ...points] of links) street(dm / 10, lanes, points)
   const white = new T.MeshStandardMaterial({ color: 0xe8e5db, side: T.DoubleSide })
+  const pathGrain = grain(251, 0.51)
   const sand = new T.MeshStandardMaterial({
     color: 0xb9ac91,
-    map: grain(251, 0.51),
+    map: pathGrain,
     side: T.DoubleSide,
     roughness: 0.92,
   })
   // Junctions use the identical asphalt and normals. Attach them to the
   // road for single ownership and disposal, but cull with the local network.
-  const network = duesselBridges(root, surface)
+  const network = duesselBridges(root, surface, pathGrain)
   if (road.junction) network.push(...knittkuhl(field, road.root, road.asphalt, road.junction))
   for (const { roads, paths, dividers } of patches.values()) {
     for (const update of [
