@@ -1,4 +1,5 @@
 import { gardenPlants } from './allotments'
+import { duesselBanks } from './duesselBanks'
 import { gallberg } from './gallberg'
 import { approachTrees } from '../wolfsaap/pastures'
 import { surface } from './groundContact'
@@ -141,7 +142,12 @@ export async function woodland(field: Field, signal?: AbortSignal): Promise<Stag
   for (const [x, z, height] of shrubs) open.push({ x, z, height, y: ground(x, z) - 0.16, kind: 'bush' })
   const stand = await growTrees(forest, signal, { solidWood: true })
   stand.root.name = 'Grafenberg · Laubwald'
-  open.push(...approachTrees(ground), ...gallberg(ground), ...gardenPlants(field))
+  open.push(
+    ...approachTrees(ground),
+    ...gallberg(ground),
+    ...gardenPlants(field),
+    ...duesselBanks(field),
+  )
   const avenues = createTrees(open)
   avenues.root.name = 'Grafenberg · Alleen und Gehölze'
   return [stand, avenues]
