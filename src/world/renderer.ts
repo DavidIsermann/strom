@@ -37,7 +37,7 @@ export interface Stage {
   /** Counts changes of their brightness that the mirror must follow at rest. */
   readonly reflectionRevision?: number
   setDusk?(enabled: boolean): void
-  update(x: number, z: number, timeSeconds: number, distanceM?: number): void
+  update(x: number, z: number, timeSeconds: number, distanceM?: number, motion?: Motion): void
   dispose(): void
 }
 
@@ -56,6 +56,7 @@ export interface WorldOptions {
 export interface Motion {
   companion?: CompanionMotion | null
   worldSeconds?: number
+  tramStation?: number
   rideSeconds?: number
   finish?: FinishPlace | null
   distanceM: number
@@ -378,7 +379,7 @@ export async function createWorld(
     )
     let passage = 0
     for (const part of stages) {
-      part.update(p.x, p.z, motion.worldSeconds ?? elapsed, s)
+      part.update(p.x, p.z, motion.worldSeconds ?? elapsed, s, motion)
       passage = Math.max(passage, part.sidePass ?? 0)
     }
     const reduced = reduceMotion || options.scenicCamera === false

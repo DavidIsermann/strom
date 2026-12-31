@@ -32,7 +32,9 @@ Pausen oder längere Aufenthalte im Menü zählen dabei nie als Trainingszeit.
 Auf der Grafenberger Allee verwenden die [Bahn und ihr Ton](../grafenberg/tramMotion.ts)
 denselben Auslöser bei 3.400 m. Die vier Drehgestelle liefern Abstand, Seitenlage
 und relative Geschwindigkeit für das synthetische Rollgeräusch bis 150 m.
-Der Fahrtbeginn wird auch bei stummem Ton erfasst. Nach einem Einstieg hinter dem
+Die Fahrt hält die Abfahrtszeit auch bei stummem Ton und verborgenem Tab fest.
+Bild und Ton lesen sie nach einer Pause oder einem Neuaufbau der Szene wieder aus.
+Nach einem Einstieg hinter dem
 Auslöser bleibt die geschätzte Bewegung bis zur nächsten Anfahrt stumm.
 
 An der Oberkasseler Brücke in Düsseldorf zieht die Bahn mit leisem

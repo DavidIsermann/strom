@@ -90,10 +90,10 @@ export function tram(course: Circuit, field: Field): Stage {
   return {
     root,
     setDusk: dusk.setDusk,
-    update(x, z, time, distance) {
+    update(x, z, time, distance, motion) {
       root.visible = (x - centre.x) ** 2 + (z - centre.z) ** 2 < visible ** 2
       if (!root.visible) return
-      pose(clock(distance ?? course.project({ x, z }).distance, time).station)
+      pose(motion?.tramStation ?? clock(distance ?? course.project({ x, z }).distance, time).station)
       const range = (mesh.position.x - x) ** 2 + (mesh.position.z - z) ** 2
       mesh.castShadow = mesh.receiveShadow = range < shadow ** 2
       show(range < saloon ** 2)

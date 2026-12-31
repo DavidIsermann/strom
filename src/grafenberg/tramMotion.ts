@@ -1,3 +1,4 @@
+import type { Circuit } from '../world/course'
 import { clamp, Path, wrap } from '../world/path'
 import { rails } from './streets.json'
 
@@ -35,28 +36,52 @@ function motion(seconds: number) {
   return { station, speed }
 }
 
-/** One clock per scene or ride. Interpolate the trigger between updates
- * of different cadence. After a seek only the picture uses an estimate. */
-export function tramClock(length: number) {
+/** Only the ride observes the approach. A late picture or a reopened
+ * audio output can sample the run without changing its departure. */
+function tramService(length: number) {
   let departure: number | undefined
   let previous = 0,
     lastTime = -Infinity,
     observed = false
-  return (distance: number, seconds: number) => {
+  function observe(distance: number, seconds: number, stepSeconds?: number) {
     const s = wrap(distance, length)
-    const dt = seconds - lastTime
+    // A real integration step can span a throttled tab or follow a pause.
+    // Only standalone frames need a time limit to distinguish a seek.
+    const dt = stepSeconds ?? seconds - lastTime
     const advance = distance - previous
-    if (s < approach || dt < 0 || advance < 0 || advance > s + 1e-6) {
+    const sameLap = advance >= 0 && advance <= s + 1e-6 && seconds >= lastTime
+    if (s < approach || !sameLap) {
       departure = undefined
       observed = false
     }
     if (departure === undefined && s >= approach) {
-      const crossed = advance > s - approach && dt >= 0 && dt < 2 && advance <= 40 * dt
+      const crossed =
+        sameLap && advance > s - approach && (stepSeconds !== undefined || dt < 2) && advance <= 40 * dt
       observed = s === approach || crossed
       departure = seconds - (s - approach) * (crossed ? dt / advance : 1 / nominalRiderSpeed)
     }
     previous = distance
     lastTime = seconds
+  }
+  function at(seconds: number) {
     return { ...motion(departure === undefined ? 0 : seconds - departure), observed }
+  }
+  return { observe, at }
+}
+
+/** Starting or recovering beyond the trigger gives a silent estimate. */
+export function rideTram(course: Circuit, distance: number, seconds: number) {
+  if (course.id !== 'grafenberg') return
+  const service = tramService(course.length)
+  service.observe(distance, seconds)
+  return service
+}
+
+/** Standalone scenes and offline audio have only their own frames to go by. */
+export function tramClock(length: number) {
+  const service = tramService(length)
+  return (distance: number, seconds: number) => {
+    service.observe(distance, seconds)
+    return service.at(seconds)
   }
 }
