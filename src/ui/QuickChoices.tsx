@@ -2,7 +2,10 @@ import { useEffect, useState } from 'react'
 import { t } from '../i18n'
 import type { Workout } from '../training/session'
 import { personalBands, pulseBandOrder, type PulseBand } from '../training/pulseBands'
-import { pulseHistory } from '../training/pulseHistory'
+import { expectedWatts, hasOwnWatts, validLimit } from '../training/plannedTraining'
+import { pulseHistory, type PulseForecast } from '../training/pulseHistory'
+import { validPulseTarget } from '../training/pulse'
+import { signalBounds } from '../workout'
 import { easyStart } from '../workout/program'
 import { Clock, Heartbeat, Lightning, SlidersHorizontal } from './icons'
 import {
@@ -10,47 +13,77 @@ import {
   chooseDuration,
   createSetup,
   editSetup,
+  repeatSetup,
   selectBand,
+  takeSuggestion,
   type SetupField,
   type PlanSetup,
 } from './planSetup'
+import { forecastSource } from './forecastText'
 import { phaseLabel, type PlanDraft } from './trainingEditor'
 
 /** One draft per mode. Going back and forth must not throw away typed values or read
  * another ride after the history search has been cancelled. */
 export function usePlanSetup(ride: Workout, kind: 'free' | 'power' | 'pulse') {
   const bands = personalBands(ride.profile)
-  const [values, set] = useState(() => ({
-    pulse: createSetup('pulse', bands, ride.plannedWorkout, ride.plannedLimit, ride.plannedChoice),
-    power: createSetup('power', bands, ride.plannedWorkout, ride.plannedLimit, ride.plannedChoice),
-  }))
+  const [values, set] = useState(() => {
+    const {
+      plannedWorkout: plan,
+      plannedLimit: limit,
+      plannedChoice,
+      plannedForecast,
+      lastTraining,
+    } = ride
+    const open = (kind: 'pulse' | 'power') => {
+      if (plan?.main.goal.kind !== kind) return repeatSetup(kind, bands, lastTraining)
+      return ride.repeatsTraining && plannedChoice
+        ? repeatSetup(kind, bands, { plan, limit, choice: plannedChoice, forecast: plannedForecast })
+        : createSetup(kind, bands, plan, limit, plannedChoice, plannedForecast)
+    }
+    return { pulse: open('pulse'), power: open('power') }
+  })
+  /** What the rides say about the range on screen. `forecast` is absent if they say nothing. */
+  const [found, setFound] = useState<{ range: string; forecast?: PulseForecast }>()
   const [expanded, expand] = useState(false)
   const setup = kind === 'free' ? undefined : values[kind]
-  const band = kind === 'pulse' && !setup?.keepWatts ? setup?.band : undefined
-  const min = band && bands[band]?.min
-  const max = band && bands[band]?.max
+  // A half-typed limit is below any usable pulse or above the other limit, so it starts no search.
+  const typed = kind === 'pulse' && setup ? { min: +setup.draft.min, max: +setup.draft.max } : undefined
+  const target = validPulseTarget(typed)
+  const usable = target && target.min >= signalBounds.minControlBpm
+  const min = usable && target.min
+  const max = usable && target.max
+  const range = min + '–' + max
   useEffect(() => {
-    if (!band || !min || !max) return
+    if (!min || !max) return
     const controller = new AbortController()
     void pulseHistory(ride.journal, { min, max }, controller.signal)
-      .then((result) => {
-        if (!result || controller.signal.aborted) return
+      .then((forecast) => {
+        if (controller.signal.aborted) return
+        setFound({ range, forecast })
         set((previous) => {
-          if (previous.pulse.band !== band) return previous
-          return { ...previous, pulse: applyHistory(previous.pulse, result) }
+          const { draft } = previous.pulse
+          if (+draft.min !== min || +draft.max !== max) return previous
+          return { ...previous, pulse: applyHistory(previous.pulse, forecast) }
         })
       })
       .catch(() => {
         /* The local history is optional. The displayed starting values still work. */
       })
     return () => controller.abort()
-  }, [ride, band, min, max])
+  }, [ride, range, min, max])
   function adjust(change: (current: PlanSetup) => PlanSetup) {
     if (kind !== 'free') set((before) => ({ ...before, [kind]: change(before[kind]) }))
   }
+  const known = found?.range === range ? found : undefined
+  const offer = known?.forecast
   return {
     setup,
     bands,
+    /** The search is over and no ride fits, so the watts are the cautious defaults. */
+    unknown: !!known && !offer && !!setup && !hasOwnWatts(setup),
+    /** Only offered while other watts are in the form. */
+    offer: offer?.watts === setup?.forecast?.watts ? undefined : offer,
+    take: () => offer && adjust((s) => takeSuggestion(s, offer)),
     expanded,
     expand,
     pick(index: PulseBand) {
@@ -62,7 +95,15 @@ export function usePlanSetup(ride: Workout, kind: 'free' | 'power' | 'pulse') {
   }
 }
 
-export function TrainingOutline({ draft, first }: { draft: PlanDraft; first?: number }) {
+export function TrainingOutline({
+  draft,
+  first,
+  expected,
+}: {
+  draft: PlanDraft
+  first?: number
+  expected?: number
+}) {
   const pulse = draft.kind === 'pulse'
   return (
     <section className="training-outline" aria-label={t('Trainingsabschnitte', 'Training sections')}>
@@ -88,7 +129,9 @@ export function TrainingOutline({ draft, first }: { draft: PlanDraft; first?: nu
                   {!watts
                     ? t('Frei', 'Free')
                     : key === 'main' && pulse
-                      ? 'Start ' + watts + ' W'
+                      ? expected
+                        ? '≈ ' + expected + ' W'
+                        : 'Start ' + watts + ' W'
                       : key === 'warmup' && pulse
                         ? (initial === +watts ? '' : initial + ' → ') + watts + ' W'
                         : key === 'cooldown'
@@ -113,9 +156,9 @@ export function QuickChoices({
   more: boolean
   onChange: () => void
 }) {
-  const { setup, bands, pick, duration, expand, expanded } = editor
+  const { setup, bands, pick, duration, expand, expanded, unknown, offer, take } = editor
   if (!setup) return null
-  const { draft, band, limit } = setup
+  const { draft, band, limit, forecast } = setup
   const total = Number(draft.main) + Number(draft.warmup) + Number(draft.cooldown)
   const pulse = draft.kind === 'pulse'
   const other = Number(draft.warmup) + Number(draft.cooldown)
@@ -173,7 +216,12 @@ export function QuickChoices({
         ))}
         <small>min</small>
       </div>
-      {!more && <TrainingOutline draft={draft} />}
+      {!more && (
+        <TrainingOutline
+          draft={draft}
+          expected={forecast && expectedWatts(forecast, validLimit(+limit) ? +limit : undefined)}
+        />
+      )}
       <div className="plan-tuning">
         <button
           className="plan-text"
@@ -193,13 +241,20 @@ export function QuickChoices({
             Max. {limit} W
           </span>
         )}
-        {setup.rides && (
-          <small>
-            {setup.rides === 1
-              ? t('Aus einer Fahrt', 'Based on one ride')
-              : t('Aus ', 'Based on ') + setup.rides + t(' Fahrten', ' rides')}
-          </small>
+        {offer && (
+          <button
+            className="plan-text"
+            type="button"
+            onClick={() => {
+              take()
+              onChange()
+            }}
+          >
+            {t('Vorschlag ≈ ', 'Suggestion ≈ ')}
+            {offer.watts} W
+          </button>
         )}
+        {pulse && (forecast || unknown) && <small>{forecastSource(forecast)}</small>}
       </div>
     </>
   )

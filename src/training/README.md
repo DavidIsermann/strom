@@ -27,6 +27,36 @@ nach einer Profiländerung.
 Dieser leistungsbasierte Wert fließt in keine Pulsanzeige ein. Die bisherigen
 Formate für Journal, CSV und TCX bleiben lesbar.
 
+## Prognose für ein Pulsziel
+
+[pulseHistory.ts](pulseHistory.ts) schätzt aus den eigenen Fahrten, wie viel Watt ein Pulsbereich
+voraussichtlich braucht. Alles bleibt auf dem Gerät. Die Werte füllen nur das Formular und ersetzen
+nie die Freigabe.
+
+| Schritt      | Regel                                                                                                                                                                              |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Auswahl      | Bis zu 25 gespeicherte Fahrten mit der Rolle aus den letzten 90 Tagen, davon die 3 neuesten passenden                                                                              |
+| Abschnitte   | Mindestens 10 Minuten ruhige Leistung mit Puls ohne Lücke. Die ersten 2 Minuten entfallen, danach zählen höchstens 20, weil der Puls später driftet                                |
+| Umrechnung   | Zur Mitte der Zone: +1 W je fehlendem und −2 W je überzähligem bpm                                                                                                                 |
+| Vorrang      | Fahrten in der Zone. Neuere Fahrten bis 10 bpm darunter können das Ergebnis nur anheben. Ohne Fahrt in der Zone zählen alle bis 10 bpm daneben                                     |
+| Ergebnis     | Unterer Median, auf 5 W gerundet. Obergrenze 15 % darüber, mindestens 10 W. Cooldown bei der Hälfte                                                                                |
+| Grobe Werte  | Lag der Puls immer mehr als 10 bpm unter der Zone, zählt die nächstgelegene Fahrt (`rough`), höchstens 25 W über ihrer Leistung. So kann ein falsch messender Gurt wenig anrichten |
+| Keine Angabe | Bei Fahrten, die nur weit über der Zone lagen, oder ohne ruhigen Abschnitt                                                                                                         |
+
+Die Umrechnung ist eine vorsichtige technische Annahme und keine Aussage über den Körper. Sie nähert
+sich über mehrere Fahrten an. Der Hauptteil beginnt direkt mit der Prognose, weil die Pulsregelung die
+Leistung innerhalb der Zone stehen lässt. `pulseHistory.test.ts` fährt dazu mehrere Fahrten
+nacheinander mit der echten Regelung und einem einfachen, erfundenen Pulsmodell. Das belegt das
+Zusammenspiel, nicht die Genauigkeit bei echten Menschen.
+
+[plannedTraining.ts](plannedTraining.ts) speichert das letzte Training unter `strom.last-training.1` im
+`localStorage`, sobald es wirklich gefahren wird. Nur ein so übernommenes Training (`repeat`) bekommt
+auf der Startseite neue Watt. Von Hand eingetragene Werte bleiben, die übrigen folgen weiter den
+Fahrten. Eine eigene Startleistung schaltet die Prognose für diesen Plan ab. Was für diese Fahrt
+übernommen wurde, ändert sich nicht mehr. Demofahrten übernehmen das letzte Training nicht.
+`Session.forecastW` hält die gezeigte Erwartung fest, [forecastResult.ts](forecastResult.ts) vergleicht
+sie mit dem Hauptteil des ersten Plans.
+
 ## Rückblick aus dem lokalen Journal
 
 `Playback` in [replay.ts](replay.ts) verwendet die vollständigen Sekunden aus
