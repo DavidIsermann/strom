@@ -8,7 +8,7 @@ import { bakedSurface, bakedVariants, disposeGroup, StreetObjects, Surface } fro
 import { clamp, mix, offset, type XYZ } from '../world/path'
 import { sections, crossings } from './streets.json'
 import { createField } from './field'
-import { b7Openings } from './b7Crossings'
+import { b7Openings, knittkuhlDashes } from './b7Crossings'
 import { bergischeLandstrasse, cycleCrossings, pathTint } from './landstrasse'
 import { grain } from './terrain'
 import { cycleColour, cycleDashes, moersenbroich } from './moersenbroich'
@@ -658,7 +658,10 @@ export function createHillRoad(
         // Where the surround is also asphalt, a pale skirt would paint
         // a false kerb across the junction.
         const skirt = sign > 0 && ((s >= 11450 && s < 11455) || (s >= 9806 && s < 9851)) ? 0.015 : 0.2
-        const outerFace = (side: Surface) => (side === road && !followLane ? curbs : side)
+        const atKnittkuhlCrossing = sign > 0 && s >= 14485 && s < 14493
+        if (atKnittkuhlCrossing) knittkuhlDashes(paint, a, b, u, v)
+        const outerFace = (side: Surface) =>
+          side === road && !followLane && !atKnittkuhlCrossing ? curbs : side
         if (!mouth && !bridge)
           strip(
             outerFace(sideA),

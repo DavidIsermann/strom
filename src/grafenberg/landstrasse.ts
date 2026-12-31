@@ -182,7 +182,9 @@ export function bergischeLandstrasse(
   }
   const r = 2.42 + u.grass
   road.quad(u.gutter, u.join, v.join, v.gutter, -r, s, r - u.outer, length)
-  curbs.quad(u.join, u.skirt, v.skirt, v.join, 0, s, 0.2, length, 0.14)
+  // The side face is visible across the bend at the signal crossing.
+  if (opening?.asphaltSkirt) road.quad(u.join, u.skirt, v.skirt, v.join, 0, s, 0.2, length, 0.6)
+  else curbs.quad(u.join, u.skirt, v.skirt, v.join, 0, s, 0.2, length, 0.14)
   // The parallel parking bays break at the driveway mouths. Follow
   // the camber of the apron instead of painting on the path plane.
   const parking = (mid >= 11170 && mid < 11202) || (mid >= 11286 && mid < 11400)
