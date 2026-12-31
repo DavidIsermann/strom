@@ -630,5 +630,5 @@ Messung am 31.12.2026 mit detaillierten Gebäuden, neuem Straßenraum und Kurven
 | Licht      | Bilder | Bilder je Sekunde |  Median | 99. Perzentil | Längstes Bild | Über 50 ms |
 | ---------- | -----: | ----------------: | ------: | ------------: | ------------: | ---------: |
 | Tageslicht | 10.734 |             60,00 | 16,7 ms |       16,8 ms |       16,8 ms |          0 |
-| Abendlicht | 10.734 |             60,00 | 16,7 ms |       16,8 ms |       33,4 ms |          0 |
-| Dämmerung  | 10.734 |             59,94 | 16,7 ms |       16,8 ms |      100,1 ms |          1 |
+| Abendlicht | 10.734 |             60,00 | 16,7 ms |       16,8 ms |       16,8 ms |          0 |
+| Dämmerung  | 10.734 |             60,00 | 16,7 ms |       16,8 ms |       16,8 ms |          0 |

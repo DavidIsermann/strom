@@ -43,7 +43,7 @@ Grundlage der Ausschnitte sind die Daten der [OpenStreetMap-Mitwirkenden](https:
 | Havelrunde             | 27,0 %    | 28,7 %          | 44,2 %  |
 | Haxterberg und Almetal | 67,9 %    | 19,3 %          | 12,8 %  |
 
-Auf der Grafenberger Bergrunde gibt es an 12.805 von 22.042 ganzen Streckenmetern Platz für alle acht Personen, an 4.541 für drei bis sieben und an 4.696 für keine. Am Staufenplatz bei Meter 3.720 stehen sechs Personen. Vier Standplätze der ersten Vermessung lagen hinter einer Hauswand. Der [Sichttest](../../../tools/clearance/live.test.ts) prüft dort die tatsächlichen Fassadendreiecke auf 1,35 m Körperhöhe.
+Auf der Grafenberger Bergrunde gibt es an 12.805 von 22.042 ganzen Streckenmetern Platz für alle acht Personen, an 4.543 für drei bis sieben und an 4.694 für keine. Am Staufenplatz bei Meter 3.720 stehen sechs Personen. Vier Standplätze der ersten Vermessung lagen hinter einer Hauswand. Der [Sichttest](../../../tools/clearance/live.test.ts) prüft dort die tatsächlichen Fassadendreiecke auf 1,35 m Körperhöhe.
 
 Die [Stichprobe](./crowd.test.ts) beginnt bei 3 m und prüft alle 37 m mit dem vollständigen Datenpaket. Die nächste Tabelle zeigt den Gewinn durch die Einzelplätze alle 17 m.
 
