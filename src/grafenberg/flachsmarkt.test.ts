@@ -64,11 +64,13 @@ it('joins both tram tracks to Neusser Tor and follows the kerb around the paved 
   }
   for (let s = 9168; s <= 9193; s++) {
     const q = offset(course.ride(s, 3.8), 4.5)
-    expect(tint(q.x, q.z), String(s)).toBeGreaterThan(1.8)
+    const value = tint(q.x, q.z)
+    expect(value, String(s)).toBeGreaterThan(1.35)
+    expect(value, String(s)).toBeLessThanOrEqual(1.701)
   }
-  expect(tint(6231.69, -775.04)).toBeGreaterThan(1.8)
+  expect(tint(6231.69, -775.04)).toBeGreaterThan(1.35)
   expect(tint(6234.09, -785.6)).toBeCloseTo(1)
-  expect(tint(6233.31, -776.06)).toBeGreaterThan(1.8)
+  expect(tint(6233.31, -776.06)).toBeGreaterThan(1.35)
   expect(tint(6264.63, -777.07)).toBeCloseTo(1)
   expect(tint(6247.55, -763.46)).toBeCloseTo(1)
 

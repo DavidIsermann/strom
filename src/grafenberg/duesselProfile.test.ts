@@ -42,6 +42,14 @@ it('keeps the exposed shelves out of the riverbed material', () => {
   ]) {
     expect(field.ground(x, z)).toBeGreaterThan(10)
     expect(cover(x, z)).toBe(6)
-    expect(cover(x, z, 10)).toBe(7)
   }
+  // At water level, only samples on or inside the ring
+  // should retain the bed. The inland shelves remain dry.
+  expect(cover(3128, -1406, 10)).toBe(7)
+  expect(cover(3144, -1388, 10)).toBe(7)
+  expect(cover(3292, -1288, 10)).toBe(6)
+  expect(cover(3534, -1062, 10)).toBe(6)
+  expect(cover(3290, -1286)).toBe(7)
+  expect(cover(3534, -1058)).toBe(6)
+  expect(cover(3532, -1058)).toBe(7)
 })

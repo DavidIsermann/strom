@@ -125,7 +125,7 @@ export function footwayTint(course: Circuit) {
     if (z < north) return 1
     const right = (z - bend.z) * bend.dx - (x - bend.x) * bend.dz
     const remaining = (end.x - x) * end.dx + (end.z - z) * end.dz
-    return 1 + 1.6 * clamp(Math.min(right - 0.8, remaining / 3, (south - z) / 2), 0, 1)
+    return 1 + 0.7 * clamp(Math.min(right - 0.8, remaining / 3, (south - z) / 2), 0, 1)
   }
 }
 

@@ -47,23 +47,28 @@ export function shoreline(grid: Grid, lakes: Lake[]) {
     }
   }
 
+  function locate(bank: Bank, x: number, z: number) {
+    let inside = false
+    for (const e of bank.crossing) {
+      if (z < e.z !== z < e.z + e.dz && x < e.x + ((z - e.z) * e.dx) / e.dz) inside = !inside
+    }
+    let distance = margin * margin
+    for (const e of bank.near) {
+      const u = x - e.x,
+        v = z - e.z
+      const t = clamp((u * e.dx + v * e.dz) / e.length2, 0, 1)
+      distance = Math.min(distance, (u - t * e.dx) ** 2 + (v - t * e.dz) ** 2)
+    }
+    return { inside, distance }
+  }
+
   function bed(x: number, z: number, ground: number) {
     const banks = cells.get(cell(col(x), row(z)))
     if (!banks) return ground
     let best = margin * margin,
       y = ground
     for (const bank of banks) {
-      let inside = false
-      for (const e of bank.crossing) {
-        if (z < e.z !== z < e.z + e.dz && x < e.x + ((z - e.z) * e.dx) / e.dz) inside = !inside
-      }
-      let distance = margin * margin
-      for (const e of bank.near) {
-        const u = x - e.x,
-          v = z - e.z
-        const t = clamp((u * e.dx + v * e.dz) / e.length2, 0, 1)
-        distance = Math.min(distance, (u - t * e.dx) ** 2 + (v - t * e.dz) ** 2)
-      }
+      const { inside, distance } = locate(bank, x, z)
       const d = Math.sqrt(distance)
       if (inside) return bank.y - 0.12 - Math.min(0.9, d * 0.36)
       if (distance < best) {
@@ -74,11 +79,18 @@ export function shoreline(grid: Grid, lakes: Lake[]) {
     }
     return y
   }
-  // A 16 m bed sample can extend uphill beyond the water. In cells
-  // shared by several ponds, keep the bed up to the highest level.
+  // The outside of a retaining bank can be dry below pond level.
+  // Interpolation already spreads the material to adjacent vertices.
   function dryBank(x: number, z: number, y: number) {
     const banks = cells.get(cell(col(x), row(z)))
-    return !!banks && banks.every((bank) => y > bank.y)
+    return (
+      !!banks &&
+      banks.every((bank) => {
+        if (y > bank.y) return true
+        const { inside, distance } = locate(bank, x, z)
+        return !inside && distance > 0
+      })
+    )
   }
 
   return { bed, dryBank, detailed: (i: number, j: number) => coast.has(cell(i, j)) }

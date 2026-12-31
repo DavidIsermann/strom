@@ -84,13 +84,20 @@ it('limits the Pillebach bed material to the wet part of the bridge cell', () =>
   expect(cover(6552, -964)).toBe(6)
   expect(field.ground(6560, -960)).toBeLessThan(27.2)
   expect(cover(6560, -960)).toBe(7)
-  expect(cover(6552, -964, 27.2)).toBe(7)
+  expect(cover(6552, -964, 27.2)).toBe(6)
+  expect(cover(6560, -964, 27.2)).toBe(7)
 })
 
 it('keeps the two forest pond beds below their own water levels', () => {
   const cover = slopeCover(field)
   expect(cover(4854, -4044)).toBe(6)
-  expect(cover(4854, -4044, 75)).toBe(7)
+  expect(cover(4854, -4044, 75)).toBe(6)
+  expect(cover(4852, -4046, 75)).toBe(7)
+  // The outside of the dam slopes down below the lake on the dry side.
+  for (const x of [4850, 4852, 4854]) {
+    expect(field.ground(x, -4056)).toBeLessThan(75)
+    expect(cover(x, -4056)).toBe(6)
+  }
   expect(cover(4272, -4168)).toBe(6)
   expect(cover(4276, -4164)).toBe(7)
 })
