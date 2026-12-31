@@ -16,6 +16,8 @@ import { crossingGrain, islandPanels } from './islandPanels'
 import { benderDrive, benderExit, paveDrive } from './bender'
 
 const panelLength = 1.75
+const zebraHalfLength = 1.6
+const zebraCentres = crossings.filter(([, zebra]) => zebra).map(([s]) => s)
 const pillebachFlare = 9582
 // Geobasis NRW DOP 347/5678 and 347/5679. The path along the Düssel
 // has a compacted edge, not two additional paved urban footways.
@@ -700,7 +702,12 @@ export function createHillRoad(
               paint.strip(part(d), part(d + 0.62), r, r + 0.14, 0.016)
           }
         }
-      if (kind === 'asphalt' && section[3] >= 0 && section[4] >= 0) {
+      if (
+        kind === 'asphalt' &&
+        section[3] >= 0 &&
+        section[4] >= 0 &&
+        !zebraCentres.some((s) => a.distance < s + zebraHalfLength && b.distance > s - zebraHalfLength)
+      ) {
         if (section[5] === 1 && i % 5 < 2) paint.strip(a, b, -0.76, -0.64, 0.009)
         if (section[5] === 2) paint.strip(a, b, 0.42, 0.55, 0.009)
       }
@@ -759,8 +766,8 @@ export function createHillRoad(
         const r = -left / 10 + (k + 0.5) * step
         for (const [a, b] of zebra
           ? [
-              [-1.6, 0],
-              [0, 1.6],
+              [-zebraHalfLength, 0],
+              [0, zebraHalfLength],
             ]
           : [
               [-1.6, -1.45],

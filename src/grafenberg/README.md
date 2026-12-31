@@ -59,6 +59,10 @@ Vergleich mit den [Orthophotos von Geobasis NRW](https://www.wms.nrw.de/geobasis
 
 Der [Geometrietest](paths.test.ts) verfolgt 15 Teilstücke in höchstens 10 cm Abstand bis in den Fahrstreifen. Die beiden Äste bei 1.762 m gehören zu einem Weg. Vor der Änderung fehlte der Nebenweg bei 2.461 von 2.503 zusätzlichen Proben, danach bei keiner.
 
+### Zebrastreifen bei 1.922 und 7.033 m
+
+Die Mittellinie setzt an beiden Übergängen aus. Lage und Art der Querung folgen dem OSM-Auszug vom 27.12.2026. Abgleich am 31.12.2026 mit Geobasis NRW, [Orthophotos](https://www.wms.nrw.de/geobasis/wms_nw_dop?SERVICE=WMS&REQUEST=GetCapabilities) im Ausschnitt von jeweils 46 × 46 m um 346879/5678791 und 349226/5679437 (EPSG:25832). Auf der [Schrägaufnahme am Zoopark](https://duesseldorf.virtualcitymap.de/public/datasource-data/c4376763-ec73-43e7-b5aa-e71239899776/019_067_174001588/3/0/1.jpg) sind die einzelnen Streifen erkennbar. An der [Rennbahnstraße](https://duesseldorf.virtualcitymap.de/public/datasource-data/c4376763-ec73-43e7-b5aa-e71239899776/022_077_170001198/3/1/3.jpg) verdecken Äste die Markierungen weitgehend. Beide Schrägbilder aus Düsseldorf in 3D, 2026. Amtliche Bildquellen unter DL-DE Zero 2.0. Die Länge von 3,20 m in Fahrtrichtung ist geschätzt. Die Lücke in der Mittellinie umfasst alle berührten Straßenabschnitte.
+
 ### Durchlass der Nördlichen Düssel an der Graf-Recke-Straße
 
 Beim Abbiegen zwischen 2.540 und 2.570 m sah man links eine tiefe Rinne quer durch die Kreuzung. Das DGM1 folgt hier der [verrohrten Düssel](https://www.openstreetmap.org/way/158164542). Auf der [westwärts führenden Fahrbahn](https://www.openstreetmap.org/way/328677099) liegen die niedrigsten DGM1-Proben bei rund 37,75 m NHN. Das DOM1 zeigt an derselben Stelle Fahrbahnhöhen um 39,5 m NHN. Auch die [Gegenrichtung](https://www.openstreetmap.org/way/42095586), die [Abbiegespuren](https://www.openstreetmap.org/way/1535622433) und die Anschlüsse der [Heinrichstraße](https://www.openstreetmap.org/way/158164537) und [Vautierstraße](https://www.openstreetmap.org/way/1348245210) queren die Rinne.

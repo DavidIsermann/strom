@@ -266,7 +266,7 @@ it('separates the path along Knittkuhler Straße and opens the strip at mapped c
   road.dispose()
 })
 
-it('keeps the cycle path straight and marks both longitudinal edges across the five driveways', () => {
+it('keeps zebra gaps clear and marks both cycle path edges across the five driveways', () => {
   const road = createHillRoad(course, undefined, field.ground)
   const ray = new Raycaster()
   ray.ray.direction.set(0, -1, 0)
@@ -274,6 +274,13 @@ it('keeps the cycle path straight and marks both longitudinal edges across the f
     const p = offset(course.at(s, 3.8), side)
     ray.ray.origin.set(p.x, p.y + 1, p.z)
     return ray.intersectObject(road.root)[0]?.object.name
+  }
+  for (const crossing of [1922, 7033]) {
+    for (const step of [-1.4, -0.7, 0, 0.7, 1.4]) {
+      const s = crossing + step
+      expect(top(s, -0.7), String(s)).toBe('Asphalt')
+      for (const stripe of [-1.275, -0.225]) expect(top(s, stripe)).toBe('Markierungen')
+    }
   }
   for (const s of [3593, 3607, 3629, 3638, 3647]) {
     for (const side of [-4.25, 4.25]) expect(top(s, side)).toBeUndefined()
