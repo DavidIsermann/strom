@@ -46,7 +46,8 @@ export function tramFork(project: ReturnType<typeof terrainProjector>, bed: Path
   }
   // The infrared photo separates the narrow grass island north of the
   // rails from the paved crossing and the eastern approach.
-  project([point(711, 275), point(875, 310), point(801, 260)], surface)
-  project([point(801, 260), point(875, 310), point(864, 245), point(800, 249)], surface)
+  project([point(711, 275), point(875, 310), point(801, 256), point(770, 259)], surface)
+  project([point(711, 275), point(770, 259), point(766, 255), point(742, 252)], surface)
+  project([point(801, 256), point(875, 310), point(864, 245), point(798, 249)], surface)
   project([point(888, 335), point(933, 417), point(976, 394), point(949, 321)], surface)
 }

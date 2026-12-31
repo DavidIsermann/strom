@@ -4,6 +4,7 @@ import type { Batch, P } from '../messe/geometry'
 import type { Circuit } from '../world/course'
 import { offset, Path, type Section, type XYZ } from '../world/path'
 import type { Field } from './field'
+import { tramIsland } from './tramIslands'
 import { crossingIsland } from './islandCrossings'
 import { terrainProjector } from './paths'
 import { simrock, simrockSleepers } from './simrock'
@@ -218,6 +219,7 @@ export function streetLife(course: Circuit, field: Field) {
       if (!crossingIsland(points)) island(batch, ground, points)
       continue
     }
+    if (type === 2 && tramIsland(points, batch, project)) continue
     const color = type === 0 ? 0x787777 : type === 2 ? 0x889352 : 0xb4a693
     const material = type === 0 ? kind.matt : type === 2 ? kind.lawn : kind.slabs
     const surface = finish(batch, plotLift[type], color, material)

@@ -3,7 +3,7 @@ import { route } from '../grafenberg-course'
 import type { Twin } from '../twin'
 import type { Checkpoint } from '../world/assembly'
 import { disposeGroup } from '../world/geometry'
-import { clamp, mix, Path, seeded, type Section } from '../world/path'
+import { clamp, mix, offset, Path, seeded, type Section } from '../world/path'
 import { lowBuilding, lowShell, paintFront } from './aaper'
 import { gardenPaths, gardens, gardenWays } from './allotments'
 import { b7Crossing } from './b7Crossings'
@@ -15,7 +15,8 @@ import type { Field } from './field'
 import { hillTracks, trackWidth } from './hillPaths'
 import { knittkuhl } from './junction'
 import { parkJunctions } from './parkJunctions'
-import { PathSurface, pathProjector } from './paths'
+import { PathSurface, pathProjector, terrainProjector } from './paths'
+import { plotTriangles } from './pathsLawns'
 import { returnSlopes } from './returnSlopes'
 import { grain } from './terrain'
 import { xaverius } from './xaverius'
@@ -507,12 +508,17 @@ async function streetNetwork(
 ) {
   // Bound the visible road network independently of the more distant skyline.
   const project = pathProjector(field)
+  const cover = terrainProjector(field)
   const patches = new Map<number, { roads: PathSurface; paths: PathSurface; dividers: PathSurface }>()
   const survey = new Map(widths.map(([i, dm, lanes]) => [i, { width: dm / 10, lanes }]))
   function street(w: number, lanes: number, coords: number[], foot = false) {
     const nodes = []
     for (let i = 0; i < coords.length; i += 2)
       nodes.push({ x: coords[i] / 10, z: coords[i + 1] / 10, y: 0 })
+    // OSM 1128322199 links the path to the fork at the tram stop.
+    const hardt =
+      foot && coords[0] === 51239 && coords[1] === -11630 && coords[2] === 51331 && coords[3] === -11566
+    if (hardt) nodes.push({ x: 5137.8, z: -1153.2, y: 0 })
     parkJunctions(nodes)
     const axis = new Path(nodes, false)
     const crossing = foot && b7Crossing(axis, project)
@@ -536,6 +542,43 @@ async function streetNetwork(
         patches.set(key, patch)
       }
       const { roads, paths, dividers } = patch
+      // DOP 348/5679. Follow the curved edge at the turning circle
+      // on Gutenbergstraße (OSM node 258860045).
+      if (
+        i === 1 &&
+        coords[0] === 39812 &&
+        coords[1] === -14059 &&
+        coords[2] === 39902 &&
+        coords[3] === -13955
+      ) {
+        const circle = [
+          39764, -13960, 39772, -13940, 39791, -13943, 39815, -13938, 39853, -13935, 39876, -13941,
+          39900, -13955, 39919, -13977, 39928, -14002, 39924, -14026, 39913, -14052, 39894, -14068,
+          39855, -14093, 39832, -14130, 39776, -14105, 39773, -14072, 39772, -14039, 39776, -13997,
+        ]
+        for (const triangle of plotTriangles(circle)) cover(triangle, roads)
+        return
+      }
+      // Paved approach to the crossing, OSM 22725837. The south edge
+      // follows the grass island and meets the asphalt beside the rails.
+      if (i === sections.length - 1 && foot && b.x === 5103 && b.z === -1225.1) {
+        const corner = (r: number, along = 0) => {
+          const p = offset(b, r, 0, along)
+          return [10 * p.x, 10 * p.z]
+        }
+        const kerb = [51072, -12238, 51008, -12231, 50978, -12226, 50954, -12220, 50916, -12208]
+        const apron = [
+          50882,
+          -12271,
+          51023,
+          -12275,
+          ...corner(1),
+          ...corner(-1),
+          ...corner(-1, -4),
+          ...kerb,
+        ]
+        for (const triangle of plotTriangles(apron)) cover(triangle, paths)
+      }
       const paint = foot ? paths : roads
       // A straight run needs no intermediate seams. Bound the search
       // rectangle on long diagonals and keep every bend and dash.
@@ -546,6 +589,9 @@ async function streetNetwork(
         !parallel(start, b) ||
         !parallel(b, next)
       ) {
+        // The southern track runs in asphalt right up to the path.
+        // Project both edges on the same sections along the platform.
+        if (hardt) project(roads, start, b, -6.8, -1)
         if (crossing) crossing(start, b, paths, roads, dividers)
         else if (!walk || !walk(paint, start, b)) project(paint, start, b, shift - w / 2, shift + w / 2)
         start = b
