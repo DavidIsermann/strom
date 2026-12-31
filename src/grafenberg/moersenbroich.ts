@@ -10,7 +10,40 @@ const half = 0.95
 type Edge = { r: number; outer: number; edge: XYZ }
 type Run = { from: number; to: number; kind: ReturnType<typeof surfaceAt> }
 
+// Wilhelm-Raabe-Straße. Distances from the smoothed line to the outer
+// edges, estimated from NRW DOP 347/5679. On the left include a small
+// overlap with OSM 32453635 and 1235155122, on the right cross the
+// parallel footway (1235155128) before returning to the corner.
+const raabe = [
+  [20433, 2.5, 2.5],
+  [20435, 2.6, 2.6],
+  [20437, 6.2, 3.1],
+  [20439, 6.4, 5.2],
+  [20442, 6.4, 8.5],
+  [20446, 6.6, 9.5],
+  [20450, 8.8, 8.5],
+  [20452, 8.8, 7.3],
+  [20454, 8.3, 5.6],
+  [20458, 7.2, 4.1],
+  [20461, 6.7, 3.75],
+  [20463, 6.6, 3.75],
+  [20465, 4.65, 3.75],
+]
+
+export function raabeWidth(s: number, sign: number) {
+  if (s < 20434 || s > (sign < 0 ? 20464 : 20461)) return
+  const col = sign < 0 ? 1 : 2
+  const i = raabe.findIndex(([station]) => station >= s)
+  const a = raabe[i - 1],
+    b = raabe[i]
+  return sign * mix(a[col], b[col], (s - a[0]) / (b[0] - a[0]))
+}
+
 function reach(s: number, sign: number, run: Run) {
+  // The cycle crossing enters the junction obliquely. The left side
+  // opens into Mörsenbroicher Weg, the right joins the paved footway.
+  if (s >= 20433 && s < 20460)
+    return sign < 0 ? (20438.6 - s) * 0.87 : Math.max((20440.4 - s) * 2.3, (s - 20452.7) * 3)
   // At the building site the footway continues past the change of
   // material on the cycle path and the bus stop on the left.
   if (s >= 21817 && s <= 21908) return Math.min(s - 21817.5, 21908 - s) * 1.1
@@ -39,7 +72,7 @@ export function moersenbroich(
   const sign = Math.sign(u.r)
   // The first short paved link bends out of the street onto the right
   // footway. Join the lowered kerb before the tyre reaches the paving.
-  const entry = (run: Run) => sign > 0 && run.to < 21776
+  const entry = (run: Run) => sign > 0 && run.to > 21774 && run.to < 21776
   function between(p: XYZ, q: XYZ, f: number) {
     return { x: mix(p.x, q.x, f), y: mix(p.y, q.y, f), z: mix(p.z, q.z, f) }
   }
@@ -131,8 +164,16 @@ export function cycleColour(mesh: Mesh | undefined, kind: 'paving' | 'asphalt') 
 
 // OSM 1976865604/06, 12759616037/38, 1911373919/18/11. Leave the
 // projected rail heads free. Only the carriageways have dashed edges.
-export function cycleDashes(paint: Surface, at: (s: number) => Section) {
+export function cycleDashes(
+  paint: Surface,
+  at: (s: number) => Section,
+  blockStart: number,
+  blockEnd: number,
+) {
   for (const [from, to] of [
+    // Wilhelm-Raabe-Straße, either side of the refuge near OSM 10700233830.
+    [20439, 20446.3],
+    [20449, 20454],
     [21779.6, 21787],
     [21802.4, 21817.4],
     [21908, 21914.4],
@@ -141,6 +182,7 @@ export function cycleDashes(paint: Surface, at: (s: number) => Section) {
     [21961.9, 21966.4],
     [21980, 21992],
   ]) {
+    if (from < blockStart || from >= blockEnd) continue
     const n = Math.round((to - from) / 1.05)
     const step = (to - from) / (2 * n - 1)
     for (let i = 0; i < n; i++) {

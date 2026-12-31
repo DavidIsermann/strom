@@ -130,7 +130,13 @@ export function crossingGrain(mesh: Mesh | undefined, repeat: number) {
   const { position, uv, color } = mesh.geometry.attributes
   for (let i = 0; i < position.count; i += 4) {
     const s = uv.getY(i) * repeat
-    if ((s < 3336 || s > 3386) && (s < 3823 || s > 3876) && (s < 2652 || s > 2685)) continue
+    if (
+      (s < 3336 || s > 3386) &&
+      (s < 3823 || s > 3876) &&
+      (s < 2652 || s > 2685) &&
+      (s < 20433 || s > 20464.5)
+    )
+      continue
     if (color.getX(i) < 0.7) continue
     for (let k = i; k < i + 4; k++) uv.setXY(k, position.getX(k) / repeat, position.getZ(k) / repeat)
   }

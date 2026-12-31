@@ -11,7 +11,7 @@ import { createField } from './field'
 import { b7Openings, knittkuhlDashes } from './b7Crossings'
 import { bergischeLandstrasse, cycleCrossings, pathTint } from './landstrasse'
 import { grain } from './terrain'
-import { cycleColour, cycleDashes, moersenbroich } from './moersenbroich'
+import { cycleColour, cycleDashes, moersenbroich, raabeWidth } from './moersenbroich'
 import { crossingGrain, islandPanels } from './islandPanels'
 import { benderDrive, benderExit, paveDrive } from './bender'
 
@@ -338,18 +338,20 @@ export function createHillRoad(
       // At the turn lanes the parallel street moves away from the
       // cycle path. Span the opening to the two 6.3 m OSM road arms.
       const flare = sign > 0 ? clamp(Math.min((s - 14445) / 24, (14498 - s) / 22), 0, 1) : 0
-      const outer = flare
+      const normal = flare
         ? Math.max(width, 3.75 + 5.65 * flare)
         : pillebachWalk
           ? w + mix(0.5, 1.7, Math.min(1, (s - 9809) / 3))
           : pinch
             ? mix(width, 2, pinch)
             : sign * (drive ? w + 1.7 : mix(reach, 3.8, deck))
+      const junction = raabeWidth(s, sign)
+      const outer = junction ?? normal
       const edge = offset(p, outer)
       // Keep flush crossings above the 54 mm footpath layer, even
       // along the low side of a cambered road.
       const y =
-        walk < 0 || stop || (!raised && urban(s) && section[col] === 20)
+        junction || walk < 0 || stop || (!raised && urban(s) && section[col] === 20)
           ? ground(edge.x, edge.z) + 0.061
           : raised
             ? Math.max(p.y, ground(edge.x, edge.z) + 0.12)
@@ -465,7 +467,9 @@ export function createHillRoad(
         const flush = urban(s) && !apron && !bridge && (mouth || section[col] === 20)
         const entrance = drives[col - 1].has(section)
         const drive = benderDrive(section[0], sign)
-        const exit = benderExit(s)
+        const raabe = s >= 20434 && s < (sign < 0 ? 20465 : 20463)
+        const merge = s >= 20459 && s < 20463
+        const exit = benderExit(s) || merge
         function side(span: typeof first) {
           // No gravel shoulders across the first paved refuge on Grafenberger Allee.
           if (s >= 3337 && s < 3347) return materials[span.kind]
@@ -477,6 +481,10 @@ export function createHillRoad(
             return materials[span.kind]
           if (sign > 0 && s >= 14452 && s < 14494) return road
           if (drive) return stones
+          if (raabe) {
+            const open = sign < 0 ? s >= 20436 : s >= 20440 && s < 20454
+            return open ? road : stones
+          }
           if (exit) return sign < 0 ? road : stones
           if (sign < 0 && s >= 8651 && s < 8736) return road
           if (sign > 0 && s > 11459 && s < 11505) return materials[span.kind]
@@ -491,7 +499,8 @@ export function createHillRoad(
           sideB = side(last)
         const continuous = sideA === materials[first.kind] || sideB === materials[last.kind]
         if (islandPanels(course, a, b, u, v, road, stones)) continue
-        if (s >= 21774) moersenbroich(a, b, u, v, first, last, road, stones)
+        if (s >= 21774 || (raabe && s < (sign < 0 ? 20459 : 20454)))
+          moersenbroich(a, b, u, v, first, last, road, stones)
         else if (zone || exit || atCorner) {
           const inside = zone === 'island' || sign < 0 ? stones : road
           const outside = inside === road ? stones : road
@@ -506,7 +515,11 @@ export function createHillRoad(
             if (zone) return boundary(station, sign, zone)
             if (atCorner)
               return sign * Math.max((corner.from - station) * 0.45, (station - corner.to) * 1.4)
-            return sign * (station - (first.kind === 'paving' ? first.to : first.from)) * 0.3
+            const seam = first.kind === 'paving' ? first.to : first.from
+            // Join the 1.90 m crossing to the right pavement as the
+            // smoothed turn reaches the Mörsenbroicher Weg carriageway.
+            if (merge) return Math.min(sign < 0 ? 0.95 : 2, sign * (station - seam))
+            return sign * (station - seam) * 0.3
           }
           const cutA = cutAt(a.distance)
           const cutB = cutAt(b.distance)
@@ -659,12 +672,13 @@ export function createHillRoad(
         // The narrow skirt closes the outside vertically into the ground.
         // Where the surround is also asphalt, a pale skirt would paint
         // a false kerb across the junction.
-        const skirt = sign > 0 && ((s >= 11450 && s < 11455) || (s >= 9806 && s < 9851)) ? 0.015 : 0.2
+        const skirt =
+          raabe || (sign > 0 && ((s >= 11450 && s < 11455) || (s >= 9806 && s < 9851))) ? 0.015 : 0.2
         const atKnittkuhlCrossing = sign > 0 && s >= 14485 && s < 14493
         if (atKnittkuhlCrossing) knittkuhlDashes(paint, a, b, u, v)
         const outerFace = (side: Surface) =>
-          side === road && !followLane && !atKnittkuhlCrossing ? curbs : side
-        if (!mouth && !bridge)
+          side === road && !followLane && !raabe && !atKnittkuhlCrossing ? curbs : side
+        if ((!mouth || raabe) && !bridge)
           strip(
             outerFace(sideA),
             outerFace(sideB),
@@ -784,32 +798,25 @@ export function createHillRoad(
     }
     divider.build(root, grass, 'Trennstreifen')
     curbs.build(root, kerb, 'Bordsteine')
+    const start = bands[from].distance
+    const end = bands[Math.min(from + 384, bands.length - 1)].distance
     const street = road.build(root, asphalt, 'Asphalt')
     pathDust(
       street,
-      seams.filter(
-        (s) =>
-          s >= bands[from].distance - 9 &&
-          s <= bands[Math.min(from + 384, bands.length - 1)].distance + 9,
-      ),
+      seams.filter((s) => s >= start - 9 && s <= end + 9),
     )
     const pavingMesh = stones.build(root, paving, 'Pflaster')
-    if (bands[from].distance < 3877 && bands[Math.min(from + 384, bands.length - 1)].distance > 2651) {
+    if ((start < 3877 && end > 2651) || (start < 20465 && end > 20433)) {
       crossingGrain(street, 4)
       crossingGrain(pavingMesh, 3)
     }
     if (from + 384 >= bands.length - 1) {
       cycleColour(street, 'asphalt')
       cycleColour(pavingMesh, 'paving')
-      cycleDashes(paint, (s) => course.at(s, 3.8))
     }
+    cycleDashes(paint, (s) => course.at(s, 3.8), start, end)
     const shoulder = verge.build(root, gravel, 'Bankett')
-    if (
-      shoulder &&
-      bands[from].distance < pillebachFlare &&
-      bands[Math.min(from + 384, bands.length - 1)].distance >= pillebachFlare
-    )
-      pillebachGrain(shoulder, course)
+    if (shoulder && start < pillebachFlare && end >= pillebachFlare) pillebachGrain(shoulder, course)
     paint.build(root, edge, 'Markierungen')
   }
   crossing.build(root, oxide, 'Radfurt')
