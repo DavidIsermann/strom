@@ -1,12 +1,10 @@
+import { facadeCodes } from './facadeCodes'
 import type { BufferGeometry } from 'three'
 import type { Edge } from '../twin/relief'
 
 // The four course codes below zooCorner. Coordinates in metres, with
 // one datum on both sides of the roof break and across the split gable.
-const front = 32743,
-  side = 32744,
-  longWall = 32745,
-  gable = 32746
+const { front, side, longWall, gable } = facadeCodes.eaves
 
 const halfGable = 3.21
 const walls: [Edge, number, number, number][] = [

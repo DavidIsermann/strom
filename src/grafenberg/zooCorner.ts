@@ -1,3 +1,5 @@
+import { facadeCodes } from './facadeCodes'
+
 // Outward order along the LoD2 eaves. The last jamb leans by 10 cm,
 // so the lower corner is not the end of the projected wall.
 const eaves = [
@@ -16,7 +18,7 @@ const eaves = [
 // before quantising it, with a blank margin at either end.
 const spacing = 2.12
 const margin = 0.97
-const kind = 32747
+const { kind } = facadeCodes.zooCorner
 export function zooCorner(x: number, z: number, u: number, v: number) {
   if (x < 2618 || x > 2624 || z < -1556 || z > -1545) return
   let distance = 0

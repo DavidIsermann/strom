@@ -1,15 +1,10 @@
+import { facadeCodes } from './facadeCodes'
 import type { Edge } from '../twin/relief'
 
 // The short codes immediately below the two dormer codes in elevations.ts.
 // The high windows are isolated, never repeat them down to street level.
-const bands = 32758,
-  highWindow = 32759,
-  highTransom = 32760,
-  leftWindow = 32761,
-  rightWindow = 32762,
-  side = 32763,
-  gable = 32764,
-  obscured = 32765
+const { bands, highWindow, highTransom, leftWindow, rightWindow, side, gable, obscured } =
+  facadeCodes.porches
 
 type Facet = {
   edge: Edge

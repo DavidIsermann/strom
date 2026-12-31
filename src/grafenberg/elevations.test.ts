@@ -1,3 +1,4 @@
+import { facadeCodes } from './facadeCodes'
 import { BufferGeometry, Float32BufferAttribute, MeshLambertMaterial, Texture } from 'three'
 import { expect, it } from 'vitest'
 import { estimated, mapped } from './entrances.json'
@@ -339,5 +340,18 @@ it('rejects suspended walls and leaves the surveyed relief alone even at a mappe
     courses(g, undefined, () => 1.8)
     expect(g.attributes.courses.getZ(0)).toBe(relief ? 0 : -2)
     g.dispose()
+  }
+})
+
+it('packs each facade shader into a separate contiguous Int16 interval', () => {
+  let previous = 0
+  for (const group of Object.values(facadeCodes)) {
+    const values: number[] = Object.values(group)
+    expect(values[0]).toBeGreaterThan(previous)
+    for (let i = 0; i < values.length; i++) {
+      expect(values[i]).toBe(values[0] + i)
+      expect(new Int16Array([values[i]])[0]).toBe(values[i])
+    }
+    previous = values[values.length - 1]
   }
 })

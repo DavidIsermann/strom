@@ -1,13 +1,9 @@
+import { facadeCodes } from './facadeCodes'
 import type { Edge } from '../twin/relief'
 
 // The six codes below the porches. Use the existing dormer and flashing
 // codes for the rectangular lights and the unglazed triangular returns.
-const panels = 32752,
-  atticPair = 32753,
-  endWall = 32754,
-  upperRow = 32755,
-  pointed = 32756,
-  shaded = 32757
+const { panels, atticPair, endWall, upperRow, pointed, shaded } = facadeCodes.cornerDormers
 
 function facet(edge: Edge, kind: number, base: number, pitch: number, columns = 1, offset = 0) {
   return { edge, kind, base, pitch, columns, offset, brick: false }
@@ -20,9 +16,9 @@ const walls = [facet([6041.55, -791.73, 6041.54, -770.93], endWall, 33.49, 1, 20
 for (const z of [-788.47, -784.86, -781.23, -777.59, -773.97]) {
   const end = z + 2.03
   walls.push(
-    facet([6041.99, z, 6041.99, end], 32766, 47.25, 2.73),
-    facet([6043.16, z, 6041.99, z], 32767, 47.25, 2.73),
-    facet([6041.99, end, 6043.16, end], 32767, 47.25, 2.73),
+    facet([6041.99, z, 6041.99, end], facadeCodes.dormer.glass, 47.25, 2.73),
+    facet([6043.16, z, 6041.99, z], facadeCodes.dormer.flashing, 47.25, 2.73),
+    facet([6041.99, end, 6043.16, end], facadeCodes.dormer.flashing, 47.25, 2.73),
   )
 }
 
@@ -38,8 +34,8 @@ walls.push(
   // separate photo island. Keep its continuous coordinates at the join.
   facet([6376.31, -948.1, 6374.88, -955.61], shaded, 43.4, 2.71, 7.645),
   facet([6374.95, -955.28, 6374.88, -955.61], shaded, 43.4, 2.71, 0.335, 7.31),
-  facet([6374.88, -955.61, 6370.22, -954.72], 32767, 43.4, 2.71),
-  facet([6371.64, -947.21, 6376.31, -948.1], 32767, 43.4, 2.71),
+  facet([6374.88, -955.61, 6370.22, -954.72], facadeCodes.dormer.flashing, 43.4, 2.71),
+  facet([6371.64, -947.21, 6376.31, -948.1], facadeCodes.dormer.flashing, 43.4, 2.71),
 )
 
 // The eaves are the vertical datum. On the approach to Flachsmarkt the
@@ -53,9 +49,9 @@ walls.push(
 // Gut Wolfsaap. The first and last 20 cm of the curved cap fall
 // inside the wall margin, hiding both jambs from the automatic fit.
 walls.push(
-  facet([5367.68, -3889.7, 5367.92, -3891.42], 32766, 88.298, 1.255),
-  facet([5366.18, -3889.91, 5367.68, -3889.7], 32767, 88.298, 1.255),
-  facet([5367.92, -3891.42, 5366.43, -3891.63], 32767, 88.298, 1.255),
+  facet([5367.68, -3889.7, 5367.92, -3891.42], facadeCodes.dormer.glass, 88.298, 1.255),
+  facet([5366.18, -3889.91, 5367.68, -3889.7], facadeCodes.dormer.flashing, 88.298, 1.255),
+  facet([5367.92, -3891.42, 5366.43, -3891.63], facadeCodes.dormer.flashing, 88.298, 1.255),
 )
 
 export function cornerDormer(x: number, z: number, u: number, v: number) {

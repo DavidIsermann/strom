@@ -1,8 +1,7 @@
+import { facadeCodes } from './facadeCodes'
 import type { Edge } from '../twin/relief'
 
-const gable = 32748,
-  ribbon = 32749,
-  oriel = 32750
+const { gable, ribbon, oriel } = facadeCodes.zooWalls
 
 // Düsseldorf in 3D, 17/68013/43740 and 17/68015/43740. The small
 // overhang at the gable and the oriel cut the common floor grid away.

@@ -1,3 +1,4 @@
+import { facadeCodes } from './facadeCodes'
 import { BufferAttribute, type BufferGeometry, type MeshLambertMaterial, type Uniform } from 'three'
 import { mapped, estimated, residential } from './entrances.json'
 import { palette, shells } from './palette'
@@ -339,7 +340,11 @@ export function courses(g: BufferGeometry, pixels?: Uint8ClampedArray, ground?: 
           zooCorner(p.getX(start), p.getZ(start), p.getX(end), p.getZ(end)) ??
           timber(p.getX(start), p.getZ(start), p.getX(end), p.getZ(end)))
         : undefined
-    const kind = dormer ? (h >= minDormerGlass ? 32766 : 32767) : levels
+    const kind = dormer
+      ? h >= minDormerGlass
+        ? facadeCodes.dormer.glass
+        : facadeCodes.dormer.flashing
+      : levels
     const rows = dormer ? 1 : floors
     // Group the tint by brightness and warmth, keeping the style separate.
     const tint = colour?.(k)
@@ -372,7 +377,7 @@ export function courses(g: BufferGeometry, pixels?: Uint8ClampedArray, ground?: 
     const i = side - (side % 3)
     if (bays[4 * i + 2] !== 0) continue
     if (lightUV && Math.max(lightUV.getX(i), lightUV.getX(i + 1), lightUV.getX(i + 2)) >= 0.5) continue
-    for (let j = i; j < i + 3; j++) bays[4 * j + 2] = 32767
+    for (let j = i; j < i + 3; j++) bays[4 * j + 2] = facadeCodes.dormer.flashing
   }
   // 3 signed bytes and 4 shorts replace 3 floats per vertex. All positions,
   // UVs, actual roof profiles and the independent close-up relief stay intact.
@@ -447,7 +452,7 @@ const fragment = /* glsl */ `
       float joint=cityBand(fract(rows)-.5,.08,aa)*(1.-smoothstep(.2,.52,aa))*(1.-smoothstep(.88,.97,abs(face.y)));
       vec3 tile=mix(vec3(.113,.103,.097),vec3(.278,.112,.066),-code);
       base=(tile+photo*.10)*(1.-.26*joint);
-      if(vCourse.z>32742.5 && vCourse.z<32744.5)base=attic(uv,stepSize,joint,vCourse.z);
+      if(vCourse.z>${facadeCodes.eaves.front - 0.5} && vCourse.z<${facadeCodes.eaves.side + 0.5})base=attic(uv,stepSize,joint,vCourse.z);
       return;
     }
     float floors=vCourse.z;
@@ -478,7 +483,7 @@ const fragment = /* glsl */ `
       return;
     }
     #endif
-    if(floors>32744.5 && floors<32746.5){
+    if(floors>${facadeCodes.eaves.longWall - 0.5} && floors<${facadeCodes.eaves.gable + 0.5}){
       base=timberWall(uv,stepSize,floors)*(1.+detail*.073*(fine-.5));
       return;
     }
@@ -486,10 +491,10 @@ const fragment = /* glsl */ `
     ${cornerShader}
     ${zooCornerShader}
     ${zooShader}
-    bool dormer=floors>32765.;
+    bool dormer=floors>${facadeCodes.dormer.glass - 0.5};
     if(dormer){
       if(uv.y<0.)return;
-      bool flashing=floors>32766.5;
+      bool flashing=floors>${facadeCodes.dormer.glass + 0.5};
       base=vec3(.105,.11,.119)+photo*(flashing?.24:.065);
       base*=.69+.31*smoothstep(0.,.09,abs(uv.y-1.));
       if(flashing || uv.y>=1.)return;
