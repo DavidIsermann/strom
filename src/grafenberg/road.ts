@@ -312,11 +312,16 @@ export function createHillRoad(
       // At the Pillebach exit the verge widens into a footway. Carry
       // the outer edge down through all three intervening drives.
       const pillebachWalk = sign > 0 && s >= 9809 && s <= 9845
-      const outer = pillebachWalk
-        ? w + mix(0.5, 1.7, Math.min(1, (s - 9809) / 3))
-        : pinch
-          ? mix(width, 2, pinch)
-          : sign * (drive ? w + 1.7 : mix(reach, 3.8, deck))
+      // At the turn lanes the parallel street moves away from the
+      // cycle path. Span the opening to the two 6.3 m OSM road arms.
+      const flare = sign > 0 ? clamp(Math.min((s - 14445) / 24, (14498 - s) / 22), 0, 1) : 0
+      const outer = flare
+        ? Math.max(width, 3.75 + 5.65 * flare)
+        : pillebachWalk
+          ? w + mix(0.5, 1.7, Math.min(1, (s - 9809) / 3))
+          : pinch
+            ? mix(width, 2, pinch)
+            : sign * (drive ? w + 1.7 : mix(reach, 3.8, deck))
       const edge = offset(p, outer)
       // Keep flush crossings above the 54 mm footpath layer, even
       // along the low side of a cambered road.
@@ -447,6 +452,7 @@ export function createHillRoad(
             (span.kind === 'gravel' && span.from >= riverPath.from && span.to <= riverPath.to)
           )
             return materials[span.kind]
+          if (sign > 0 && s >= 14452 && s < 14494) return road
           if (drive) return stones
           if (exit) return sign < 0 ? road : stones
           if (sign < 0 && s >= 8651 && s < 8736) return road
@@ -601,6 +607,18 @@ export function createHillRoad(
             curbs.vertical(q[4], q[5], k[5], k[4], a.distance, b.distance, 0.66)
             const edge = median.centre + median.outer
             road.quad(q[5], u.edge, v.edge, k[5], edge, a.distance, u.outer - edge, length)
+          } else if (
+            sign > 0 &&
+            s >= 14452 &&
+            s < 14494 &&
+            (first.kind === 'paving' || last.kind === 'paving')
+          ) {
+            // The cycle crossing reaches the paved corner. Do not
+            // extend that finish all the way across the turn lane.
+            const left = between(innerA, u.edge, 1.25 / (u.outer - r))
+            const right = between(innerB, v.edge, 1.25 / (v.outer - t))
+            strip(materials[first.kind], materials[last.kind], innerA, left, right, innerB, r, 1.25)
+            strip(road, road, left, u.edge, v.edge, right, r + 1.25, u.outer - r - 1.25)
           } else
             strip(
               sideA,

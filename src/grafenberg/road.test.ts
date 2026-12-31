@@ -85,6 +85,16 @@ it('changes material at the same stations as the tyres and carries crossings to 
     for (const side of [-3, 3]) expect(material(s, side), [s, side].join()).toBe('Pflaster')
   for (const s of [3368, 7924, 8004, 9205, 9217, 21999])
     for (const side of [-3, 3]) expect(material(s, side), [s, side].join()).toBe('Asphalt')
+  // No exposed ground between the path and the two diverging
+  // carriageways, even beyond the shoulders of the paved corner.
+  for (const [s, r] of [
+    [14455, 4.5],
+    [14465, 7.3],
+    [14472, 8.35],
+    [14480, 7.1],
+    [14490, 5.25],
+  ])
+    expect(material(s, r), [s, r].join()).toBe('Asphalt')
   // The river path has no additional urban footways. Check both bridges
   // and the long runs between them independently of the tyre probe.
   for (const s of [2696, 2711, 2744, 2860, 2977, 3010, 3100, 3158])
