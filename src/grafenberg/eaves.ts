@@ -112,8 +112,14 @@ export const eavesShader = /* glsl */ `
     float panel=cityBand(y-2.05,.63,aa.y)*(1.-smoothstep(-aa.x,aa.x,field));
     vec3 lime=vec3(.69,.685,.635)*(.62+.38*smoothstep(-.42,.16,y));
     lime*=1.-.36*smoothstep(2.66,3.13,y);
-    vec3 infill=mix(lime,vec3(.065,.055,.049),panel);
-    vec3 frame=mix(infill,vec3(.036,.026,.021),wood);
+    // Estimate a narrow setback from the dark edges of the infill.
+    float seam=min(post,min(rail,diagonal));
+    float contact=1.-smoothstep(.06,.19+aa.x,seam);
+    float lintel=1.-smoothstep(2.62,3.13,y);
+    vec3 infill=mix(lime,vec3(.13,.129,.124)*mix(1.,.51,smoothstep(1.46,2.7,y)),panel);
+    infill*=1.-.26*contact*lintel;
+    vec3 oak=mix(vec3(.067,.051,.041),vec3(.17,.133,.107),smoothstep(.045,.109+aa.x,seam));
+    vec3 frame=mix(infill,oak,wood);
     return mix(lime,frame,limit*cityBand(y-1.34,1.45,aa.y));
   }
 
@@ -122,7 +128,8 @@ export const eavesShader = /* glsl */ `
     float y=p.y;
     vec3 tile=vec3(.12,.115,.118)*(1.-.26*joint);
     vec3 trim=vec3(.81,.784,.72);
-    vec3 pane=vec3(.049,.068,.084);
+    // Roof glass catches the sky. Darken it directly under the reveal.
+    vec3 pane=vec3(.057,.083,.115);
     if(kind>${front + 0.5}){
       // Three lights on the steep slope, two above, one near the ridge.
       vec2 d=abs(p-vec2(6.78,5.94));
@@ -146,7 +153,9 @@ export const eavesShader = /* glsl */ `
     float high=cityBand(x-1.37,.79,aa.x)*(1.-cityBand(x-1.37,.064,aa.x));
     high*=smoothstep(.26-slope,.26+slope,rake)*smoothstep(3.31-aa.y,3.31+aa.y,y);
     // The light verge is still legible in the original upper roof image.
-    head=mix(head,pane,high);
+    float topShade=1.-smoothstep(.18,.63,rake);
+    head=mix(head,pane*(.81+.38*smoothstep(3.38,4.52,y)),high);
+    head*=1.-.45*topShade;
     head=mix(head,trim,cityBand(rake-.07,.07,slope));
     tile=mix(tile,head,peak*cityBand(x,7.63,aa.x));
     float edge=x+.45*y-9.17;
@@ -154,7 +163,16 @@ export const eavesShader = /* glsl */ `
     float ribbon=cityBand(x,6.88,aa.x)*cityBand(y-1.26,.59,aa.y);
     float lower=max(cityBand(x-3.02,1.24,aa.x),cityBand(x-6.31,.45,aa.x));
     lower*=cityBand(y-1.26,.5,aa.y)*(1.-cityBand(x-3.02,.054,aa.x));
-    vec3 red=mix(vec3(.416,.036,.061),mix(trim,pane,lower),ribbon);
-    return mix(tile,red,apron);
+    // The white lower reveal sits back below the red parapet. Keep
+    // both edges filtered as the rider looks along the roof plane.
+    float recess=smoothstep(1.37,1.9,y);
+    vec3 inset=mix(trim,pane*(.81+.41*smoothstep(.79,1.6,y)),lower);
+    inset*=1.-.49*recess;
+    float sill=cityBand(y-.666,.051,aa.y)*cityBand(x,6.97,aa.x);
+    vec3 red=mix(vec3(.36,.039,.061),inset,ribbon);
+    red*=1.-.34*smoothstep(2.65,3.16,y);
+    red=mix(red,trim*.78,sill);
+    float flashing=cityBand(y-3.1,.059,aa.y)*cityBand(x,7.77,aa.x);
+    return mix(mix(tile,red,apron),vec3(.27,.26,.25),flashing);
   }
 `

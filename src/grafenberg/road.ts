@@ -16,6 +16,7 @@ import { crossingGrain, islandPanels } from './islandPanels'
 import { benderDrive, benderExit, paveDrive } from './bender'
 
 const panelLength = 1.75
+const pillebachFlare = 9582
 // Geobasis NRW DOP 347/5678 and 347/5679. The path along the Düssel
 // has a compacted edge, not two additional paved urban footways.
 const riverPath = { from: 2686, to: 3169, shoulder: 0.4, taper: 9 }
@@ -162,6 +163,25 @@ function pathDust(mesh: T.Mesh | undefined, seams: number[]) {
     const base = color.getX(i)
     const dust = base * amount
     color.setXYZ(i, base + 4.9 * dust, base + 4.1 * dust, base + 2.5 * dust)
+  }
+}
+
+// The left shoulder at the Pillebach widens from 0.50 to 1.75 m in one
+// panel. Surface.quad repeats the starting width at the far end. Use the
+// actual lateral offsets there, keeping V tied to the riding distance.
+function pillebachGrain(mesh: T.Mesh, course: Circuit) {
+  const { position, uv } = mesh.geometry.attributes
+  for (let i = 0; i < uv.count; i += 4) {
+    const end = uv.getY(i + 2) * 4
+    if (uv.getY(i) * 4 >= pillebachFlare || end < pillebachFlare) continue
+    // U decreases only on the left top faces, not on the folded skirt.
+    if (uv.getX(i + 1) >= uv.getX(i)) continue
+    const p = course.at(end, 3.8)
+    for (const j of [i + 2, i + 3]) {
+      if (uv.getX(j) === 0) continue
+      const r = (position.getZ(j) - p.z) * p.dx - (position.getX(j) - p.x) * p.dz
+      uv.setX(j, r / 4)
+    }
   }
 }
 
@@ -773,7 +793,13 @@ export function createHillRoad(
       cycleColour(pavingMesh, 'paving')
       cycleDashes(paint, (s) => course.at(s, 3.8))
     }
-    verge.build(root, gravel, 'Bankett')
+    const shoulder = verge.build(root, gravel, 'Bankett')
+    if (
+      shoulder &&
+      bands[from].distance < pillebachFlare &&
+      bands[Math.min(from + 384, bands.length - 1)].distance >= pillebachFlare
+    )
+      pillebachGrain(shoulder, course)
     paint.build(root, edge, 'Markierungen')
   }
   crossing.build(root, oxide, 'Radfurt')

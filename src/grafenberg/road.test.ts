@@ -57,6 +57,41 @@ it('joins the deck approaches and keeps kerbs continuous through bends and drive
   road.dispose()
 })
 
+it('keeps the gravel scale on both triangles of the widening left edge at the Pillebach', () => {
+  const road = createHillRoad(course, undefined, field.ground)
+  const ray = new Raycaster()
+  ray.ray.direction.set(0, -1, 0)
+  const gravel = road.root.children.filter((m) => m.name === 'Bankett')
+  const faces = new Set<number>()
+  for (const [s, r] of [
+    [9581, -2.6],
+    [9582, -2.55],
+  ]) {
+    const p = offset(course.at(s, 3.8), r)
+    ray.ray.origin.set(p.x, p.y + 1, p.z)
+    const hit = ray.intersectObjects(gravel)[0]
+    if (!(hit?.object instanceof Mesh) || !hit.face) throw new Error('Missing gravel at ' + s)
+    const { position, uv } = hit.object.geometry.attributes
+    const { a, b, c } = hit.face
+    faces.add(hit.faceIndex!)
+    for (const [i, j] of [
+      [a, b],
+      [b, c],
+      [c, a],
+    ]) {
+      const length = new Vector3()
+        .fromBufferAttribute(position, i)
+        .distanceTo(new Vector3().fromBufferAttribute(position, j))
+      // One tile covers four metres. Allow for the shorter inside arc and crossfall.
+      const scale = (4 * Math.hypot(uv.getX(i) - uv.getX(j), uv.getY(i) - uv.getY(j))) / length
+      expect(scale, [s, r, i, j].join()).toBeGreaterThan(0.8)
+      expect(scale, [s, r, i, j].join()).toBeLessThan(1.2)
+    }
+  }
+  expect(faces.size).toBe(2)
+  road.dispose()
+})
+
 it('changes material at the same stations as the tyres and carries crossings to the flush edges', () => {
   const road = createHillRoad(course, undefined, field.ground)
   const sound = mapSound(course)
