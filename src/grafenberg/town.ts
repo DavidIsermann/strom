@@ -553,6 +553,10 @@ async function streetNetwork(
     side: T.DoubleSide,
     roughness: 0.92,
   })
+  // Side paths and lane markings cross the same pools of light as the
+  // main road. Unlit strips otherwise cut through the lamp footprints.
+  sand.userData.roadLight = true
+  white.userData.roadLight = true
   // Junctions use the identical asphalt and normals. Attach them to the
   // road for single ownership and disposal, but cull with the local network.
   const network = duesselBridges(root, surface, pathGrain)

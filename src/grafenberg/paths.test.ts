@@ -28,6 +28,8 @@ it('bounds active side streets, paths and lane markings along the whole ride', a
     bytes = 0
   for (const m of town.root.children) {
     if (!(m instanceof Mesh)) continue
+    if (m.name === 'Fußwege' || m.name === 'Fahrstreifen')
+      expect(m.material.userData.roadLight, m.name).toBe(true)
     for (const name in m.geometry.attributes) bytes += m.geometry.attributes[name].array.byteLength
     bytes += m.geometry.index!.array.byteLength
   }
