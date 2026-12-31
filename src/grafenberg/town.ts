@@ -13,6 +13,7 @@ import { hillTracks, trackWidth } from './hillPaths'
 import { knittkuhl } from './junction'
 import { parkJunctions } from './parkJunctions'
 import { PathSurface, pathProjector } from './paths'
+import { returnSlopes } from './returnSlopes'
 import { grain } from './terrain'
 import { xaverius } from './xaverius'
 import { widths, links } from './streets.json'
@@ -497,7 +498,7 @@ async function streetNetwork(
       nodes.push({ x: coords[i] / 10, z: coords[i + 1] / 10, y: 0 })
     parkJunctions(nodes)
     const axis = new Path(nodes, false)
-    const walk = foot && fahneburgWalk(axis, field, surface)
+    const walk = returnSlopes(axis, w, field, surface) ?? (foot && fahneburgWalk(axis, field, surface))
     const sections = axis.sections(w > 7 ? 1.8 : 2.5)
     let start = sections[0]
     for (let i = 1; i < sections.length; i++) {

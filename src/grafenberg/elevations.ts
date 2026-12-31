@@ -1,6 +1,7 @@
 import { BufferAttribute, type BufferGeometry, type MeshLambertMaterial, type Uniform } from 'three'
 import { mapped, estimated, residential } from './entrances.json'
 import { palette, shells } from './palette'
+import { porch, porchShader } from './porches'
 import { reliefDistance } from '../twin/material'
 import { glass } from '../city/glass'
 
@@ -325,6 +326,8 @@ export function courses(g: BufferGeometry, pixels?: Uint8ClampedArray, ground?: 
             yard,
           )
         : floors
+    const bay =
+      !relief && !dormer ? porch(p.getX(start), p.getZ(start), p.getX(end), p.getZ(end)) : undefined
     const kind = dormer ? (h >= minDormerGlass ? 32766 : 32767) : levels
     const rows = dormer ? 1 : floors
     // Group the tint by brightness and warmth, keeping the style separate.
@@ -340,6 +343,13 @@ export function courses(g: BufferGeometry, pixels?: Uint8ClampedArray, ground?: 
       for (let j = i; j < i + 3; j++) {
         // Light a warped infill like its supporting wall, retaining its measured vertices.
         if (Math.abs(n.getY(i)) > vertical) normals.copyWithin(3 * j, 3 * k, 3 * k + 3)
+        if (bay) {
+          bays[4 * j] = Math.round(128 * (bay.offset + ((along(j) - l) * bay.columns) / w))
+          bays[4 * j + 1] = Math.round((128 * (p.getY(j) - bay.base)) / bay.pitch)
+          bays[4 * j + 2] = bay.kind
+          bays[4 * j + 3] = bay.brick ? seed + 1024 * (2 + 8 * 2) : code
+          continue
+        }
         bays[4 * j] = Math.round((128 * (along(j) - l) * count) / Math.max(0.01, w))
         bays[4 * j + 1] = rows ? Math.round((128 * (p.getY(j) - bottom) * rows) / h) : 0
         bays[4 * j + 2] = kind
@@ -455,6 +465,7 @@ const fragment = /* glsl */ `
       return;
     }
     #endif
+    ${porchShader}
     bool dormer=floors>32765.;
     if(dormer){
       if(uv.y<0.)return;
@@ -502,6 +513,7 @@ const fragment = /* glsl */ `
       float shadow=cityBand(q.y+extent.y+.067,.017,aa.y)*cityBand(q.x,extent.x+.043,aa.x);
       base*=1.-.34*shadow*detail;
     }
+    if(surveyed)extent=vec2(.29,floors<1.5?.24:.175);
     if(dormer)extent=vec2(.34,.33);
     if(style>.34 && style<.65 && floors>2.5){
       float trim=cityBand(fract(uv.y+.53)-.5,.021,stepSize.y);
