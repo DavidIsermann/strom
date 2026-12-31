@@ -1,6 +1,7 @@
 import { BufferAttribute, type BufferGeometry, type MeshLambertMaterial, type Uniform } from 'three'
 import { mapped, estimated, residential } from './entrances.json'
 import { palette, shells } from './palette'
+import { cornerDormer, cornerShader } from './cornerDormers'
 import { porch, porchShader } from './porches'
 import { reliefDistance } from '../twin/material'
 import { glass } from '../city/glass'
@@ -327,7 +328,10 @@ export function courses(g: BufferGeometry, pixels?: Uint8ClampedArray, ground?: 
           )
         : floors
     const bay =
-      !relief && !dormer ? porch(p.getX(start), p.getZ(start), p.getX(end), p.getZ(end)) : undefined
+      !relief && !dormer
+        ? (porch(p.getX(start), p.getZ(start), p.getX(end), p.getZ(end)) ??
+          cornerDormer(p.getX(start), p.getZ(start), p.getX(end), p.getZ(end)))
+        : undefined
     const kind = dormer ? (h >= minDormerGlass ? 32766 : 32767) : levels
     const rows = dormer ? 1 : floors
     // Group the tint by brightness and warmth, keeping the style separate.
@@ -466,6 +470,7 @@ const fragment = /* glsl */ `
     }
     #endif
     ${porchShader}
+    ${cornerShader}
     bool dormer=floors>32765.;
     if(dormer){
       if(uv.y<0.)return;
