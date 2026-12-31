@@ -149,6 +149,10 @@ export function gardenPlants(field: Field) {
   return plants
 }
 
+// Estimated plaster and timber tones. Keyed by position so that
+// refining a single roof does not recolour neighbouring plots.
+const hutWalls = [0xb5a68e, 0xc3b9a2, 0xa99984, 0xb9ac98, 0xbaac91]
+
 export function gardens(root: Group, ground: Field['ground']) {
   const batch = new Batch()
   for (const [x, z, length, span, degrees, eave, top, color] of huts) {
@@ -163,7 +167,7 @@ export function gardens(root: Group, ground: Field['ground']) {
         const [px, , pz] = hut.point(i, 0, j)
         low = Math.min(low, ground(px, pz) - hut.y)
       }
-    const wall = 0xb5a68e
+    const wall = hutWalls[Math.round(x - z) % hutWalls.length]
     const floor = low - 0.18
     // Meet the roof plane inside the overhang, including the gable corners.
     const head = top - ((top - eave) * b) / v

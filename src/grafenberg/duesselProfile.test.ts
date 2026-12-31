@@ -37,8 +37,11 @@ it('keeps the exposed shelves out of the riverbed material', () => {
   for (const [x, z] of [
     [3128, -1406],
     [3144, -1388],
+    [3292, -1288],
+    [3534, -1062],
   ]) {
     expect(field.ground(x, z)).toBeGreaterThan(10)
     expect(cover(x, z)).toBe(6)
+    expect(cover(x, z, 10)).toBe(7)
   }
 })

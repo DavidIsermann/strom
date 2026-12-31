@@ -309,7 +309,14 @@ export function createHillRoad(
       // and 3000.32 m, up to 3.36 m to the right of the riding line.
       const landing = sign > 0 ? clamp((Math.abs(s - 2999) - 3) / 4, 0, 1) : 1
       const reach = mix(width, w + riverPath.shoulder, riverside * landing)
-      const outer = pinch ? mix(width, 2, pinch) : sign * (drive ? w + 1.7 : mix(reach, 3.8, deck))
+      // At the Pillebach exit the verge widens into a footway. Carry
+      // the outer edge down through all three intervening drives.
+      const pillebachWalk = sign > 0 && s >= 9809 && s <= 9845
+      const outer = pillebachWalk
+        ? w + mix(0.5, 1.7, Math.min(1, (s - 9809) / 3))
+        : pinch
+          ? mix(width, 2, pinch)
+          : sign * (drive ? w + 1.7 : mix(reach, 3.8, deck))
       const edge = offset(p, outer)
       // Keep flush crossings above the 54 mm footpath layer, even
       // along the low side of a cambered road.
@@ -320,6 +327,10 @@ export function createHillRoad(
             ? Math.max(p.y, ground(edge.x, edge.z) + 0.12)
             : p.y - 0.059
       edge.y = mix(y, p.y, pinch || deck)
+      if (sign > 0 && s > 9806 && s < 9851) {
+        const blend = clamp(Math.min((s - 9806) / 3, (9851 - s) / 6), 0, 1)
+        edge.y = mix(edge.y, ground(edge.x, edge.z) + 0.061, blend)
+      }
       return { r, h, top, outer, edge, deck, driveEnd: !!drive && before !== after }
     })
   })
@@ -607,7 +618,7 @@ export function createHillRoad(
         // The narrow skirt closes the outside vertically into the ground.
         // Where the surround is also asphalt, a pale skirt would paint
         // a false kerb across the junction.
-        const skirt = sign > 0 && s >= 11450 && s < 11455 ? 0.015 : 0.2
+        const skirt = sign > 0 && ((s >= 11450 && s < 11455) || (s >= 9806 && s < 9851)) ? 0.015 : 0.2
         const outerFace = (side: Surface) => (side === road && !followLane ? curbs : side)
         if (!mouth && !bridge)
           strip(
