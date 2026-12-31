@@ -9,7 +9,7 @@ import { course, field } from './site.fixture'
 import { tram } from './tram'
 import { tramClock } from './tramMotion'
 import { mapSound } from '../ambience/places'
-import { lamps } from './lights.json'
+import { lampSites } from './roadsideSites'
 import { benches, buildings, shelters, stops } from './sites.json'
 import { parkingSites } from './parkingSites'
 import { furniture, garages, hedges, rails, waiting } from './streets.json'
@@ -115,7 +115,7 @@ it('keeps the swept car including both overhangs clear of the whole loop and str
   for (const [x, z] of parkingSites) check(x / 10, z / 10, 2.7)
   for (const [, x, z] of furniture) check(x / 10, z / 10, 2)
   for (const [x, z] of [...benches, ...stops, ...waiting]) check(x / 10, z / 10, 1.1)
-  for (const [s, r] of [...shelters, ...lamps]) {
+  for (const [s, r] of [...shelters, ...lampSites]) {
     const p = offset(course.at(s), r / 10)
     check(p.x, p.z, 2.1)
   }

@@ -1,3 +1,4 @@
+import { racecourseBoards } from '../grafenberg/roadsideSites'
 import * as T from 'three'
 import { paint, plaque, point as p, site } from '../grafenberg/site'
 import type { Field } from '../grafenberg/field'
@@ -134,11 +135,9 @@ export function railings(course: Circuit, { ground }: Field) {
   run(line, false)
   run(parkFence, true)
   // Local names and letter forms are part of the roadside signs.
-  for (const [s, r, map] of [
-    [6500, -7.2, board('Rennbahn', 'Grafenberg')],
-    // Stand on the approach verge, clear of the path and its bollard.
-    [6949, -7.6, board('WILDPARK', 'Grafenberger Wald')],
-  ] as const) {
+  const boards = [board('Rennbahn', 'Grafenberg'), board('WILDPARK', 'Grafenberger Wald')]
+  for (const [i, [s, r]] of racecourseBoards.entries()) {
+    const map = boards[i]
     const a = course.at(s)
     const foot = offset(a, r)
     foot.y = ground(foot.x, foot.z)

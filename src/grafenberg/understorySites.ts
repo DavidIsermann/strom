@@ -4,7 +4,7 @@ import type { Circuit } from '../world/course'
 import { clamp, offset } from '../world/path'
 import type { Field } from './field'
 import { bridgeLine, trackWidth } from './hillPaths'
-import { lamps } from './lights.json'
+import { lampSites, racecourseBoards } from './roadsideSites'
 import { water } from './ponds.json'
 import { profile } from './road'
 import sites from './sites.json'
@@ -172,11 +172,10 @@ export function patches(course: Circuit, { grid }: Field) {
     const { x, z } = offset(course.at(s), r)
     block(x, z, width)
   }
-  for (const [s, r] of lamps) reserve(s, r / 10, 0.45)
+  for (const [s, r] of lampSites) reserve(s, r / 10, 0.45)
   for (const [s, r] of sites.shelters) reserve(s, r / 10, 2.2)
   // The two boards in grafenberger-rennbahn/railings.
-  reserve(6500, -7.2, 2)
-  reserve(6952, -7.6, 2)
+  for (const [s, r] of racecourseBoards) reserve(s, r, 2)
   const dx = straight * Math.cos(pitch.angle),
     dz = -straight * Math.sin(pitch.angle)
   block(pitch.x - dx, pitch.z - dz, 54, pitch.x + dx, pitch.z + dz)

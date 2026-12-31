@@ -1,6 +1,6 @@
 import { clearOfTracks, shelterClearOfTracks } from './trackClearance'
 import * as T from 'three'
-import { lamps as lights } from './lights.json'
+import { lampSites } from './roadsideSites'
 import { surfaceAt } from '../grafenberg-course'
 import { surfaces } from '../grafenberg-course/route.json'
 import type { Circuit } from '../world/course'
@@ -841,25 +841,13 @@ export function createHillRoad(
   }
 }
 
-// Match both imported values (station in metres, side in decimetres).
-// Preserve the setback behind the shifted shelter and keep the two
-// Benderstraße posts on the verge beyond the 3.75 m paving strip.
-function lampSite(site: number[]) {
-  const [s, side] = site
-  if (s === 2295 && side === 55) return [2294.5, 73] // Fritz-Wüst-Straße
-  if (s === 8406 && side === 51) return [8406, 40] // Shop canopy
-  if (s === 8714 && side === 51) return [8716, 40] // Beyond the entrance
-  return site
-}
-
 /** Lamp stations and sides are surveyed independently of the bridge rails. */
 export function streetLights(course: Circuit, ground?: (x: number, z: number) => number) {
   const root = new T.Group()
   root.name = 'Grafenberg · Straßenlaternen und Brückengeländer'
   const poles = new StreetObjects()
   const lamps: XYZ[] = []
-  for (const site of lights) {
-    const [s, lateral] = lampSite(site)
+  for (const [s, lateral] of lampSites) {
     const p = course.at(s)
     const dir = Math.sign(lateral)
     const angle = Math.atan2(p.dx, p.dz)

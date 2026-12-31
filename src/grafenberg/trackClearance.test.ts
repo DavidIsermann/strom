@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import { offset, Path } from '../world/path'
-import { lamps } from './lights.json'
+import { lampSites } from './roadsideSites'
 import { course, field } from './site.fixture'
 import sites from './sites.json'
 import { parkingSites } from './parkingSites'
@@ -39,7 +39,7 @@ it('rejects both large trunks by the crossing and retains the trees away from th
 })
 
 it('checks posts, signs and complete shelters including the integral seats', () => {
-  expect(lamps.filter(([s, l]) => !clearOfTracks(offset(course.at(s), l / 10), 0.07))).toEqual([
+  expect(lampSites.filter(([s, l]) => !clearOfTracks(offset(course.at(s), l / 10), 0.07))).toEqual([
     [7919, 51],
     [8659, -104],
   ])

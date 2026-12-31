@@ -1,3 +1,4 @@
+import { racecourseBoards } from './roadsideSites'
 import type { InstancedBufferGeometry, Mesh, MeshLambertMaterial } from 'three'
 import { expect, it } from 'vitest'
 import { distance } from '../paderborn/vegetation/plan'
@@ -48,10 +49,7 @@ it('rejects bridges, signs, obstacles, missing crowns, cliffs and invalid height
       const p = patchAt(x, z)
       expect(p && room(p, x, z, 0.25)).toBeFalsy()
     }
-  for (const [s, r] of [
-    [6500, -7.2],
-    [6952, -7.6],
-  ]) {
+  for (const [s, r] of racecourseBoards) {
     const { x, z } = offset(course.at(s), r)
     const p = patchAt(x, z)
     expect(p && room(p, x, z, 0.25)).toBeFalsy()
