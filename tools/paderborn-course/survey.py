@@ -17,21 +17,24 @@ def project(lon, lat):
 
 
 class Relief:
-    def __init__(self, folder):
+    def __init__(self, folder, bounds=(478, 5722, 487, 5732)):
         self.utm = Transformer.from_crs(4326, 25832, always_xy=True)
-        self.grid = np.empty((10000, 9000), dtype="float32")
-        for east in range(478, 487):
-            for north in range(5722, 5732):
-                with rasterio.open(folder / "dgm" / f"dgm1_32_{east}_{north}_1_nw_2023.tif") as tile:
+        west, south, right, top = bounds
+        self.left, self.top = west * 1000, top * 1000
+        self.grid = np.empty(((top - south) * 1000, (right - west) * 1000), dtype="float32")
+        for east in range(west, right):
+            for north in range(south, top):
+                (file,) = (folder / "dgm").glob(f"dgm1_32_{east}_{north}_1_nw_*.tif")
+                with rasterio.open(file) as tile:
                     assert tile.crs.to_epsg() == 25832
                     assert tile.bounds.left == east * 1000 and tile.bounds.bottom == north * 1000
-                    i, j = (5731 - north) * 1000, (east - 478) * 1000
+                    i, j = (top - north - 1) * 1000, (east - west) * 1000
                     self.grid[i : i + 1000, j : j + 1000] = tile.read(1) - DATUM
 
     def __call__(self, points):
         x, z = points.T
         east, north = self.utm.transform(LON + x / DX, LAT - z / DZ)
-        y = map_coordinates(self.grid, [5732000 - north - 0.5, east - 478000 - 0.5], order=1, cval=np.nan)
+        y = map_coordinates(self.grid, [self.top - north - 0.5, east - self.left - 0.5], order=1, cval=np.nan)
         if not np.all(np.isfinite(y) & (y > -100) & (y < 400)):
             raise ValueError("Point outside survey")
         return y.astype(float)

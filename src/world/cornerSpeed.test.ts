@@ -2,13 +2,13 @@ import { expect, it } from 'vitest'
 import { RideEngine } from '../ride'
 import { BRAKING } from '../ride/physics'
 import { LATERAL } from './cornerSpeed'
-import { circuits, limitFrom } from './course'
+import { circuits, limitFrom, type Circuit } from './course'
 import { horizontal } from './path'
 
 const config = { weightKg: 75, bikeKg: 9, ftp: 220 }
 const loop = circuits.haxterberg
 
-function sideways(at: number, speed: number) {
+function sideways(loop: Circuit, at: number, speed: number) {
   const a = loop.position(at - 7),
     b = loop.position(at),
     c = loop.position(at + 7)
@@ -18,20 +18,32 @@ function sideways(at: number, speed: number) {
     : (speed ** 2 * 4 * area) / (horizontal(a, b) * horizontal(b, c) * horizontal(a, c))
 }
 
-it.each([0, 6300])(
-  'brakes before the hairpins of the Haxterberg, starting at %i m',
-  (startM) => {
+it.each([
+  { id: 'haxterberg', startM: 0, open: 60, bend: undefined },
+  { id: 'haxterberg', startM: 6300, open: 60, bend: undefined },
+  { id: 'seentour', startM: 20700, open: 40, bend: { at: 21864, min: 28, max: 33 } },
+] as const)(
+  'brakes before tight bends on $id, starting at $startM m',
+  ({ id, startM, open, bend }) => {
+    const loop = circuits[id]
     const ride = new RideEngine(config, (d) => loop.gradeAt(startM + d), limitFrom(loop, startM))
     let fastest = 0
+    let atBend = 0
     while (ride.frame.distanceM < loop.length + 200) {
       const before = ride.frame
       const now = ride.advance(0.25, { powerW: 250 })
       expect(before.speedMps - now.speedMps).toBeLessThan((BRAKING + 0.9) * 0.25)
-      expect(sideways(startM + now.distanceM, now.speedMps)).toBeLessThan(LATERAL * 1.08)
+      expect(sideways(loop, startM + now.distanceM, now.speedMps)).toBeLessThan(LATERAL * 1.08)
+      if (bend && startM + before.distanceM < bend.at && startM + now.distanceM >= bend.at)
+        atBend = now.speedMps * 3.6
       fastest = Math.max(fastest, now.speedMps)
     }
-    // The straight descent stays fast.
-    expect(fastest * 3.6).toBeGreaterThan(60)
+    // Limit the approach to the bend while keeping the open road fast.
+    expect(fastest * 3.6).toBeGreaterThan(open)
+    if (bend) {
+      expect(atBend).toBeGreaterThan(bend.min)
+      expect(atBend).toBeLessThan(bend.max)
+    }
   },
   30_000,
 )

@@ -10,8 +10,12 @@ Start/Pause, Streckenwahl und Speicherung bleiben bei der Anwendung.
 leerem Protokoll. `advance(dtSeconds, input)` behandelt die Messung als gültig für das gesamte
 Intervall. Bei einem Wechsel das Intervall am Messzeitpunkt teilen. Während Pausen und bei
 unbekannter Leistung keine Zeit übergeben. Nach dem Fortsetzen den Zeitbezug neu setzen.
-`advance(0, input)` ändert nichts. **0 W** zählt dagegen zur aktiven Zeit, auch im Stand.
-Auf einem Gefälle kann das Rad ohne Antrieb beschleunigen.
+`advance(0, input)` ändert nichts. Im Standardmodus `continuous` der Probefahrt zählt
+**0 W** auch im Stand zur aktiven Zeit. Bei Fahrten mit der Rolle verwendet die App
+`advance(dtSeconds, input, 'moving')`. Ohne Leistung und ohne gemessenen Tritt zählt
+nur die Zeit bis zum Stillstand. Das Ausrollen gehört zur Fahrt. Auf einem Gefälle
+kann das Rad ohne Antrieb beschleunigen. Nach dem Halt wartet die App auf ein neues
+Tretsignal und erfasst die Wartezeit als Pause.
 
 - `frame` und der Rückgabewert von `advance` zeigen die letzte Messung und die bisherigen
   Summen einschließlich der angebrochenen Sekunde. Arbeit in kJ ist das Integral der
@@ -72,5 +76,7 @@ g = 9,81 m/s². Wind, Lagerreibung und rotierende Massen sind nicht separat mode
 Optional begrenzt `limitAt(distanceM)` das Tempo in m/s vor engen Kurven. Das Rad bremst mit höchstens
 2,2 m/s². Leistung, Arbeit und Rollensteuerung bleiben davon unberührt, nur virtuelles Tempo, Weg und
 Zeit pro Runde ändern sich. `limitAt` steht beim Fortsetzen als viertes Argument von `restore`.
-[cornerSpeed](../world/cornerSpeed.ts) leitet die Grenze aus dem Kurvenradius ab. Bisher nutzt sie nur die
-Paderborner Runde. Ohne die Funktion rechnet die Engine unverändert.
+[cornerSpeed](../world/cornerSpeed.ts) leitet die Grenze aus dem Kurvenradius ab. Die vier ursprünglichen
+Runden am Rhein und an der Havel behalten für gespeicherte Fahrten ihre bisherige Physik.
+Für neue Runden prüft [der Kurventest](../world/cornerSpeed.test.ts) auch versetzte Starts und den
+Rundenschluss.

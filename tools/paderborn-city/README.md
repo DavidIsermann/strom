@@ -1,5 +1,7 @@
 # Paderborn · Gebäude aus LoD2
 
+Für die nördliche Runde gibt es eine [eigene Vermessung der Seentour](Seentour.md). Beide Runden teilen sich Hausbau, Material und Sichtweiten.
+
 [createPaderbornCity](../../src/paderborn/city.ts) stellt die Häuser an der Runde „Haxterberg und Almetal“ auf: Altstadt, Wohnstraßen, Schloß Hamborn, Borchen und Wewer. Grundrisse, Traufen, Firste und Dachformen stammen aus dem amtlichen 3D-Gebäudemodell. **Die Fassaden sind gestalterische Annäherungen.** Das Modell enthält weder Fenster noch Türen, Farben oder Läden.
 
 ```ts
@@ -16,7 +18,7 @@ const city = await createPaderbornCity(course, field.ground, exclusions, signal)
 4a5eb9fda7f71aedf637d5d4eb38cb210019ecffe58f0f18184886c83f450725  paderborn/stadt.bin
 ```
 
-Die Datei gehört nicht in Git und steht noch nicht in `scripts/assets.sha256`. Fehlt sie oder ist sie beschädigt, baut [town.ts](../../src/paderborn/town.ts) einfachere Häuser aus [buildings.json](../../src/paderborn/buildings.json) mit denselben gemessenen Höhen.
+Die Binärdatei bleibt außerhalb von Git. Ihre Prüfsumme steht im [Entwicklungsverzeichnis](../../scripts/assets.sha256). Seit 0.1.2 gehört sie zum [veröffentlichten Paket](../../scripts/assets-release.sha256) und zur Mac-App. Fehlt sie oder ist sie beschädigt, baut [simpleHouses.ts](../../src/paderborn/simpleHouses.ts) einfachere Häuser aus [buildings.json](../../src/paderborn/buildings.json) mit denselben gemessenen Höhen.
 
 ## Gemessen und angenähert
 
@@ -85,7 +87,7 @@ Abweichung der Firsthöhe zum LoD2, absolut in NHN, für Gebäude ab 32 m² bis 
 
 Verglichen wird mit dem korrigierten und ergänzten Modell. Die Tabelle zeigt deshalb nur, dass beim Umrechnen nichts verloren geht. Unabhängig davon ist der Vergleich mit dem Oberflächenmodell DOM1 (97. Perzentil je Dach, Gebäude ab 60 m² bis 60 m von der Linie, Daten ohne Paket, Stand vor den Korrekturen): Der Median fällt von 2,14 m auf 0,17 m, der Anteil über 3 m von 34 % auf 6,2 %. In diesem Rest stecken auch Bäume, die über Dächer ragen. Vorher waren 48 % der im LoD2 flachen Dächer geneigt, jetzt keines mehr.
 
-Die ganze Runde bei Tag in der Verfolgerkamera, 1440 × 820, auf einer GTX 750 Ti mit Vulkan:
+Die Tabelle vergleicht zwei vollständige Runden bei Tag mit Verfolgerkamera, 1440 × 820 und Vulkan.
 
 | Ganze Szene, alles auf der Strecke | Voriges Paket | Dieses Paket |
 | ---------------------------------- | ------------: | -----------: |
@@ -96,7 +98,7 @@ Die ganze Runde bei Tag in der Verfolgerkamera, 1440 × 820, auf einer GTX 750 T
 | Bilder über 33 ms von 6.818        |             1 |            5 |
 | Grafikspeicher während der Fahrt   |       766 MiB |      758 MiB |
 
-Beide Fahrten vom 29.12.2026 zeigen dieselbe Szene mit Straßenleben und Vegetation. Das vorige Paket enthielt die ergänzten Häuser noch nicht. Das längste Bild brauchte 50 und 67 ms, die Spitze beim Grafikspeicher lag bei 790 und 894 MiB. Vor den LoD2-Häusern waren es 328 Aufrufe, 1.068.824 Dreiecke und 499 MiB, damals ohne Straßenleben. Das Paket belegt entpackt 47,1 MB. Die Stadt allein braucht höchstens 70 Aufrufe und rund 142.000 Dreiecke, bevor die Kamera etwas ausblendet. Auf einem Apple M1 ist noch nichts gemessen.
+Beide Fahrten vom 29.12.2026 zeigen dieselbe Szene mit Straßenleben und Vegetation. Das vorige Paket enthielt die ergänzten Häuser noch nicht. Das längste Bild brauchte 50 und 67 ms, die Spitze beim Grafikspeicher lag bei 790 und 894 MiB. Vor den LoD2-Häusern waren es 328 Aufrufe, 1.068.824 Dreiecke und 499 MiB, damals ohne Straßenleben. Das Paket belegt entpackt 47,1 MB. Die Stadt allein braucht höchstens 70 Aufrufe und rund 142.000 Dreiecke, bevor die Kamera etwas ausblendet. Die [Fahrprüfung auf der Zielplattform](../../src/paderborn-course/README.md#fahrprüfung) verwendet eigene Einstellungen.
 
 ## Erzeugung unter Linux
 
@@ -133,4 +135,4 @@ STROM_ASSETS="$PWD/public" STROM_FALLBACK=1 npx vitest run tools/clearance -t Ha
 - Die Zonen für Altstadt und Dörfer sind von Hand gezogene Umrisse in [styles.py](styles.py).
 - Im LoD2 fehlen Dachüberstände, Erker, Arkaden und die meisten Gauben. Überstand und Gauben sind ergänzt, Erker und Arkaden nicht.
 - Ohne Paket gibt es weder Läden noch Türen oder Fachwerk, und zusammengesetzte Dächer sind als ein Satteldach vereinfacht.
-- Eine Messung auf einem M1 mit 8 GB steht aus.
+- Für einen direkten Vergleich der beiden Pakete auf der Zielplattform fehlt noch die Paarmessung.

@@ -1,3 +1,4 @@
+import { createLakeRoad } from '../../paderborn/lakeRoad'
 import { createValleyRoad } from '../../paderborn/road'
 import { type Mesh, Raycaster, Texture, TextureLoader, Vector3 } from 'three'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -5,7 +6,7 @@ import { createDikeRoad } from '../../deichweg'
 import { createHavelweg } from '../../havelweg'
 import * as northern from '../../long-course'
 import { circuits, type Circuit } from '../course'
-import { offset, type XYZ } from '../path'
+import { horizontal, offset, type XYZ } from '../path'
 import { photoRoom } from '../photoCamera'
 import { rideCamera } from '../rideCamera'
 import { createRoad } from '../road'
@@ -13,6 +14,7 @@ import { createFinishLine, range } from './index'
 import { banner, placement, readMounts, slip, type Ground } from './placement'
 import { mounts } from './mounts'
 import { terrain } from './terrain.fixture'
+import { trafficSpace } from './traffic.fixture'
 
 const courses = Object.values(circuits)
 const grounds = new Map<string, Promise<Ground>>()
@@ -34,13 +36,15 @@ function lateral(course: Circuit, metres: number, eye: XYZ) {
 function pavement(course: Circuit) {
   vi.spyOn(TextureLoader.prototype, 'load').mockImplementation(() => new Texture<HTMLImageElement>())
   const road =
-    course.id === 'haxterberg'
-      ? createValleyRoad(course)
-      : course.id === 'havel'
-        ? createHavelweg(course, () => -3)
-        : course.id === 'long'
-          ? createDikeRoad(northern, () => -3)
-          : createRoad(course, () => -3)
+    course.id === 'seentour'
+      ? createLakeRoad(course)
+      : course.id === 'haxterberg'
+        ? createValleyRoad(course)
+        : course.id === 'havel'
+          ? createHavelweg(course, () => -3)
+          : course.id === 'long'
+            ? createDikeRoad(northern, () => -3)
+            : createRoad(course, () => -3)
   const triangles = new Map<string, number[][]>()
   const key = (x: number, z: number) => Math.floor(x / 8) + ',' + Math.floor(z / 8)
   road.root.traverse((node) => {
@@ -95,6 +99,37 @@ function views(course: Circuit) {
       }
   return eyes
 }
+
+it('reserves the full side camera and pole margins on the two long bridge approaches', async () => {
+  const course = circuits.long
+  const ground = await basic(course)
+  for (const s of [4668, 17797]) {
+    const mast = placement(course, s, ground).masts.find((m) => m.side === -1)!
+    const pole = offset(mast.section, mast.pole)
+    let gap = Infinity
+    for (let i = 0; i <= 80; i++) {
+      const { eye } = rideCamera(course, mast.section.distance + i / 10, 'side')
+      gap = Math.min(gap, horizontal(eye, pole))
+    }
+    // Same reservations as the full survey in mounts.test.ts, without a data package.
+    expect(gap, `${s} m`).toBeGreaterThan(0.18 + 0.05)
+  }
+})
+
+it('keeps the left Seentour banner clear of oncoming bikes in all four tight bends', async () => {
+  const course = circuits.seentour
+  const ground = await basic(course)
+  const traffic = trafficSpace(course)
+  for (const s of [6684, 9556, 11179, 18497]) {
+    const row = traffic[course.distances.findIndex((at) => at > s) - 1]
+    expect(row.length).toBeGreaterThan(0)
+    const flag = placement(course, s, ground).masts.find((m) => m.side === -1)!
+    expect(flag.section.distance).toBe(s)
+    const inside = Math.max(flag.pole, flag.centre + flag.width / 2)
+    // Keep the 5 cm survey allowance even when a rider waits at the finish.
+    expect(inside + 0.05, s + ' m').toBeLessThan(Math.min(...row.map((box) => box.left)))
+  }
+}, 30_000)
 
 describe.each(courses)('finish on $title', (course) => {
   it('leaves the road, the traffic beside it and every camera free, wherever the target lands', async () => {

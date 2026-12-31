@@ -93,6 +93,31 @@ function stand(what: Plan = plan) {
 }
 
 describe('one explicit click per interval of trainer control', () => {
+  it('only lets the requested shift rise inside the band, and rechecks it at the write', async () => {
+    const goal = { kind: 'pulse' as const, min: 115, max: 130, pacing: slowPacing, startWatts: 135 }
+    const { drive, start, options, targets } = stand({ main: { goal } })
+    const pulse = (s: number, bpm: number) =>
+      drive.measure(tick(s, { heartRateBpm: bpm, heartRateAgeSeconds: 0 }))
+    pulse(0, 120)
+    await start()
+    const shift = () => drive.command({ type: 'shift', by: 1, at: drive.view!.section })
+    expect(shift()).toBeUndefined()
+    pulse(1, 120)
+    expect(targets[0].watts).toBe(140)
+    const allow = options().allowIncrease!
+    expect(allow(140, 135)).toBe(true)
+    pulse(2, 130)
+    expect(allow(140, 135)).toBe(false)
+    pulse(3, 120)
+    expect(allow(140, 135)).toBe(false)
+    targets[0].reply.resolve({ result: 'withheld' })
+    await settle()
+    for (let i = 4; i < 70; i++) pulse(i, 100)
+    expect(targets[1].watts).toBe(140)
+    pulse(70, 120)
+    expect(allow(140, 135)).toBe(false)
+  })
+
   it('only reads before the rider confirms. No cadence is necessary. A packet never renews a click', async () => {
     const { drive, inspect, activate, engage, open, session } = stand()
     await drive.inspect()
@@ -132,6 +157,22 @@ describe('one explicit click per interval of trainer control', () => {
     await settle()
     expect(drive.view!.confirmed?.watts).toBe(125)
     expect(drive.targetChange).toBeUndefined()
+  })
+
+  it('shows a trainer-initiated return before the first request settles', async () => {
+    const { drive, radio, engage, options, open } = stand()
+    await drive.inspect()
+    engage()
+    expect(drive.starting).toBe(true)
+    Object.assign(radio, { activationW: 275 })
+    options().onActivationReturn?.()
+    expect(drive.enabled).toBe(false)
+    expect(drive.releasing).toBe(true)
+    expect(drive.uncertainW).toBe(275)
+    open.reject(new PowerControlError('overridden', { handback: 'not-held', uncertainW: 275 }))
+    await settle()
+    expect(drive.releasing).toBe(false)
+    expect(drive.uncertainW).toBe(275)
   })
 
   it('aborts while waiting for permission and will not arm after pause, recovery, reconnect or another ride', async () => {

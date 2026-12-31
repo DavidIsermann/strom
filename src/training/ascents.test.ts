@@ -88,6 +88,10 @@ describe('completed climbs', () => {
     const length = 2 * circuit.length
     for (let m = 10; m < length; m += 10) legs.push([m, 178])
     legs.push([length, 178])
+    if (circuit.id === 'seentour') {
+      expect(completedAscents(ride(circuit.id, 1950, legs))).toEqual([])
+      return
+    }
     const saved = ride(circuit.id, list[1].from, legs)
     const efforts = completedAscents(saved)
     expect(efforts.map((s) => s.climb)).toEqual([...list.slice(1), ...list, list[0]])

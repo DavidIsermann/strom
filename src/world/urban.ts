@@ -1,4 +1,5 @@
 import { createVerge } from '../verge'
+import { baseOnly } from '../pack'
 import type { LoadingManager } from 'three'
 import { createCity } from '../city'
 import { createAmStrom } from '../am-strom'
@@ -6,6 +7,7 @@ import { createKaiserufer } from '../kaiserufer'
 import { createLoerickerBogen } from '../lorickerbogen'
 import { createTonhallenufer } from '../tonhalle'
 import { createParkLife } from '../rheinpark'
+import { createGolzheim } from '../golzheim'
 import { createMarina } from '../marina'
 import { createHafenferne } from '../hafenferne'
 import { createHafenmund } from '../hafenmund'
@@ -39,12 +41,16 @@ export async function urban(
   signal?.throwIfAborted()
   const geography = course.geography
   const [ground, twin, faces] = await Promise.all([
-    createTerrain(geography, signal, step).catch(() =>
-      signal?.aborted ? null : createFallback(course),
-    ),
-    loadTwin('/facades/', signal)
-      .catch(() => (signal?.aborted ? null : loadTwin('/twin/', signal)))
-      .catch(() => null),
+    baseOnly
+      ? createFallback(course)
+      : createTerrain(geography, signal, step).catch(() =>
+          signal?.aborted ? null : createFallback(course),
+        ),
+    baseOnly
+      ? null
+      : loadTwin('/facades/', signal)
+          .catch(() => (signal?.aborted ? null : loadTwin('/twin/', signal)))
+          .catch(() => null),
     loadPortraits(signal),
   ])
   const stages: Stage[] = []
@@ -60,6 +66,8 @@ export async function urban(
     await step('buildings')
     stages.push(createKaiserufer(course, ground.ground))
     if (course.id === 'north') stages.push(createLoerickerBogen(course, ground.ground))
+    await step()
+    stages.push(createGolzheim(course, ground.ground, manager))
     await step()
     stages.push(createCity({ ...geography, exclude: twin?.covers }))
     await step()

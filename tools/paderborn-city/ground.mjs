@@ -1,5 +1,5 @@
 // Export the terrain of the scene on its own 3 m vertices. The bake sets doors and storeys on it.
-import { mkdir, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { runnerImport } from 'vite'
@@ -11,8 +11,18 @@ const entry = async (file) =>
     })
   ).module
 const { circuits } = await entry('world/course')
-const { createField, west, north, width, depth, step } = await entry('paderborn/field')
-const { ground } = createField(circuits.haxterberg)
+async function terrain() {
+  if (!process.argv.includes('--seentour')) {
+    const { createField } = await entry('paderborn/field')
+    return createField(circuits.haxterberg)
+  }
+  const input = async (file) =>
+    JSON.parse(await readFile(new URL('../../src/paderborn/' + file + '.json', import.meta.url), 'utf8'))
+  const { createField } = await entry('paderborn/lakeField')
+  return createField(circuits.seentour, await input('lake-relief'), (await input('lakes')).water)
+}
+const { ground, grid, width, depth } = await terrain()
+const { x: west, z: north, step } = grid
 const fine = 8
 const columns = width * fine + 1,
   rows = depth * fine + 1

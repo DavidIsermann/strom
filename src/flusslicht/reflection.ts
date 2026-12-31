@@ -5,7 +5,8 @@ import { reflectedLamps, type Reflectors } from './lamps'
 /** Pose of a planar capture. Keep its projection fixed until the *next*
  * capture; the current eye translation is reprojected with cached depth. */
 export function reflection(sun: THREE.Vector3) {
-  const layer = silhouettes(sun)
+  const waterLevel = { value: 0 }
+  const layer = silhouettes(sun, waterLevel)
   let lighting: ReturnType<typeof reflectedLamps> = null
   const target = new THREE.WebGLRenderTarget(512, 288, {
     depthTexture: new THREE.DepthTexture(512, 288),
@@ -24,6 +25,7 @@ export function reflection(sun: THREE.Vector3) {
   let previousTime = -Infinity,
     previousRate = 0,
     previousFocal = 0,
+    previousLights = 0,
     frames = 0
 
   function capture(
@@ -76,6 +78,7 @@ export function reflection(sun: THREE.Vector3) {
       layer.dusk.value = enabled
     },
     uniforms: {
+      waterLevel,
       wake: { value: wake },
       hullLength,
       mirrorColor: { value: target.texture },
@@ -91,16 +94,18 @@ export function reflection(sun: THREE.Vector3) {
       time: number,
       rate: number,
       visible: boolean,
+      level = 0,
     ) {
       if (!(view instanceof THREE.PerspectiveCamera)) return
       eye.setFromMatrixPosition(view.matrixWorld)
-      eye.y *= -1
+      eye.y = 2 * level - eye.y
       rotation.setFromRotationMatrix(view.matrixWorld)
       rotation.x *= -1
       rotation.z *= -1
       const moved = eye.distanceToSquared(camera.position)
       const alignment = Math.abs(rotation.dot(camera.quaternion))
       const cut =
+        level !== waterLevel.value ||
         moved > 4 ||
         alignment < 0.999 ||
         view.aspect !== camera.aspect ||
@@ -108,15 +113,20 @@ export function reflection(sun: THREE.Vector3) {
         previousRate !== rate ||
         !previousSun.equals(sun) ||
         time < previousTime
-      // At rest only the ships move. In motion, update no more often than
+      const lights = lighting?.revision ?? 0
+      // At rest only the ships move, or a lamp fades in. In motion, update no more often than
       // the selected frame interval; large jumps or a sky change bypass it.
       frames++
-      const due = visible && (moved > 0.09 || alignment < 0.99993 || time - previousTime >= 0.08)
+      const due =
+        visible &&
+        (moved > 0.09 || alignment < 0.99993 || time - previousTime >= 0.08 || lights !== previousLights)
       if (cut || (frames >= rate && due)) {
+        waterLevel.value = level
         capture(renderer, world, view, rate)
         previousTime = time
         previousFocal = view.projectionMatrix.elements[5]
         previousRate = rate
+        previousLights = lights
         previousSun.copy(sun)
         frames = 0
       }

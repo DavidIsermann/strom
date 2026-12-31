@@ -1,3 +1,4 @@
+import * as seentour from '../paderborn-course/seentour'
 import * as paderborn from '../paderborn-course'
 import * as berlin from '../havel-course'
 import * as northern from '../long-course'
@@ -19,7 +20,7 @@ import { offset, Path, wrap } from './path'
 
 export const riverEast = new Path(eastBank, false)
 export const riverWest = new Path(westBank, false)
-export type RouteId = 'city' | 'north' | 'long' | 'havel' | 'haxterberg'
+export type RouteId = 'city' | 'north' | 'long' | 'havel' | 'haxterberg' | 'seentour'
 export const regionTitles = {
   duesseldorf: 'Düsseldorf',
   berlin: 'Berlin',
@@ -46,7 +47,7 @@ export function limitFrom({ limitAt }: Circuit, startM: number) {
 export class Circuit extends Path {
   readonly geography
   get region(): Region {
-    if (this.id === 'haxterberg') return 'paderborn'
+    if (this.id === 'haxterberg' || this.id === 'seentour') return 'paderborn'
     return this.id === 'havel' ? 'berlin' : 'duesseldorf'
   }
   get cityName() {
@@ -64,7 +65,8 @@ export class Circuit extends Path {
     names: typeof segments,
   ) {
     super(points)
-    if (id === 'haxterberg') this.geography = paderborn
+    if (id === 'seentour') this.geography = seentour
+    else if (id === 'haxterberg') this.geography = paderborn
     else if (id === 'havel') this.geography = berlin
     else if (id === 'long') this.geography = northern
     else {
@@ -88,10 +90,9 @@ export class Circuit extends Path {
   gradeAt = (distance: number) => this.grade(distance)
 
   private corners?: (distance: number) => number
-  /** Brakes ahead of tight bends. Only the Haxterberg has a hairpin below a 13 % descent.
-   * The other loops stay without a limit, so their recorded rides replay unchanged. */
+  /** Keep the original four loops unchanged so saved rides replay at their recorded speed. */
   get limitAt() {
-    if (this.id === 'haxterberg') this.corners ??= cornerSpeed(this)
+    if (this.id === 'haxterberg' || this.id === 'seentour') this.corners ??= cornerSpeed(this)
     return this.corners
   }
 
@@ -136,4 +137,5 @@ export const circuits = {
   ...rhineCircuits,
   havel: new Circuit('havel', 'Havelrunde', berlin.route, berlin.segments),
   haxterberg: new Circuit('haxterberg', 'Haxterberg und Almetal', paderborn.route, paderborn.segments),
+  seentour: new Circuit('seentour', 'Paderborner Seentour', seentour.route, seentour.segments),
 } satisfies Record<RouteId, Circuit>

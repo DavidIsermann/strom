@@ -14,12 +14,12 @@ import {
 import { join, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { writeLicenses } from './licenses.mjs'
+import { verifyWebAssets } from '../../scripts/asset-id.mjs'
 import { check, version as nodeVersion } from './runtime.mjs'
 
 const sources = fileURLToPath(new URL('.', import.meta.url))
 const project = resolve(sources, '../..')
 const cache = join(project, '.cache')
-const helper = join(cache, 'strom-ble')
 const runtime = join(cache, 'runtime', nodeVersion)
 const dist = resolve(process.argv[2] ?? process.env.STROM_DIST ?? join(project, 'dist'))
 const stat = (path) => lstatSync(path, { throwIfNoEntry: false })
@@ -68,7 +68,7 @@ function icon(output, resources) {
   rmSync(set, { recursive: true })
 }
 
-function build(output) {
+async function build(output) {
   const app = join(output, 'Strom.app')
   const contents = join(app, 'Contents')
   const resources = join(contents, 'Resources')
@@ -76,13 +76,24 @@ function build(output) {
   const ble = join(resources, '.cache/strom-ble')
   mkdirSync(join(contents, 'MacOS'), { recursive: true })
   mkdirSync(join(resources, 'scripts'), { recursive: true })
-  mkdirSync(join(resources, '.cache'))
-  copy(helper, ble)
+  copyWeb(dist, join(resources, 'dist'))
+  for (const script of [
+    'scripts/start.mjs',
+    'scripts/ble-bridge.mjs',
+    'scripts/asset-id.mjs',
+    'scripts/assets.sha256',
+  ])
+    copy(join(project, script), join(resources, script))
+  await verifyWebAssets(resources, join(resources, 'dist'))
+  // Build into this bundle alone. The producer's cached helper may belong
+  // to a different revision or be in use by a local training session.
+  execFileSync(
+    '/bin/bash',
+    [join(project, 'native/mac-ble/build.sh'), '--package', join(resources, '.cache')],
+    { stdio: ['ignore', 'ignore', 2], timeout: 60000 },
+  )
   run('lipo', ble, '-verify_arch', 'arm64')
   run('codesign', '--verify', '--strict', '-R', '=identifier "app.strom.indoor.ble"', ble)
-  copyWeb(dist, join(resources, 'dist'))
-  for (const script of ['scripts/start.mjs', 'scripts/ble-bridge.mjs'])
-    copy(join(project, script), join(resources, script))
   // The official binary keeps its own signature, which also allows its just-in-time compiler.
   mkdirSync(join(resources, 'node'))
   for (const name of ['node', 'LICENSE']) copy(join(runtime, name), join(resources, 'node', name))
@@ -131,15 +142,12 @@ try {
   if (!index.includes('<title>Strom') || !entry || !stat(join(dist, entry))?.isFile())
     throw Error('Die Quelle ist kein fertiger Strom-Web-Build.')
   if (!stat(cache)?.isDirectory() || (cache + sep).startsWith(realpathSync(dist) + sep))
-    throw Error('Separate lokale .cache erforderlich. Prüfe die Quelle und native/mac-ble/build.sh.')
-  const info = stat(helper)
-  if (!info?.isFile() || !(info.mode & 0o100))
-    throw Error('Bitte den BLE-Helfer mit bash native/mac-ble/build.sh im Projekt bauen.')
+    throw Error('Separate lokale .cache erforderlich. Prüfe die Quelle und native/mac-app/runtime.mjs.')
   check(runtime)
   // No caller-supplied output, replacement or cleanup of any existing build.
   const output = mkdtempSync(join(cache, 'strom-app-'))
   try {
-    build(output)
+    await build(output)
   } catch (error) {
     rmSync(output, { recursive: true, force: true })
     throw error

@@ -151,7 +151,7 @@ class House(Mesh):
             self.storeys, self.storey = 1, max(2.7, height)
         else:
             usual = STOREY[family] * (1 + ((self.seed * 5) % 9 - 4) * 0.018)
-            self.storeys = max(1, round(height / usual))
+            self.storeys = self.part.solid.storeys or max(1, round(height / usual))
             self.storey = height / self.storeys
 
     def state(self, wall, k, cols):
@@ -267,6 +267,10 @@ class House(Mesh):
                 self.panel(wall, u0, u1, plain, level, storey, 0, 0, 0)
 
     def panel(self, wall, u0, u1, atlas, level, storey, floors, cols, first, size=1.0, line=None):
+        # A blank industrial wall can run for over 256 m. It has no bays,
+        # and its material is mapped in world metres. Keep U within NCT1.
+        if not cols and u1 >= 255:
+            size = u1 / 255
         points, uv = [], []
         for u, bottom in ((u0, True), (u1, True), (u1, False), (u0, False)):
             x, z = wall.at(u, 0.03 if line else 0)

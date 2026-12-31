@@ -14,7 +14,7 @@ echo index > "$fake/dist/index.html"
 mkdir "$fake/dist/entdecken"
 echo panorama > "$fake/dist/entdecken/index.html"
 echo bridge > "$fake/scripts/ble-bridge.mjs"
-touch "$fake/.cache/strom-ble"
+printf '\x00\x03\x05\xff' > "$fake/.cache/strom-ble"
 printf '#!/bin/sh\necho v22.11.0\n' > "$fake/old-node"
 chmod +x "$fake/old-node"
 cat > "$fake/scripts/start.mjs" <<'JS'
@@ -36,7 +36,7 @@ xcrun --sdk macosx swiftc -swift-version 5 -warnings-as-errors -j 1 -parse-as-li
 mkdir "$fake/node"
 printf '#!/bin/sh\necho v22.11.0\n' > "$fake/node/node"
 chmod +x "$fake/node/node"
-version="$(cat "$fake"/scripts/{start,ble-bridge}.mjs "$fake/dist/index.html" "$fake/dist/entdecken/index.html" | shasum -a 256 | cut -d " " -f 1)"
+version="$(cat "$fake"/scripts/{start,ble-bridge}.mjs "$fake/dist/index.html" "$fake/dist/entdecken/index.html" "$fake/.cache/strom-ble" | shasum -a 256 | cut -d " " -f 1)"
 NODE_OPTIONS=--not-a-node-flag "$tmp/tests" "$fake" "$(command -v node)" "$version"
 
 # Exercise the real packaging script in a separate, disposable producer.
@@ -44,7 +44,7 @@ producer="$tmp/Test Producer"
 web="$tmp/Abnahme 1"
 mkdir -p "$producer"/{native,scripts,public} "$web"/{assets,atmo,havelstadt}
 cp -R native/mac-app native/mac-ble "$producer/native/"
-cp scripts/{start,ble-bridge}.mjs "$producer/scripts/"
+cp scripts/{start,ble-bridge,asset-id}.mjs scripts/assets.sha256 "$producer/scripts/"
 cp public/strom.svg public/strom-klein.svg "$producer/public/"
 mkdir -p "$producer/node_modules" "$producer/src/ort"
 cp -cR node_modules/{three,react,react-dom,scheduler,idb,@phosphor-icons,@fontsource,@fontsource-variable} "$producer/node_modules/"
@@ -55,6 +55,19 @@ echo '<title>Strom</title><script type="module" src="/assets/test.js"></script>'
 echo 'export {}' > "$web/assets/test.js"
 echo 'audio' > "$web/atmo/riverside.mp3"
 echo 'geometry' > "$web/havelstadt/lake.bin"
+node --input-type=module - "$producer" "$web" <<'JS'
+import {mkdirSync,readFileSync,writeFileSync} from 'node:fs'
+import {installedAssets,webManifest} from './scripts/asset-id.mjs'
+const [project, dist] = process.argv.slice(2)
+const {id}=await installedAssets(project,dist)
+const html=readFileSync(dist+'/index.html','utf8')+'<meta name="strom-assets" content="'+id+'">'
+mkdirSync(dist+'/entdecken')
+writeFileSync(dist+'/index.html',html)
+writeFileSync(dist+'/entdecken/index.html',html)
+writeFileSync(dist+'/strom-web.json',webManifest({
+  'index.html':html, 'entdecken/index.html':html, 'assets/test.js':readFileSync(dist+'/assets/test.js')
+}))
+JS
 build="$producer/native/mac-app/build.mjs"
 reject() {
   if node "$build" "$@" > "$tmp/unexpected" 2>&1; then
@@ -62,8 +75,11 @@ reject() {
     exit 1
   fi
 }
-reject "$web" # missing helper
+reject "$web" # missing local cache
 bash "$producer/native/mac-ble/build.sh"
+mv "$producer/.cache/strom-ble" "$tmp/expected-helper"
+printf 'stale' > "$producer/.cache/strom-ble"
+chmod +x "$producer/.cache/strom-ble"
 reject "$web" # missing runtime
 runtime="$(node native/mac-app/runtime.mjs)"
 mkdir "$producer/.cache/runtime"
@@ -86,6 +102,14 @@ ln -s cache "$producer/.cache"
 reject "$web"
 rm "$producer/.cache"
 mv "$producer/cache" "$producer/.cache"
+echo 'changed' > "$web/atmo/riverside.mp3"
+reject "$web"
+grep -q 'Streckendaten' "$tmp/unexpected"
+echo 'audio' > "$web/atmo/riverside.mp3"
+echo 'export []' > "$web/assets/test.js"
+reject "$web"
+grep -q 'assets/test.js' "$tmp/unexpected"
+echo 'export {}' > "$web/assets/test.js"
 mkdir "$producer/.cache/Strom.app"
 echo keep > "$producer/.cache/Strom.app/marker"
 app="$(node "$build" "$web")"
@@ -96,7 +120,8 @@ app="$tmp/Strom.app"
 resources="$app/Contents/Resources"
 diff -r "$web" "$resources/dist"
 diff -r "$producer/scripts" "$resources/scripts"
-cmp "$producer/.cache/strom-ble" "$resources/.cache/strom-ble"
+[[ "$(cat "$producer/.cache/strom-ble")" == stale ]]
+cmp "$tmp/expected-helper" "$resources/.cache/strom-ble"
 [[ -x "$resources/.cache/strom-ble" && -s "$resources/Strom.icns" ]]
 [[ -z "$(find "$app" -type l -print)" ]]
 [[ -z "$(find "$app" -name node_modules)" ]]

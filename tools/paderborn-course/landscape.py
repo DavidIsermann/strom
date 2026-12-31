@@ -40,9 +40,9 @@ def kind(tags):
     return 0
 
 
-def read(cache, track):
+def read(cache, track, file="paderborn.osm.pbf", itinerary=WAYS, *, tree=None, building=None):
     source = (
-        osm.FileProcessor(cache / "paderborn.osm.pbf", thread_pool=osm.io.ThreadPool(1))
+        osm.FileProcessor(cache / file, thread_pool=osm.io.ThreadPool(1))
         .with_locations("sparse_mem_array")
         .with_areas(osm.filter.KeyFilter(*TYPES))
         .with_filter(osm.filter.KeyFilter(*TYPES, "highway"))
@@ -50,10 +50,12 @@ def read(cache, track):
     factory = osm.geom.WKBFactory()
     roads = track.buffer(88)
     geo.prepare(roads)
-    way_ids = set(map(abs, WAYS))
+    way_ids = set(map(abs, itinerary))
     fields, streets = [], []
     for obj in source:
         if obj.is_node():
+            if tree is not None and obj.tags.get("natural") == "tree":
+                tree(project(obj.lon, obj.lat))
             continue
         if obj.is_way():
             road = obj.tags.get("highway")
@@ -82,13 +84,16 @@ def read(cache, track):
             continue
         if not obj.is_area():
             continue
+        is_building = obj.tags.get("building")
         cover = kind(obj.tags)
-        if obj.tags.get("building") or not cover:
+        if (is_building and building is None) or (not is_building and not cover):
             continue
         shape = affine_transform(
             geo.from_wkb(factory.create_multipolygon(obj)), [DX, 0, 0, -DZ, -LON * DX, LAT * DZ]
         )
-        if shape.area > 100:
+        if is_building:
+            building(obj, shape)
+        elif shape.area > 100:
             fields.append((shape, cover))
     return fields, streets
 

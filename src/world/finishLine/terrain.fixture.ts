@@ -1,3 +1,6 @@
+import { water } from '../../paderborn/lakes.json'
+import { createField as createLakeField } from '../../paderborn/lakeField'
+import lakes from '../../paderborn/lake-relief.json'
 import { createField } from '../../paderborn/field'
 import { existsSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
@@ -12,6 +15,7 @@ import { fitRoad } from '../../havel-terrain/road'
 import { groundSampler, loadField } from '../../terrain/field'
 import { north, rhine } from '../../terrain/grid'
 import { levelPromenade } from '../../terrain/promenade'
+import { cutTerrace, onTerrace } from '../../golzheim/terrace'
 import type { Circuit } from '../course'
 import { relief } from '../fallback/relief'
 import type { Ground } from './placement'
@@ -21,14 +25,21 @@ const files = {
   city: ['terrain/rhine.bin'],
   north: ['terrain/north.bin'],
   long: ['0', '1', '2', '3', 'detail'].map((name) => `fernrelief/${name}.bin`),
+  seentour: [],
   haxterberg: [], // Survey is included in the application.
   havel: ['havel-terrain/grunewald-v1.bin'],
+}
+
+// Same path and ground, different walls. Both models must leave the finish clear.
+export function finishSurveys(course: Circuit) {
+  return course.id === 'seentour' ? [course.id, course.id + '-offline'] : [course.id]
 }
 
 export const surveyed = (course: Circuit) => files[course.id].every((f) => existsSync(join(assets, f)))
 
 /** The height sampler of the app without meshes and textures. Damaged data throws and never falls back. */
 export async function terrain(course: Circuit, kind: 'DGM1' | 'Rückfall'): Promise<Ground> {
+  if (course.id === 'seentour') return createLakeField(course, lakes, water).ground
   if (course.id === 'haxterberg') return createField(course).ground
   const { signal } = new AbortController()
   const route = {
@@ -57,7 +68,8 @@ export async function terrain(course: Circuit, kind: 'DGM1' | 'Rückfall'): Prom
     const grid = course.id === 'north' ? north : rhine
     const { heights } = await loadField(grid, signal)
     levelPromenade(heights, grid, course.geography.route)
-    return groundSampler(heights, grid)
+    cutTerrace(heights, grid, course.geography.route)
+    return onTerrace(groundSampler(heights, grid), course.geography.route)
   } finally {
     vi.unstubAllGlobals()
   }

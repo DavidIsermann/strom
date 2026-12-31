@@ -208,8 +208,7 @@ a {
 }
 .btn,
 .icon-button,
-.notice,
-.highlight {
+.notice {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -280,8 +279,7 @@ a {
   border-radius: 12px;
   flex-shrink: 0;
 }
-.notice,
-.highlight {
+.notice {
   background: var(--glass);
   box-shadow:
     inset 0 0 0 1px #ffffff20,
@@ -302,25 +300,9 @@ a {
   max-width: 85vw;
   text-align: center;
 }
-.highlight svg,
 .notice svg {
   color: var(--lime);
   font-size: 20px;
-}
-.highlight b,
-.highlight small {
-  display: block;
-  text-align: left;
-}
-.highlight small {
-  margin-top: 3px;
-  color: #c0cbc7;
-}
-.highlight {
-  animation:
-    arrival 0.48s var(--smooth),
-    fade 0.35s 4.65s reverse both;
-  animation-fill-mode: none, forwards;
 }
 @keyframes arrival {
   from {
@@ -333,15 +315,21 @@ a {
   }
 }
 
-/* Ride — keep contrast local to the two edges of the scene. */
+/* Keep the instrument shade at the top. Elsewhere only the glyphs need contrast. */
 .app[data-view='ride'] .lens {
-  background:
-    linear-gradient(to bottom, #0c111bd9, #101420bd 33%, #161a277e 55%, #161d3014 85%, transparent) top /
-      100% clamp(144px, calc(var(--top) + 11.6vw), 254px) no-repeat,
-    linear-gradient(to top, #090b12ed, #0d0e1477 53%, transparent) bottom / 100%
-      clamp(195px, 30vh, 360px) no-repeat;
+  background: linear-gradient(
+      to bottom,
+      #0c111bd9,
+      #101420bd 33%,
+      #161a277e 55%,
+      #161d3014 85%,
+      transparent
+    )
+    top / 100% clamp(144px, calc(var(--top) + 11.6vw), 254px) no-repeat;
 }
 .cockpit {
+  --ride-contrast: 0 0 2px #090e16ed, 0 1px 3px #090e16b3;
+  --ride-icon: drop-shadow(0 1px 1.5px #090e16d9);
   --surface: linear-gradient(115deg, #1d2027db, #191b22c9);
   --muted: #d7d9de;
   --control: clamp(46px, 3.64vw, 60px);
@@ -535,15 +523,6 @@ a {
   margin-right: 0.18em;
   font-size: 1.32em;
 }
-.ride-top :is(.notice, .highlight) {
-  position: static;
-  translate: none;
-  grid-column: 2;
-  justify-self: center;
-  background: var(--surface);
-  backdrop-filter: blur(16px);
-  overflow-wrap: anywhere;
-}
 .mini-map {
   position: relative;
   justify-self: end;
@@ -552,7 +531,6 @@ a {
 .mini-button {
   background: #22242b;
   border: 1px solid #ffffff61;
-  box-shadow: 0 6px 22px #0b0b1126;
   display: block;
   position: relative;
   width: 100%;
@@ -625,7 +603,7 @@ a {
   color: #fafafa;
   text-align: left;
   border-radius: 12px;
-  text-shadow: 0 1px 5px #090a0d8c;
+  text-shadow: var(--ride-contrast);
 }
 .place-title,
 .place-sub,
@@ -700,38 +678,64 @@ a {
   font-weight: 550;
   gap: 0.7em;
   min-height: 2em;
-  text-shadow: 0 2px 6px #000b;
+  text-shadow: var(--ride-contrast);
 }
 .goal-note svg {
   color: var(--lime);
 }
 .goal-arrival {
   display: inline-flex;
-  align-items: center;
-  gap: 0.45em;
-  font-weight: 650;
-  animation: arrival 0.32s var(--smooth);
-}
-.goal-arrival b {
+  align-items: baseline;
+  gap: 0.3em;
   font:
     italic 800 1.4em/1 'Strom Race',
     var(--number);
+  text-transform: uppercase;
+  white-space: nowrap;
+  animation: arrival 0.42s var(--smooth);
+}
+.goal-arrival b {
+  font: inherit;
   color: var(--lime);
+}
+/* With room above the controls, an arrival stands over the target that still runs. */
+@media (min-width: 800px) and (min-height: 521px) {
+  .action-status {
+    font-size: 1.45em;
+  }
+  .goal-note:has(.goal-arrival) {
+    flex-wrap: wrap;
+    row-gap: 0.45em;
+  }
+  .goal-arrival {
+    flex: 0 0 100%;
+    justify-content: center;
+    font-size: clamp(27px, min(2.7vw, 4.6vh), 48px);
+  }
+  .goal-arrival + span {
+    padding-left: 0;
+  }
+  .goal-arrival + span::before {
+    display: none;
+  }
 }
 .action-dock {
   min-height: var(--control);
   gap: clamp(14px, 2vw, 36px);
   font-size: clamp(12px, 1.1vw, 19px);
-  text-shadow: 0 2px 6px #0f1117de;
+  text-shadow: var(--ride-contrast);
   white-space: nowrap;
 }
 .action-status {
-  gap: 0.6em;
-  font-weight: 610;
+  gap: 0.45em;
+  font:
+    italic 800 1.18em/1 'Strom Race',
+    var(--number);
+  text-transform: uppercase;
 }
 .action-status svg {
   color: var(--lime);
-  font-size: 1.45em;
+  font-size: 1em;
 }
 .action-dock .transport-finish {
   gap: 0.45em;
@@ -752,7 +756,7 @@ a {
   align-items: center;
   gap: clamp(12px, 1.4vw, 25px);
   font-size: clamp(14px, 1.06vw, 19px);
-  text-shadow: 0 2px 6px #0f11179c;
+  text-shadow: var(--ride-contrast);
 }
 .transport-name,
 .demo-input {
@@ -812,7 +816,6 @@ a {
   border-radius: 50%;
   background: #fafbff;
   font-size: calc(var(--disc) * 0.33);
-  box-shadow: 0 3px 18px #13172340;
   transition:
     transform 0.28s var(--smooth),
     background 0.18s;
@@ -841,7 +844,9 @@ a {
   justify-self: end;
   align-self: center;
   gap: clamp(0px, 0.3vw, 8px);
-  filter: drop-shadow(0 1px 5px #090a0d99);
+}
+.ride-bottom :is(.tools, .location svg, .transport-finish svg, .demo-input svg, .goal-note svg) {
+  filter: var(--ride-icon);
 }
 .tools .icon-button {
   width: calc(var(--control) - 6px);
@@ -992,11 +997,6 @@ a {
     grid-column: 1 / -1;
     grid-row: 1;
   }
-  .ride-top :is(.notice, .highlight) {
-    grid-column: 1 / -1;
-    font-size: 12px;
-    padding: 8px 14px;
-  }
   .mini-map {
     width: clamp(125px, 32vw, 160px);
   }
@@ -1094,10 +1094,6 @@ a {
   }
   .ride-actions {
     --goal-gap: 5px;
-  }
-  .ride-top :is(.notice, .highlight) {
-    font-size: 12px;
-    padding: 7px 12px;
   }
   .mini-map {
     width: clamp(118px, 16vw, 154px);

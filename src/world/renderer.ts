@@ -8,10 +8,11 @@ import { circuits, type RouteId } from './course'
 import { createRiverLife } from '../riverlife'
 import { createBirds } from '../schwingen'
 import { createWater } from './water'
-import { clamp, offset } from './path'
+import { clamp, offset, type XYZ } from './path'
 import { photoCamera, type Orbit } from './photoCamera'
 import { bendAt, orientRider } from './cornering'
 import { createFilm } from './film'
+import { needsCanvasAA } from './film/display'
 import { autoLimit, displayLimit, FramePacing } from './framePacing'
 import { TrackingShot } from './trackingShot'
 import { initialMaps } from './initialMaps'
@@ -19,10 +20,11 @@ import type { FinishPlace, FinishPlan } from '../training/finishPosition'
 import type { FinishScene, InstallFinish } from './finishScene'
 import { assembly, type BuildStage } from './assembly'
 import { lamplight } from './lamplight'
-import { rideCamera, leftClearance, type CameraView } from './rideCamera'
+import { homeCamera, rideCamera, type CameraView } from './rideCamera'
 
 export interface Stage {
   readonly sidePass?: number
+  clearView?(eye: XYZ, own: XYZ, finishOnly?: boolean): void
   /** Optional draw variants not visible until the rider reaches the stage. */
   warmup?(): THREE.Object3D[]
   root: THREE.Object3D
@@ -32,6 +34,8 @@ export interface Stage {
   lampPositions?: readonly { x: number; y: number; z: number }[]
   /** One xyz, linear RGB tuple per reflected lens. Moving sources reuse this array. */
   reflectionLights?: Float32Array
+  /** Counts changes of their brightness that the mirror must follow at rest. */
+  readonly reflectionRevision?: number
   setDusk?(enabled: boolean): void
   update(x: number, z: number, timeSeconds: number, distanceM?: number): void
   dispose(): void
@@ -68,6 +72,8 @@ export interface Motion {
     orbit?: Orbit
     grounded?: number
     behind?: number
+    /** Radians the crank turns per 60 Hz frame on screen, 0 in a still picture. */
+    crankStep?: number
   }
 }
 export interface WorldStats {
@@ -127,10 +133,12 @@ export async function createWorld(
   const course = circuits[initial.route]
   const geography = course.geography
   let options = initial
+  const ungraded = import.meta.env.DEV && new URLSearchParams(location.search).has('direct')
+  const antialias = needsCanvasAA(initial.quality, ungraded)
   const renderer = new THREE.WebGLRenderer({
     canvas,
     powerPreference: 'high-performance',
-    antialias: true,
+    antialias,
     alpha: false,
   })
   renderer.info.autoReset = false
@@ -161,7 +169,20 @@ export async function createWorld(
       }
     }
     bendAt(course, 0) // Prepare the periodic lean profile before the first pedal stroke.
-    if (course.region === 'paderborn') {
+    if (course.id === 'seentour') {
+      const { seentour } = await import('./seentour')
+      stages.push(
+        ...(await seentour(
+          course,
+          maps.manager,
+          step,
+          installFinish,
+          sky.direction,
+          () => options.quality,
+          signal,
+        )),
+      )
+    } else if (course.id === 'haxterberg') {
       const { paderborn } = await import('./paderborn')
       stages.push(...(await paderborn(course, maps.manager, step, installFinish, signal)))
     } else if (course.id === 'havel') {
@@ -189,7 +210,7 @@ export async function createWorld(
     throw err
   }
   const bike = new THREE.Group()
-  const film = createFilm(renderer)
+  const film = createFilm(renderer, { direct: ungraded })
   function releaseRenderer() {
     maps.manager.abort()
     renderer.dispose()
@@ -197,10 +218,10 @@ export async function createWorld(
     // the context on a live canvas, e.g. a React effect being restarted.
     if (!canvas.isConnected && !renderer.getContext().isContextLost()) renderer.forceContextLoss()
   }
-  const ungraded = import.meta.env.DEV && new URLSearchParams(location.search).has('direct')
   let rider = createRider(initial.rider)
   const contact = contactShadow()
   bike.add(contact, rider.root)
+  const traffic = stages.find((stage) => stage.clearView)
   const lamps = lamplight(stages, bike)
   let companion: ReturnType<typeof createCompanion> | undefined
   water?.setLights(stages)
@@ -216,6 +237,7 @@ export async function createWorld(
   let viewWidth = 0,
     viewHeight = 0
   let cameraReady = false
+  let sideGuard: number | undefined
   const tracking = new TrackingShot()
   let last = 0,
     elapsed = 0,
@@ -298,8 +320,9 @@ export async function createWorld(
     const fitting = typeof view === 'object' ? view : null
     const mode = typeof view === 'string' ? view : 'fitting'
     const home = mode === 'home'
-    const transition = previousMode !== mode || wasRiding !== motion.moving || throttled !== wasThrottled
-    if (transition || now - last > 230 || motion.playback?.cut !== lastCut) cameraReady = false
+    const viewChanged = previousMode !== mode || throttled !== wasThrottled
+    const transition = viewChanged || wasRiding !== motion.moving
+    if (viewChanged || now - last > 230 || motion.playback?.cut !== lastCut) cameraReady = false
     lastCut = motion.playback?.cut
     if (transition) {
       previousMode = mode
@@ -312,7 +335,7 @@ export async function createWorld(
     elapsed += dt
     last = now
     const s = motion.distanceM
-    const p = course.at(s, 3.8)
+    const p = course.ride(s, 3.8)
     const front = course.at(s + 4, 4)
     const grade = course.grade(s)
     const spinTarget = motion.moving ? motion.cadenceRpm : 0
@@ -338,6 +361,7 @@ export async function createWorld(
         motion.drinkPhase,
         motion.playback.grounded,
         motion.playback.behind,
+        motion.playback.crankStep,
       )
     else {
       const riding = mode === 'ride' && motion.stance
@@ -353,6 +377,7 @@ export async function createWorld(
         bike.rotation.z,
         halt.grounded,
         halt.metres,
+        false,
       )
     }
     finish?.select(
@@ -364,9 +389,10 @@ export async function createWorld(
       part.update(p.x, p.z, motion.worldSeconds ?? elapsed, s)
       passage = Math.max(passage, part.sidePass ?? 0)
     }
+    const reduced = reduceMotion || options.scenicCamera === false
     const framing = orbit
       ? photoCamera(course, s, p, orbit, camera.aspect)
-      : rideCamera(course, s, options.camera, reduceMotion || options.scenicCamera === false, p, passage)
+      : rideCamera(course, s, options.camera, reduced, p, passage)
     let { eye, target } = framing
     const narrow = camera.aspect < 0.87 || viewWidth < 680
     let fieldOfView = framing.fov + (!orbit && camera.aspect < 1 ? 8 : 0)
@@ -379,17 +405,25 @@ export async function createWorld(
       target = offset(p, 0, fitting.focus, 0)
       fieldOfView = 40
     } else if (home) {
-      const theta =
-        (reduceMotion ? 0 : Math.sin(elapsed * 0.21) * 0.052) + (course.quayside(s) ? 0.7 : 0.45)
-      const radius = narrow ? 5.15 : 3.85
-      const side = Math.min(leftClearance(course, s), radius * Math.sin(theta))
-      eye = offset(p, -side, narrow ? 1.32 : 1.04, -Math.sqrt(radius * radius - side * side))
-      target = offset(p, 0, 0.81, 0.04)
-      fieldOfView = narrow ? 52 : 42.8
+      const shot = homeCamera(course, p, s, narrow, elapsed, reduceMotion)
+      eye = shot.eye
+      target = shot.target
+      fieldOfView = shot.fov
     }
-    const jump = !cameraReady || Math.abs(s - previousDistance) > 6
+    // Traffic keeps moving at a stop. A change of pedalling state must not
+    // snap an ongoing avoidance pan to its target on the next frame.
+    const side = mode === 'ride' && options.camera === 'side' && !orbit
+    const passing = side && !reduced && passage > 0
+    const jump = !cameraReady || (transition && !passing) || Math.abs(s - previousDistance) > 6
     tracking.move(eye, target, p, dt, jump, !!(orbit || fitting))
     camera.position.copy(tracking.position)
+    // A group can keep the pan active for many seconds. Guard only the
+    // swing from the fixed shot, using the same clock as the camera.
+    if (side && reduced) sideGuard = TrackingShot.settleSeconds
+    else if (!passing || jump) sideGuard = undefined
+    else if (sideGuard !== undefined) sideGuard = Math.max(0, sideGuard - dt)
+    if (orbit || fitting || sideGuard !== undefined)
+      traffic?.clearView?.(camera.position, p, sideGuard === 0)
     if (menuWidth > 0) lastMenuWidth = menuWidth
     const reveal = menuWidth > 0 ? 1 : 0
     const blend = reduceMotion || jump ? 1 : 1 - Math.exp(-dt * 16)
@@ -486,7 +520,7 @@ export async function createWorld(
   try {
     await step('light')
     const variants = stages.flatMap((stage) => stage.warmup?.() ?? [])
-    await film.prepare(scene, camera, ungraded ? 'eco' : initial.quality, variants)
+    await film.prepare(scene, camera, ungraded ? 'eco' : initial.quality, variants, signal)
     await step('view')
   } catch (error) {
     dispose()

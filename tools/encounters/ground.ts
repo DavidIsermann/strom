@@ -1,3 +1,6 @@
+import { water } from '../../src/paderborn/lakes.json'
+import { createField as createLakeField } from '../../src/paderborn/lakeField'
+import lakes from '../../src/paderborn/lake-relief.json'
 import { createField } from '../../src/paderborn/field'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -6,6 +9,7 @@ import { columns, decodeStrip, groundSampler as long, rows, strips } from '../..
 import { decodeField, groundSampler } from '../../src/terrain/field'
 import { north, rhine } from '../../src/terrain/grid'
 import { levelPromenade } from '../../src/terrain/promenade'
+import { cutTerrace, onTerrace } from '../../src/golzheim/terrace'
 import type { Circuit } from '../../src/world/course'
 import { sections } from '../../src/havel-course'
 import { decode, sampler } from '../../src/havel-terrain/field'
@@ -15,6 +19,7 @@ import { refine } from '../../src/havel-terrain/lod'
 import { relief } from '../../src/world/fallback/relief'
 
 export async function groundFor(course: Circuit, assets = process.env.STROM_ASSETS) {
+  if (course.id === 'seentour') return createLakeField(course, lakes, water).ground
   if (course.id === 'haxterberg') return createField(course).ground
   if (course.id === 'havel') {
     const line = {
@@ -45,5 +50,6 @@ export async function groundFor(course: Circuit, assets = process.env.STROM_ASSE
   const grid = course.id === 'north' ? north : rhine
   const { heights } = decodeField(read('terrain/' + grid.file), grid)
   levelPromenade(heights, grid, course.geography.route)
-  return groundSampler(heights, grid)
+  cutTerrace(heights, grid, course.geography.route)
+  return onTerrace(groundSampler(heights, grid), course.geography.route)
 }

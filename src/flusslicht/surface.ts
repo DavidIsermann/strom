@@ -37,6 +37,9 @@ export const fragmentShader = /* glsl */ `
   uniform vec3 sunlight;
   uniform bool twilight;
   uniform float seconds;
+  #ifdef LAKES
+    uniform float waterLevel;
+  #endif
   uniform vec4 wake;
   uniform float hullLength;
 
@@ -135,6 +138,11 @@ export const fragmentShader = /* glsl */ `
     lookup.y = max(.002,lookup.y);
     float lod = .82 + .86*grazing + .9*smoothstep(120.,480.,range);
     vec4 reflected = reflectionAt(lookup-flatRay,range,lod);
+    #ifdef LAKES
+      // A neighbouring sheet can be several metres higher. Use the sky
+      // instead of reflecting a boat or a tree in the wrong pond.
+      if (abs(cameraPosition.y + vToWater.y - waterLevel) > .12) reflected = vec4(0.);
+    #endif
     vec3 sky = mix(vec3(.39,.316,.264),vec3(.266,.366,.448),day);
     sky = mix(sky,vec3(.067,.162,.29),sqrt(saturate(ray.y)));
     float toward = saturate(dot(ray,sunlight));

@@ -2,6 +2,7 @@
 // the offline entry, without starting a server, touching real sensors or loading a profile.
 import { chromium } from '@playwright/test'
 import { build } from 'vite'
+import { existsSync } from 'node:fs'
 import { resolve, join } from 'node:path'
 import { captureError } from './diagnostics.mjs'
 import { giveWay } from './courtesy.mjs'
@@ -14,6 +15,9 @@ export async function renderStudio(entry, { plugins = [], minify = true } = {}) 
   if (!software) await giveWay()
   const built = await build({
     configFile: false,
+    define: {
+      'import.meta.env.STROM_SIMPLE_SEENTOUR': !existsSync(join(assets, 'paderborn/seentour.bin')),
+    },
     plugins,
     publicDir: false,
     logLevel: 'error',

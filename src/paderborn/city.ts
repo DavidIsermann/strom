@@ -2,11 +2,12 @@ import { Group, Mesh } from 'three'
 import { clearance, type Exclusion } from '../nordstadt/clearance'
 import { addRise, riseLevels } from '../nordstadt/rise'
 import { readTiles } from '../nordstadt/tiles'
+import { baseOnly } from '../pack'
 import { assembly } from '../world/assembly'
 import type { Circuit } from '../world/course'
 import type { Stage } from '../world/renderer'
 import { addFoot, facadeMaterial } from './facade'
-import { fallback } from './town'
+import { fallback } from './simpleHouses'
 
 type Ground = (x: number, z: number) => number
 export type { Exclusion }
@@ -66,17 +67,32 @@ function settle(data: ReturnType<typeof readTiles>, ground: Ground) {
 /** Houses from the official LoD2 model, or simple ones without the data package.
  * `exclusions` are circles around the centres of building parts that a landmark replaces. */
 export async function createPaderbornCity(
-  course: Pick<Circuit, 'points' | 'geography'>,
+  course: Pick<Circuit, 'points' | 'geography' | 'id'>,
   ground: Ground,
   exclusions: readonly Exclusion[],
   signal?: AbortSignal,
 ): Promise<Stage> {
   signal?.throwIfAborted()
   const step = assembly(signal)
-  if (import.meta.env.STROM_SIMPLE_PADERBORN === true) return fallback(ground, exclusions, step)
+  const lakes = course.id === 'seentour'
+  const name = lakes ? 'Paderborn · Seentour' : 'Paderborn · Altstadt, Hamborn, Borchen und Wewer'
+  const simple = async () => {
+    const { buildings } = lakes
+      ? await import('./lake-buildings.json')
+      : await import('./buildings.json')
+    signal?.throwIfAborted()
+    return fallback(ground, exclusions, step, buildings, name)
+  }
+  const simpleOnly = lakes
+    ? (import.meta.env.STROM_SIMPLE_SEENTOUR ?? baseOnly)
+    : import.meta.env.STROM_SIMPLE_PADERBORN
+  if (simpleOnly === true) return simple()
   let data: ReturnType<typeof readTiles>
   try {
-    const response = await fetch('/paderborn/stadt.bin', { mode: 'same-origin', signal })
+    const response = await fetch(lakes ? '/paderborn/seentour.bin' : '/paderborn/stadt.bin', {
+      mode: 'same-origin',
+      signal,
+    })
     if (!response.ok || !response.body) throw new Error('Missing Paderborn LoD2')
     const bytes = await new Response(
       response.body.pipeThrough(new DecompressionStream('gzip')),
@@ -93,7 +109,7 @@ export async function createPaderbornCity(
   } catch (error) {
     signal?.throwIfAborted()
     if (error instanceof Error && error.name === 'AbortError') throw error
-    return fallback(ground, exclusions, step)
+    return simple()
   }
   const levels = riseLevels(data.tiles.length)
   let paint: Awaited<ReturnType<typeof facadeMaterial>>
@@ -109,7 +125,7 @@ export async function createPaderbornCity(
   }
 
   const root = new Group()
-  root.name = 'Paderborn · Altstadt, Hamborn, Borchen und Wewer'
+  root.name = name
   const cells = data.tiles.map((tile, i) => {
     addRise(tile, i)
     const mesh = new Mesh(tile.geometry, paint.material)

@@ -1,4 +1,7 @@
+import { existsSync } from 'node:fs'
+import { join } from 'node:path'
 import { test, expect } from '@playwright/test'
+import { enter } from './start'
 import { journal } from './journal'
 import { trainingRig } from './trainingRig'
 
@@ -17,6 +20,9 @@ const sizes = [
   [360, 568],
   [375, 390],
   [390, 844],
+  [400, 844],
+  [421, 844],
+  [470, 844],
   [414, 375],
   [445, 340],
   [469, 375],
@@ -68,7 +74,8 @@ for (const resume of [false, true])
         await expect(page.locator('.open-workout')).toBeVisible()
       }
       await page.evaluate(() => document.fonts.ready)
-      if (resume) {
+      const intro = existsSync(join(process.env.STROM_DIST || 'dist', 'scenes/auftakt.mp4'))
+      if (resume && intro) {
         // Replay the low marker at the harbour, then resize while motion is enabled.
         await page.setViewportSize({ width: 469, height: 375 })
         await page.emulateMedia({ reducedMotion: 'no-preference' })
@@ -128,6 +135,13 @@ for (const resume of [false, true])
         [1024, 568],
       ]) {
         await page.setViewportSize({ width, height })
+        if (!intro) {
+          await expect(page.locator('.welcome-film, .city[data-on]')).toHaveCount(0)
+          await expect(
+            page.getByRole('button', { name: 'Workout starten', exact: true }),
+          ).toBeInViewport()
+          continue
+        }
         await expect.soft
           .poll(
             () =>
@@ -232,7 +246,12 @@ for (const resume of [false, true])
           .toEqual({ clickable: true, separate: true, plan: true, title: true, controls: true })
       }
       const buttons = home.locator('.route-shapes')
-      for (const name of ['Havelrunde', 'Haxterberg und Almetal', 'Große Rheinschleife']) {
+      for (const name of [
+        'Havelrunde',
+        'Haxterberg und Almetal',
+        'Paderborner Seentour',
+        'Große Rheinschleife',
+      ]) {
         const button = buttons.getByRole('button', { name, exact: true })
         await button.click({ timeout: 2600 })
         await expect(button).toHaveAttribute('aria-pressed', 'true')
@@ -240,3 +259,36 @@ for (const resume of [false, true])
       }
     },
   )
+
+test('keeps every route clear of the map hint and the dashboard filters', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/')
+  await enter(page)
+  for (const name of ['Strecke', 'Dashboard']) {
+    await page.getByRole('button', { name, exact: true }).last().click()
+    const row = page.locator('dialog[open] .route-shapes')
+    await expect(
+      row.getByRole(name === 'Strecke' ? 'radio' : 'button', {
+        name: 'Paderborner Seentour',
+        exact: true,
+      }),
+    ).toBeVisible()
+    for (const width of [680, 820, 910, 1024, 1280]) {
+      await page.setViewportSize({ width, height: 760 })
+      await expect
+        .poll(
+          () =>
+            row.evaluate((el) =>
+              [...el.querySelectorAll('button')]
+                .filter((button) => {
+                  const { left, top, width, height } = button.getBoundingClientRect()
+                  return !button.contains(document.elementFromPoint(left + width / 2, top + height / 2))
+                })
+                .map((button) => button.getAttribute('aria-label')),
+            ),
+          { message: name + ' at ' + width + ' px' },
+        )
+        .toEqual([])
+    }
+  }
+})

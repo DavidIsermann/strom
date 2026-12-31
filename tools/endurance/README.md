@@ -1,4 +1,4 @@
-# Dauertest für die fünf Strecken
+# Dauertest für alle Strecken
 
 Im Projektstamm mit Node ab 22.12 und den Abhängigkeiten aus `npm ci` ausführen.
 
@@ -9,21 +9,22 @@ npx tsc -p tools/endurance
 ```
 
 Der erste Aufruf prüft die kurzen Fälle, die auch in `npm test` laufen. Der zweite
-ergänzt zehn Fahrten. Mit `-t 'long · trainer'` lässt sich eine Fahrt auswählen.
+ergänzt je eine Trainer- und eine Demofahrt pro Strecke. Mit `-t 'long · trainer'` lässt sich eine Fahrt auswählen.
 Die Zeit läuft ab einer festen UTC-Startzeit mit vier ungleichmäßigen Ticks je
 Sekunde. Das Limit pro Fahrt entspricht 3 m/s im Mittel und 90 s Testlaufzeit.
 
-Die Tabelle zeigt eine Referenzmessung auf dem M1. Die drei Rheinstrecken
-ergaben unter Linux mit Stand `ea93302` dieselben Ergebnisse. Trainerfahrten
-beginnen bei 43 % der Runde. Demos starten bei Meter 0 mit parallel sendender Rolle.
+Die Tabelle zeigt die aktive Fahrzeit aller zwölf Simulationen.
+Trainerfahrten beginnen bei 43 % der Runde. Demos starten bei Meter 0 mit
+parallel sendender Rolle.
 
-| Strecke    | Sensoren im Trainerbetrieb                  | Trainer, 3 Runden      | Demo, 2 Runden       |
-| ---------- | ------------------------------------------- | ---------------------- | -------------------- |
-| city       | VANRYSEL-HT ohne Kadenz und Puls            | 27,455 km in 3.220 s   | 18,307 km in 2.135 s |
-| north      | FTMS mit Kadenz und Puls                    | 39,683 km in 4.591 s   | 26,453 km in 3.068 s |
-| long       | VANRYSEL-HT ohne Kadenz, separater HRS-Gurt | 110,717 km in 12.677 s | 73,812 km in 8.447 s |
-| havel      | VANRYSEL-HT ohne Kadenz, separater HRS-Gurt | 66,400 km in 7.933 s   | 44,270 km in 5.290 s |
-| haxterberg | VANRYSEL-HT ohne Kadenz, separater HRS-Gurt | 73,590 km in 9.341 s   | 49,063 km in 6.197 s |
+| Strecke    | Sensoren im Trainerbetrieb                  | Trainer, 3 Runden        | Demo, 2 Runden       |
+| ---------- | ------------------------------------------- | ------------------------ | -------------------- |
+| city       | VANRYSEL-HT ohne Kadenz und Puls            | 27,455 km in 3.219,665 s | 18,307 km in 2.135 s |
+| north      | FTMS mit Kadenz und Puls                    | 39,683 km in 4.591 s     | 26,453 km in 3.068 s |
+| long       | VANRYSEL-HT ohne Kadenz, separater HRS-Gurt | 110,717 km in 12.677 s   | 73,812 km in 8.447 s |
+| havel      | VANRYSEL-HT ohne Kadenz, separater HRS-Gurt | 66,400 km in 7.916,706 s | 44,270 km in 5.290 s |
+| haxterberg | VANRYSEL-HT ohne Kadenz, separater HRS-Gurt | 73,590 km in 9.316,911 s | 49,063 km in 6.197 s |
+| seentour   | VANRYSEL-HT ohne Kadenz, separater HRS-Gurt | 77,632 km in 8.865 s     | 51,758 km in 5.917 s |
 
 Die simulierten Bluetooth-Benachrichtigungen gehen durch `Workout.pair` und die
 echten Parser. Die D100-ähnlichen Pakete enthalten Geschwindigkeit, Watt und zehn
@@ -32,15 +33,25 @@ und Freilauf. `RideEngine` und `Circuit` bestimmen die Bewegung.
 
 Wie der Browser behält die Simulation den Startpunkt pro Strecke im lokalen Speicher. Beim Nachspielen eines Absturzes prüfen wir den Meter schon vor dem Laden der offenen Einheit. So kann die Wiederherstellung aus dem Fahrtenbuch einen verlorenen Startpunkt nicht verdecken. Jede Testfahrt hat einen eigenen Speicher.
 
-Jede Fahrt macht vier Unterbrechungen:
+Pro Fahrt sind vier Unterbrechungen vorgegeben.
 
 - 30 s Pause nach 300 s
 - Absturz im Tick der 5-km-Marke, 97 s später aus dem Journal fortgesetzt, ohne Verlust
 - 45 s Pause im Tick der 10-km-Marke
 - Absturz nach der ersten Runde mit 3 bis 5 s ungesicherter Fahrt, 61 s später fortgesetzt
 
-Eine zweite `RideEngine` erhält dieselben Messwerte ohne Journal, Pausen und Abstürze.
-Die Fahrt muss nach jedem Tick exakt mit ihr übereinstimmen, am Ende auch jede Sekunde.
+Hinzu kommen die automatischen Pausen im Trainerbetrieb. In 20 Sekunden Freilauf
+kann das Rad am Anstieg zum Stehen kommen. Im Referenzlauf passiert das einmal auf
+der Rheinrunde, dreimal an der Havel und dreimal am Haxterberg. Die Uhr zählt bis
+zum Stillstand. Erst der nächste Tritt setzt sie fort. Damit können sich die
+Sekundengrenzen von Sensor und Aufzeichnung gegeneinander verschieben.
+
+Eine zweite `RideEngine` erhält dieselben Messwerte ohne Journal, manuelle Pausen
+und Abstürze. Der Test vergleicht jeden Tick mit der ungestörten Fahrt. Für jede
+aufgezeichnete Sekunde berechnet er die Anteile der Eingabewerte aus den aktiven
+Zeitintervallen. Zusätzlich müssen Fahrzeit und Pausen auf die Millisekunde die
+verstrichene Zeit ergeben. CSV und TCX behalten auch die Mikrosekunden eines
+Stopps zwischen zwei Ticks.
 
 ## Trinkmarken
 
@@ -53,8 +64,8 @@ Er vergleicht Marken und Trinkbewegung nach jedem Tick und nach beiden
 Wiederherstellungen, die Marken auch in jeder Sicherung und in der fertigen Fahrt. Vor
 jedem Absturz muss es mindestens eine Marke geben, nach dem letzten mindestens eine neue.
 
-In den zehn Fahrten fällt kein Griff in die ungesicherten Sekunden vor einem Absturz.
-Das prüft ein kurzer Fall in `journal.test.ts`. Dort schreibt das Journal verzögert oder
+Einen Griff in den ungesicherten Sekunden vor einem Absturz
+prüft ein kurzer Fall in `journal.test.ts`. Dort schreibt das Journal verzögert oder
 bestätigt zu spät, während weitere Griffe folgen. Jede Sicherung darf nur die Marken bis
 zu ihrem eigenen Zeitpunkt enthalten.
 
