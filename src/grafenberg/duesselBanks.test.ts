@@ -6,26 +6,54 @@ import { buildingGround } from './buildingGround'
 import { duesselBanks } from './duesselBanks'
 import { duesselBridges } from './duesselBridges'
 import { plotTriangles } from './pathsLawns'
+import { pillebachBanks } from './pillebachBanks'
 import { water } from './ponds.json'
 import { course, field } from './site.fixture'
 import { buildings, streets, walks } from './sites.json'
-import { garages, links, walks as footpaths, widths } from './streets.json'
+import { garages, links, plots, walks as footpaths, widths } from './streets.json'
 import { grain } from './terrain'
 import { trees } from './wood.json'
 
-const plants = duesselBanks(field)
+const banks = [
+  {
+    plants: duesselBanks(field),
+    trees: 54,
+    shrubs: 128,
+    waterLevel: 10,
+    from: 2690,
+    to: 3168,
+    width: 3.75,
+  },
+  {
+    plants: pillebachBanks(field),
+    trees: 15,
+    shrubs: 49,
+    waterLevel: 27.2,
+    from: 9550,
+    to: 9690,
+    width: 3.8,
+  },
+]
+const nearby = (x: number, z: number) =>
+  (x > 31000 && x < 36500 && z > -15000 && z < -9500) ||
+  (x > 64000 && x < 67000 && z > -10500 && z < -7500)
 const ground = buildingGround(field)
 // Full shrub including wind, or widest flared trunk below the branches.
-const feet = plants.map((p) => ({
-  centre: new Vector3(p.x, 0, p.z),
-  radius: p.height * (p.kind === 'bush' ? 1.43 : 0.067),
-}))
+const feet = banks.flatMap((bank) =>
+  bank.plants.map((p) => ({
+    bank,
+    plant: p,
+    centre: new Vector3(p.x, 0, p.z),
+    radius: p.height * (p.kind === 'bush' ? 1.43 : 0.067),
+  })),
+)
 
-it('fills distinct gaps along the Düssel, with the whole root ring below the bank', () => {
+it.each(banks)('fills distinct gaps and roots plants below the bank from $from m', (bank) => {
+  const { plants, waterLevel } = bank
   const crowns = plants.filter((p) => p.kind === 'plane')
-  expect(crowns).toHaveLength(54)
-  expect(plants.length - crowns.length).toBe(128)
-  const existing = trees.filter(([x, z]) => x > 31000 && x < 36000 && z > -14500 && z < -10000)
+  expect(crowns).toHaveLength(bank.trees)
+  expect(plants.length - crowns.length).toBe(bank.shrubs)
+  const existing = trees.filter(([x, z]) => nearby(x, z))
   for (const p of crowns) {
     for (const [x, z] of existing)
       if (Math.hypot(p.x - x / 10, p.z - z / 10) <= 4)
@@ -39,8 +67,8 @@ it('fills distinct gaps along the Düssel, with the whole root ring below the ba
       const angle = (i * Math.PI) / 32
       low = Math.min(low, ground(x + radius * Math.cos(angle), z + radius * Math.sin(angle)))
     }
-    // The inclined shrub stems start with a tilted cut. The river is at 10 m.
-    expect(low).toBeGreaterThan(10)
+    // The inclined shrub stems start with a tilted cut.
+    expect(low).toBeGreaterThan(waterLevel)
     expect(y + (kind === 'bush' ? 0.017 * height : 0)).toBeLessThan(low)
     expect(ground(x, z) - y).toBeLessThan(0.18 * height)
   }
@@ -59,19 +87,20 @@ it('leaves the riding shoulder and side paths clear', () => {
   streets.forEach(([w, ...row], i) => way(row, measured.get(i) ?? w))
   for (const [dm, , ...row] of links) way(row, dm / 10)
   for (const row of [...walks, ...footpaths]) way(row, 2.1)
-  for (const { centre, radius } of feet) {
+  for (const { centre, radius, bank } of feet) {
     const { distance, separation } = course.project(centre)
-    expect(distance).toBeGreaterThan(2690)
-    expect(distance).toBeLessThan(3168)
-    expect(separation - radius).toBeGreaterThan(3.75)
+    expect(distance).toBeGreaterThan(bank.from)
+    expect(distance).toBeLessThan(bank.to)
+    // Includes both shoulders and the 3.8 m half-width of the Pillebach deck.
+    expect(separation - radius).toBeGreaterThan(bank.width)
   }
 })
 
-it('keeps both bridge approaches and the river open and crowns away from buildings', () => {
+it('keeps bridges, water and parking clear and crowns away from buildings', () => {
   const closest = new Vector3()
   function clear(face: Triangle, houses = false) {
-    for (const [i, { centre, radius }] of feet.entries()) {
-      const r = houses ? Math.max(radius, plants[i].height * 0.67) : radius
+    for (const { centre, radius, plant } of feet) {
+      const r = houses ? Math.max(radius, plant.height * 0.67) : radius
       if (face.closestPointToPoint(centre, closest).distanceToSquared(centre) < r * r)
         throw new Error('Overlap at ' + centre.toArray())
     }
@@ -79,8 +108,11 @@ it('keeps both bridge approaches and the river open and crowns away from buildin
   const point = ({ x, z }: { x: number; z: number }) => new Vector3(x, 0, z)
   for (const { rings } of water)
     for (const [a, b, c] of plotTriangles(rings[0])) clear(new Triangle(point(a), point(b), point(c)))
+  for (const [kind, ...row] of plots)
+    if (kind === 0 && nearby(row[0], row[1]))
+      for (const [a, b, c] of plotTriangles(row)) clear(new Triangle(point(a), point(b), point(c)))
   for (const row of [...buildings.map((r) => r.slice(2)), ...garages.map((r) => r.slice(1))]) {
-    if (row[0] < 31000 || row[0] > 36500 || row[1] < -15000 || row[1] > -9500) continue
+    if (!nearby(row[0], row[1])) continue
     for (const [a, b, c] of plotTriangles(row)) clear(new Triangle(point(a), point(b), point(c)), true)
   }
   const root = new Group()

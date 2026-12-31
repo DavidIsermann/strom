@@ -1,5 +1,6 @@
 import { gardenPlants } from './allotments'
 import { duesselBanks } from './duesselBanks'
+import { pillebachBanks } from './pillebachBanks'
 import { gallberg } from './gallberg'
 import { approachTrees } from '../wolfsaap/pastures'
 import { surface } from './groundContact'
@@ -147,6 +148,7 @@ export async function woodland(field: Field, signal?: AbortSignal): Promise<Stag
     ...gallberg(ground),
     ...gardenPlants(field),
     ...duesselBanks(field),
+    ...pillebachBanks(field),
   )
   const avenues = createTrees(open)
   avenues.root.name = 'Grafenberg · Alleen und Gehölze'

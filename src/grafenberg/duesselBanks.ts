@@ -204,6 +204,10 @@ const shrubs = [
 ]
 
 export function duesselBanks(field: Field): Plant[] {
+  return bankPlants(field, crowns, shrubs)
+}
+
+export function bankPlants(field: Field, crowns: number[][], shrubs: number[][]): Plant[] {
   const ground = buildingGround(field)
   const plants: Plant[] = []
   function add(sites: number[][], kind: Plant['kind']) {
