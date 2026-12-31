@@ -672,8 +672,18 @@ export function createHillRoad(
         // The narrow skirt closes the outside vertically into the ground.
         // Where the surround is also asphalt, a pale skirt would paint
         // a false kerb across the junction.
-        const skirt =
-          raabe || (sign > 0 && ((s >= 11450 && s < 11455) || (s >= 9806 && s < 9851))) ? 0.015 : 0.2
+        const skirt = raabe
+          ? 0.36
+          : sign > 0 && ((s >= 11450 && s < 11455) || (s >= 9806 && s < 9851))
+            ? 0.015
+            : 0.2
+        // At the flush crossing turn the apron down onto the adjoining
+        // pavement. A vertical asphalt face reads as a gap across the path.
+        function toe(p: typeof a, row: typeof u) {
+          const q = offset(p, row.outer + sign * skirt * (1 - row.deck), mix(-0.23, -0.36, row.deck))
+          if (raabe) q.y = ground(q.x, q.z) - 0.01
+          return q
+        }
         const atKnittkuhlCrossing = sign > 0 && s >= 14485 && s < 14493
         if (atKnittkuhlCrossing) knittkuhlDashes(paint, a, b, u, v)
         const outerFace = (side: Surface) =>
@@ -683,12 +693,12 @@ export function createHillRoad(
             outerFace(sideA),
             outerFace(sideB),
             u.edge,
-            offset(a, u.outer + sign * skirt * (1 - u.deck), mix(-0.23, -0.36, u.deck)),
-            offset(b, v.outer + sign * skirt * (1 - v.deck), mix(-0.23, -0.36, v.deck)),
+            toe(a, u),
+            toe(b, v),
             v.edge,
             u.outer,
             skirt,
-            0.6,
+            raabe ? 1 : 0.6,
           )
         if (!mouth && kind === 'asphalt' && s > 5100 && s < 7880)
           paint.quad(

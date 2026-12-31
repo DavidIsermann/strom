@@ -394,7 +394,7 @@ Die Lage folgt dem Düsseldorfer Auszug vom 27.12.2026, © [OpenStreetMap-Mitwir
 
 **Prüfung.** Der [Geometrietest](raabe.test.ts) verfolgt den Anschluss an sechs Querschnitten links und an vier Querschnitten rechts. Er prüft beide Strichreihen, den Übergang am Reifen und den Gehweg vor und hinter dem ersten Hochbord. Eine zusätzliche CPU-Auswertung der erzeugten Fahrbahn mit 10 cm Schrittweite längs und 5 cm quer erfasste links 20.440–20.462 m bei 1,20–6,20 m Abstand, rechts 20.442–20.452 m bei 1,20–5,25 m. Vorher lagen 5.730 von 30.603 Proben auf dem Asphalt der Hauptfahrbahn, danach alle 30.603. Bei den Überdeckungen im Anschlussbereich lagen die Oberseiten der Fahrbahn mindestens 12 mm über den Nebenstraßen und 13 mm über den Fußwegen. Die Vertikalen am äußeren Rand sind dabei ausgenommen.
 
-Die CPU-Projektionen aus der Verfolgerperspektive vergleichen die Belagsflächen bei 20.432, 20.440, 20.446, 20.450, 20.456 und 20.460 m. Bei 101.396 Straßenvierecken mit erstem Eckpunkt außerhalb eines Radius von 21 m um die Station 20.450 stimmten Positionen, Normalen, Texturkoordinaten und Farben vor und nach der Änderung byteweise überein. Die Markierungen belegen einen zusätzlichen Zeichenaufruf in der Nähe der Kreuzung.
+In der Verfolgerkamera bei 20.432 m war die senkrechte Außenfläche des Asphalts als schwarzer Absatz über dem Fußweg sichtbar. Der modellierte Abschluss fällt über 36 cm zum umliegenden Boden ab. Dieser Wert ist geschätzt. Die Markierungen belegen einen zusätzlichen Zeichenaufruf in der Nähe der Kreuzung.
 
 ### Radweg am Mörsenbroicher Ei
 
