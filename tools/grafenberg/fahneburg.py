@@ -7,6 +7,7 @@
 import argparse
 import hashlib
 import json
+import subprocess
 from pathlib import Path
 
 import numpy as np
@@ -71,5 +72,11 @@ if __name__ == "__main__":
         if data != json.loads(DEST.read_text()):
             raise SystemExit(f"Out of date: {DEST.name}")
     else:
-        content = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
-        DEST.write_text(content.replace("],[", "],\n[") + "\n")
+        formatted = subprocess.run(
+            [ROOT / "node_modules/.bin/prettier", "--stdin-filepath", DEST],
+            input=json.dumps(data, ensure_ascii=False),
+            text=True,
+            capture_output=True,
+            check=True,
+        )
+        DEST.write_text(formatted.stdout)

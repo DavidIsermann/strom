@@ -2,7 +2,7 @@
 
 [Geobasis NRW](https://www.opengeodata.nrw.de/produkte/geobasis/), DGM1 und DOM1, Kachel 32/348/5680 von 2022, [DL-DE Zero 2.0](https://www.govdata.de/dl-de/zero-2-0). Beide Prüfsummen entsprechen [sources.sha256](sources.sha256). Das DOM1 dient nur dem Abgleich des Bewuchses. Die [Fahrlinie](../../src/grafenberg-course/README.md) beruht auf © OpenStreetMap-Mitwirkende, ODbL 1.0.
 
-Nach [prepare.py](README.md) und dem Erzeugen der Fahrlinie liest [fahneburg.py](fahneburg.py) ausschließlich das DGM1 und die lokale Linie. Ohne `--check` schreibt es [fahneburgBanks.json](../../src/grafenberg/fahneburgBanks.json) neu.
+Nach [prepare.py](README.md) und dem Erzeugen der Fahrlinie liest [fahneburg.py](fahneburg.py) ausschließlich das DGM1 und die lokale Linie. Ohne `--check` schreibt es [fahneburgBanks.json](../../src/grafenberg/fahneburgBanks.json) neu. Die Ausgabe verwendet Prettier aus `npm ci`.
 
 ```sh
 uv run tools/grafenberg/fahneburg.py "$cache" --check
