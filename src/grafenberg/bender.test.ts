@@ -1,7 +1,8 @@
 import { Raycaster } from 'three'
 import { expect, it, vi } from 'vitest'
 import { offset } from '../world/path'
-import { frontages } from './pathsLawns'
+import { surface } from './groundContact'
+import { frontages, yardLift } from './pathsLawns'
 import { createHillRoad } from './road'
 import { course, field } from './site.fixture'
 
@@ -40,6 +41,46 @@ it('joins the cycle path diagonally and carries the lowered paving to the footwa
     expect(material(s, edge - sign * 0.2)).toBe('Asphalt')
     for (let r = edge + sign * 0.2; Math.abs(r) < Math.abs(walk); r += sign * 0.5)
       expect(material(s, r), [s, r].join()).toBe('Pflaster')
+  }
+  road.dispose()
+})
+
+it('ramps the driveway into the frontage slabs and the crossing footway', () => {
+  const road = createHillRoad(course, undefined, field.ground)
+  const ground = surface(field)
+  const ray = new Raycaster()
+  ray.ray.direction.set(0, -1, 0)
+  const paving = road.root.children.filter((m) => m.name === 'Pflaster')
+  function lift(s: number, r: number) {
+    const { x, y, z } = offset(course.at(s, 3.8), r)
+    ray.ray.origin.set(x, y + 1, z)
+    const top = ray.intersectObjects(paving)[0]?.point.y ?? -Infinity
+    return Math.max(yardLift, top - ground(x, z).y)
+  }
+  for (const r of [4.5, 5.5, 6.5, 7.2]) {
+    let last = lift(8264, r)
+    expect(last).toBe(yardLift)
+    for (let i = 1; i <= 50; i++) {
+      const s = 8264 + i / 10
+      const h = lift(s, r)
+      expect(Math.abs(h - last), [s, r].join()).toBeLessThan(0.012)
+      // The 3 m access road underneath rises to 42 mm outside the kerb.
+      if (s >= 8265.2 && s <= 8268) expect(h).toBeGreaterThan(0.046)
+      last = h
+    }
+    expect(last).toBe(yardLift)
+  }
+  // All three drives meet the 54 mm footway on the same terrain mesh.
+  for (const [s, r] of [
+    [8265, 7.75],
+    [8266.5, 7.75],
+    [8268, 7.75],
+    [8913.2, 7.25],
+    [8927.9, -8.65],
+  ]) {
+    const h = lift(s, r)
+    expect(h).toBeGreaterThan(0.054)
+    expect(h).toBeLessThan(0.064)
   }
   road.dispose()
 })

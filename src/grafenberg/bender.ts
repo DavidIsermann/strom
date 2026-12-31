@@ -1,5 +1,6 @@
 import type { Surface } from '../world/geometry'
-import { offset, type Section, type XYZ } from '../world/path'
+import { mix, offset, type Section, type XYZ } from '../world/path'
+import { surface } from './groundContact'
 
 // At these two exits the cycle path joins the tramway diagonally. Its
 // outer edge stays paved through the width change up to the first kerb.
@@ -30,39 +31,46 @@ export function paveDrive(
   v: DriveEdge,
   end: number,
 ) {
-  const rim = (p: Section) => {
-    const q = offset(p, end)
-    q.y = ground(q.x, q.z) + 0.075
-    return q
+  // The wide chord from the kerb to the path cuts across several
+  // terrain triangles. Sample their visible surface, as the slabs do.
+  const height = surface({ ground })
+  const width = end - u.outer
+  const steps = Math.ceil(Math.abs(width) / 0.75)
+  const offsets = Array.from({ length: steps + 1 }, (_, i) => mix(u.outer, end, i / steps))
+  offsets.push(end + Math.sign(end) * 0.15)
+  // Slope the skirts into the 29 mm slabs beside the drive and into
+  // the 54 mm footway at its back. No vertical faces across either.
+  function row(p: Section, edge: XYZ, along = 0) {
+    const points = offsets.map((r, i) => {
+      if (!along && !i) return edge
+      const q = offset(p, r, 0, along)
+      const lift = along ? 0.023 : i > steps ? 0.046 : 0.06
+      q.y = height(q.x, q.z).y + lift
+      return q
+    })
+    return { points, s: p.distance + along }
   }
-  const left = rim(a),
-    right = rim(b)
-  stones.quad(
-    u.edge,
-    left,
-    right,
-    v.edge,
-    u.outer,
-    a.distance,
-    end - u.outer,
-    b.distance - a.distance,
-    0.87,
-  )
-  // Close the exposed edges down to the slabs, leaving shared seams open.
-  function close(p: XYZ, q: XYZ) {
-    stones.vertical(
-      p,
-      { ...p, y: p.y - 0.1 },
-      { ...q, y: q.y - 0.1 },
-      q,
-      0,
-      Math.hypot(p.x - q.x, p.z - q.z),
-      0.6,
-    )
+  const rows = [row(a, u.edge), row(b, v.edge)]
+  if (u.driveEnd) rows.unshift(row(a, u.edge, -0.5))
+  if (v.driveEnd) rows.push(row(b, v.edge, 0.5))
+  for (let j = 1; j < rows.length; j++) {
+    const from = rows[j - 1],
+      to = rows[j]
+    for (let i = 0; i <= steps; i++) {
+      const skirt = from.s < a.distance || to.s > b.distance || i === steps
+      stones.quad(
+        from.points[i],
+        from.points[i + 1],
+        to.points[i + 1],
+        to.points[i],
+        offsets[i],
+        from.s,
+        offsets[i + 1] - offsets[i],
+        to.s - from.s,
+        skirt ? 0.6 : 0.87,
+      )
+    }
   }
-  close(left, right)
-  if (u.driveEnd) close(u.edge, left)
-  if (v.driveEnd) close(v.edge, right)
 }
 
 // DOP 349/5678 and 350/5678. Façade probes miss the open corners and

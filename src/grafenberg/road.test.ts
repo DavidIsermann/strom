@@ -85,6 +85,17 @@ it('changes material at the same stations as the tyres and carries crossings to 
     for (const side of [-3, 3]) expect(material(s, side), [s, side].join()).toBe('Pflaster')
   for (const s of [3368, 7924, 8004, 9205, 9217, 21999])
     for (const side of [-3, 3]) expect(material(s, side), [s, side].join()).toBe('Asphalt')
+  // At Auf der Hardt the right shoulder is inside the paved junction.
+  // The approach narrows from 2.4 to 2.1 m before the cycle crossing.
+  expect(material(7896, 2.65)).toBe('Bankett')
+  for (const [s, r] of [
+    [7903, 2.65],
+    [7908, 2.5],
+    [7912, 2.4],
+    [7916, 2.35],
+    [7918, 2.35],
+  ])
+    expect(material(s, r), String(s)).toBe('Asphalt')
   // No pavement across the six carriageways rejoined near Zoopark.
   for (const [station, side] of [
     [639, -3.6],

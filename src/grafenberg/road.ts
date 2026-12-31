@@ -389,12 +389,16 @@ export function createHillRoad(
         // At the Benderstraße stop only the right edge follows the path.
         // Leave the parallel carriageway on the left in asphalt.
         const stop = atStop(s, sign) || (sign > 0 && s >= 11450 && s < 11505)
+        // DOP 349/5678: the right verge enters the asphalt of the tram
+        // fork before the profile narrows to the paved cycle crossing.
+        const fork = sign > 0 && s >= 7901 && s < 7918
         const flush = urban(s) && !apron && !bridge && (mouth || section[col] === 20)
         const entrance = drives[col - 1].has(section)
         const drive = benderDrive(section[0], sign)
         const exit = benderExit(s)
         function side(span: typeof first) {
           if (sign < 0 && s >= 3741 && s < 3799) return road
+          if (fork) return materials[span.kind]
           if (drive) return stones
           if (exit) return sign < 0 ? road : stones
           if (sign < 0 && (parallelLane(s) > 0 || (s >= 8651 && s < 8736))) return road
@@ -550,7 +554,7 @@ export function createHillRoad(
               innerB,
               r + u.top,
               u.outer - r - u.top,
-              !drive && (mouth || stop || (flush && continuous)) ? 1 : 0.87,
+              !drive && (mouth || stop || fork || (flush && continuous)) ? 1 : 0.87,
             )
         }
         if (drive) paveDrive(stones, ground, a, b, u, v, drive)
