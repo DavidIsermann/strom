@@ -92,6 +92,10 @@ it('changes material at the same stations as the tyres and carries crossings to 
       expect(material(s, sign * 2.2), String(s)).toBe('Bankett')
       expect(material(s, sign * 3), String(s)).toBeUndefined()
     }
+  // The Pillebach bridge interrupts a gravel path, including its edges.
+  for (const s of [9586, 9601, 9620, 9634, 9640, 9645, 9655, 9740])
+    for (const r of [-2.25, 2.25])
+      expect(material(s, r), [s, r].join()).toBe(s === 9640 ? 'Asphalt' : 'Bankett')
   // The short gravel apron joins both corners of the footbridge.
   for (const [s, r] of [
     [2997.44, 3.36],

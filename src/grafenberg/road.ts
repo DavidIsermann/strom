@@ -74,6 +74,12 @@ export function profile(station: number) {
   }
   // Extend the asphalt apron up to the island in front of the bus stop.
   if (station >= 13424 && station < 13431) return [13424, 20, 20, 0, -1, 0]
+  // The oblique carriageway continues past the red refuge here. Carry
+  // its left edge across the gap between the two mapped turning lanes.
+  if (station >= 21795 && station < 21805) {
+    const [start, left, right, , walk, paint] = sections[lo]
+    return [start, left, right, -1, walk, paint]
+  }
   if (atDriveways(station)) return [3591, 20, 20, 0, 0, 0]
   // DOP 349/5678: the two narrow driveways do not interrupt the
   // pavement on the opposite side. Keep the kerb clear of both tracks.
@@ -329,7 +335,9 @@ export function createHillRoad(
     .filter(
       ({ from, kind }, i) =>
         i > 0 &&
-        ((from > 1280 && from < 1780) || (from > 18280 && from < 18510)) &&
+        ((from > 1280 && from < 1780) ||
+          (from > 9620 && from < 9650) ||
+          (from > 18280 && from < 18510)) &&
         (kind === 'gravel' || runs[i - 1].kind === 'gravel'),
     )
     .map((run) => run.from)
@@ -404,7 +412,10 @@ export function createHillRoad(
         // DOP 349/5678: the right verge enters the asphalt of the tram
         // fork before the profile narrows to the paved cycle crossing.
         const fork = sign > 0 && s >= 7901 && s < 7918
-        const junctionApron = sign > 0 && s >= 13326 && s < 13333
+        // The narrow Pillebach path and bridge have no parallel urban
+        // footways. Station the gravel right up to the asphalt deck.
+        const pillebach = s >= 9574 && s < 9799
+        const followLane = fork || pillebach || (sign > 0 && s >= 13326 && s < 13333)
         const flush = urban(s) && !apron && !bridge && (mouth || section[col] === 20)
         const entrance = drives[col - 1].has(section)
         const drive = benderDrive(section[0], sign)
@@ -412,8 +423,7 @@ export function createHillRoad(
         function side(span: typeof first) {
           if (sign < 0 && s >= 3741 && s < 3799) return road
           if (
-            fork ||
-            junctionApron ||
+            followLane ||
             (span.kind === 'gravel' && span.from >= riverPath.from && span.to <= riverPath.to)
           )
             return materials[span.kind]
@@ -580,7 +590,7 @@ export function createHillRoad(
               innerB,
               r + u.top,
               u.outer - r - u.top,
-              !drive && (mouth || stop || fork || junctionApron || (flush && continuous)) ? 1 : 0.87,
+              !drive && (mouth || stop || followLane || (flush && continuous)) ? 1 : 0.87,
             )
         }
         if (drive) paveDrive(stones, ground, a, b, u, v, drive)
@@ -588,10 +598,11 @@ export function createHillRoad(
         // Where the surround is also asphalt, a pale skirt would paint
         // a false kerb across the junction.
         const skirt = sign > 0 && s >= 11450 && s < 11455 ? 0.015 : 0.2
+        const outerFace = (side: Surface) => (side === road && !followLane ? curbs : side)
         if (!mouth && !bridge)
           strip(
-            sideA === road && !fork && !junctionApron ? curbs : sideA,
-            sideB === road && !fork && !junctionApron ? curbs : sideB,
+            outerFace(sideA),
+            outerFace(sideB),
             u.edge,
             offset(a, u.outer + sign * skirt * (1 - u.deck), mix(-0.23, -0.36, u.deck)),
             offset(b, v.outer + sign * skirt * (1 - v.deck), mix(-0.23, -0.36, v.deck)),

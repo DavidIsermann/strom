@@ -29,6 +29,10 @@ it('keeps the cycle path continuous across the islands and guides riders along t
   for (const s of [21811, 21914, 21988])
     for (const delta of [-1.52, 1.52]) expect(probe(s + delta, 0.35)[0].object.name).toBe('Asphalt')
   for (const s of [21774, 21775, 21776, 21777]) expect(probe(s, 2.4)[0]?.object.name).toBe('Pflaster')
+  // Cover the taper between the refuge and the oblique turning lanes.
+  for (const s of [21798, 21800, 21802, 21804, 21805]) {
+    expect(probe(s, -3.95)[0]?.object.name, String(s)).toBe('Asphalt')
+  }
   // The mapped path alongside the construction site has no side road.
   // Paving continues on both flanks through the change beneath the tyres.
   for (const s of [21860, 21865, 21883, 21900]) {

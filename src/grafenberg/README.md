@@ -177,6 +177,10 @@ Bei 15 Lauben sind Dachmitte, Achsen und Abmessungen aus den Luftbildern abgeles
 
 Der [Geometrietest](allotments.test.ts) prüft Pflaster in höchstens 10 cm Abstand sowie beide Anschlüsse am Fahrbahnrand, freie Wege, Wurzelfüße und Dachhöhen. Bei 19.912 m vor Sichtkegel und Schatten ergeben sich 1.496 Dreiecke für Lauben und Hecken in einem Zeichenaufruf sowie 532 für die drei neu belegten Wege in einem weiteren Aufruf. Die bisherigen Asphaltstreifen entfallen dort. Sichtweiten ab Hüllkugel 265 m für die Anlage und 48 m für ihren Schattenwurf. Die Wege verwenden die vorhandene Pflastertextur und die 545-m-Sichtweite der Nebenwege. Bäume und Büsche teilen sich die Instanzen und Detailgrenzen mit den übrigen frei stehenden Gehölzen. Alle Ergänzungen funktionieren ohne Fassadenpaket.
 
+### Weg über den Pillebach
+
+Der Kiesweg ab 9.575 m war beidseits mit grauen Pflasterstreifen eingefasst. Am Toni-Kryn-Weg zeigt das [Orthophoto](https://www.wms.nrw.de/geobasis/wms_nw_dop?SERVICE=WMS&REQUEST=GetCapabilities) einen durchgehenden hellen Weg. Die [Ränder](road.ts) folgen dem Belag der Wegachse bis 9.799 m, einschließlich des kurzen Asphaltstücks auf der Brücke. Unter den Baumkronen ist die Oberfläche verdeckt. Für den Übergang am Brückendeck ist eine neun Meter weit auslaufende Kiesspur angenommen. Abgleich mit Geobasis NRW am 31.12.2026, DOP RGB, EPSG:25832, 350871/5678404 bis 350977/5678542, 742 × 966 Pixel, DL-DE Zero 2.0.
+
 ### Radweg am Mörsenbroicher Ei
 
 Die Rückfahrt führt über die Inseln am Mörsenbroicher Weg, an der Baustelle und der Haltestelle entlang und über die Münsterstraße zur Heinrichstraße. Der [Radweg](moersenbroich.ts) behält die elf Wechsel zwischen Asphalt und Pflaster am Reifen bei. Die seitlichen Pflasterflächen laufen an den Inselenden aus. Am Übergang bei 21.863 m bleibt der Weg auf beiden Seiten der Radspur gepflastert. Die Striche der Furten verlaufen längs der Fahrt und setzen an den Schienen aus.
@@ -187,7 +191,7 @@ Das [Orthophoto von Geobasis NRW](https://www.wms.nrw.de/geobasis/wms_nw_dop?SER
 
 Die geglättete Linie schneidet die engen Abbiegewinkel ab. Breiten und Ausrundungen der Inseln, die Übertragung der Furtenden auf die Fahrlinie, Farben, 1,90 m Abstand der Strichreihen, 18 cm Strichbreite sowie jeweils rund ein halber Meter Strich und Lücke sind Schätzungen. Der vier Meter breite Fahrbereich, die Außengrenzen und die Höhen der Straßenränder bleiben erhalten.
 
-Der [Geometrietest](moersenbroich.test.ts) prüft beide Ränder der Furten, den Anschluss an den rechten Gehweg, den Belag an der Fahrlinie und die seitlichen Übergänge auf den Inseln. Eine zusätzliche CPU-Auswertung der erzeugten Geometrie ergab 116 Längsstriche. Der kleinste Abstand ihrer Eckpunkte zu den im Spiel abgetasteten Gleisachsen beträgt rund 96 cm.
+Zwischen 21.795 und 21.805 m reicht der Asphalt links über den Spalt bis zur schräg einmündenden Fahrbahn. Der [Geometrietest](moersenbroich.test.ts) prüft beide Ränder der Furten, den Anschluss an den rechten Gehweg, den Belag an der Fahrlinie und die seitlichen Übergänge auf den Inseln. Eine zusätzliche CPU-Auswertung der erzeugten Geometrie ergab 116 Längsstriche. Der kleinste Abstand ihrer Eckpunkte zu den im Spiel abgetasteten Gleisachsen beträgt rund 96 cm.
 
 ### Straßenbahn auf der Grafenberger Allee
 
