@@ -2,6 +2,7 @@ import { bridgeGrade, riverPaddingAt } from '../zoopark/banks'
 import { stadiumGround } from '../rather-waldstadion/footprint'
 import type { Circuit } from '../world/course'
 import { clamp, mix } from '../world/path'
+import { duesselProfile } from './duesselProfile'
 import { fahneburgBanks } from './fahneburgBanks'
 import { hillPathGround } from './hillPaths'
 import grid from './relief.json'
@@ -91,7 +92,8 @@ export function createField(course: Circuit) {
     const top = mix(sample(a, b), sample(a + d, b), (u - a) / d)
     const bottom = mix(sample(a, b + d), sample(a + d, b + d), (u - a) / d)
     const terrain = stadiumGround(x, z, mix(top, bottom, (v - b) / d))
-    const bed = grafReckeGround(x, z, ponds.bed(x, z, terrain))
+    const bank = duesselProfile(x, z, ponds.bed(x, z, terrain))
+    const bed = grafReckeGround(x, z, bank)
     const list = edges.get(k)
     if (!list) return bed
     let best = padding * padding,

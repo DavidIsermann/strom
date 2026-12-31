@@ -1,4 +1,5 @@
 import { approachCover } from '../wolfsaap/pastures'
+import { dryDuesselBank } from './duesselProfile'
 import { bankCover } from './fahneburg'
 import type { Field } from './field'
 
@@ -26,6 +27,7 @@ export function slopeCover({ grid, subdivisions, ground }: Field) {
     const i = (x - grid.x) / grid.step,
       j = (z - grid.z) / grid.step
     let cover = ((grid.cells[Math.round(j)][Math.round(i)] % 10) + 10) % 10
+    if (cover === 7 && dryDuesselBank(x, z, y)) cover = 6
     if (cover === 4 && subdivisions(Math.floor(i), Math.floor(j)) >= fineDivisions) {
       const dx = Math.max(Math.abs(ground(x - spacing, z) - y), Math.abs(ground(x + spacing, z) - y))
       const dz = Math.max(Math.abs(ground(x, z - spacing) - y), Math.abs(ground(x, z + spacing) - y))
