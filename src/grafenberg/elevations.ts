@@ -2,6 +2,8 @@ import { BufferAttribute, type BufferGeometry, type MeshLambertMaterial, type Un
 import { mapped, estimated, residential } from './entrances.json'
 import { palette, shells } from './palette'
 import { cornerDormer, cornerShader } from './cornerDormers'
+import { zooShader, zooWall } from './zooWalls'
+import { zooCorner, zooCornerShader } from './zooCorner'
 import { porch, porchShader } from './porches'
 import { reliefDistance } from '../twin/material'
 import { glass } from '../city/glass'
@@ -330,7 +332,9 @@ export function courses(g: BufferGeometry, pixels?: Uint8ClampedArray, ground?: 
     const bay =
       !relief && !dormer
         ? (porch(p.getX(start), p.getZ(start), p.getX(end), p.getZ(end)) ??
-          cornerDormer(p.getX(start), p.getZ(start), p.getX(end), p.getZ(end)))
+          cornerDormer(p.getX(start), p.getZ(start), p.getX(end), p.getZ(end)) ??
+          zooWall(p.getX(start), p.getZ(start), p.getX(end), p.getZ(end)) ??
+          zooCorner(p.getX(start), p.getZ(start), p.getX(end), p.getZ(end)))
         : undefined
     const kind = dormer ? (h >= minDormerGlass ? 32766 : 32767) : levels
     const rows = dormer ? 1 : floors
@@ -471,6 +475,8 @@ const fragment = /* glsl */ `
     #endif
     ${porchShader}
     ${cornerShader}
+    ${zooCornerShader}
+    ${zooShader}
     bool dormer=floors>32765.;
     if(dormer){
       if(uv.y<0.)return;
@@ -541,7 +547,7 @@ const fragment = /* glsl */ `
     vec3 interior=vec3(.056,.067,.078);
     if(detail>0.)interior=mix(interior,cityRoom(q/extent*vec2(1.31,1.08),ray,room,false,detail),detail);
     float bar=wide?cityBand(abs(q.x)-.108,.008,aa.x):cityBand(q.x,.009,aa.x);
-    if(single)bar=0.;
+    if(single || zoo)bar=0.;
     if(style<.5 || style>.84)bar=max(bar,cityBand(q.y-.119,.01,aa.y));
     float mask=pane*(1.-bar);
     float shade=.55+.45*smoothstep(.0,.073,min(extent.y-q.y,extent.x-abs(q.x)));

@@ -1,6 +1,5 @@
 import { grassyBank } from './knittkuhlBank'
 import { approachCover } from '../wolfsaap/pastures'
-import { dryDuesselBank } from './duesselProfile'
 import { bankCover } from './fahneburg'
 import type { Field } from './field'
 
@@ -23,18 +22,13 @@ function lawn(x: number, z: number) {
  * Reject that paving estimate on banks. Test each side independently so a
  * crest or a ditch cannot cancel its opposite slope. Streets, paths, plots
  * and paved frontages have their own meshes above this ground layer. */
-export function slopeCover({ grid, subdivisions, ground }: Field) {
+export function slopeCover({ grid, subdivisions, ground, dryBank }: Field) {
   return (x: number, z: number, y = ground(x, z)) => {
     const i = (x - grid.x) / grid.step,
       j = (z - grid.z) / grid.step
     let cover = ((grid.cells[Math.round(j)][Math.round(i)] % 10) + 10) % 10
     if (grassyBank(x, z)) return 1
-    if (cover === 7) {
-      // The 16 m cell centred at (6560, -960) spans the Pillebach
-      // and the dry slope behind the footbridge. Level from ponds.json.
-      const dryPillebach = x >= 6552 && x < 6568 && z >= -968 && z < -952 && y > 27.2
-      if (dryPillebach || dryDuesselBank(x, z, y)) cover = 6
-    }
+    if (cover === 7 && dryBank(x, z, y)) cover = 6
     if (cover === 4 && subdivisions(Math.floor(i), Math.floor(j)) >= fineDivisions) {
       const dx = Math.max(Math.abs(ground(x - spacing, z) - y), Math.abs(ground(x + spacing, z) - y))
       const dz = Math.max(Math.abs(ground(x, z - spacing) - y), Math.abs(ground(x, z + spacing) - y))

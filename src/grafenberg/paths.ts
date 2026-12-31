@@ -126,11 +126,19 @@ export class PathSurface {
     for (const p of face) bin.box.expandByPoint(this.point.set(p.x, p.y, p.z))
   }
 
-  build(root: T.Group, material: T.Material, name: string) {
+  build(root: T.Group, material: T.Material, name: string, tint?: (x: number, z: number) => number) {
     if (!this.bins.size) return
     const geometry = new T.BufferGeometry()
     geometry.setAttribute('position', new T.Float32BufferAttribute(this.positions, 3))
-    if (material.vertexColors)
+    if (material.vertexColors && tint) {
+      // Only a lightened surface needs factors above the normalised byte range.
+      const color = new T.Float32BufferAttribute(this.positions.length, 3)
+      for (let i = 0; i < color.count; i++) {
+        const value = tint(this.positions[3 * i], this.positions[3 * i + 2])
+        color.setXYZ(i, value, value, value)
+      }
+      geometry.setAttribute('color', color)
+    } else if (material.vertexColors)
       geometry.setAttribute(
         'color',
         new T.Uint8BufferAttribute(new Uint8Array(this.positions.length).fill(255), 3, true),

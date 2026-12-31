@@ -1,3 +1,5 @@
+import type { Circuit } from '../world/course'
+import { clamp } from '../world/path'
 import type { PathSurface, terrainProjector } from './paths'
 
 // Geobasis NRW, nw_dop_rgb, EPSG:25832, (350500,5678310)–(350640,5678410).
@@ -109,6 +111,23 @@ const paving = [
     [681, 152, 687, 240],
   ],
 ]
+
+// The pale footway continues around the house into the shared waiting
+// area (DOP and DUS005). Only tint the projected paving on the inside
+// of the bend. Fade back to the ordinary setts before the crossing.
+export function footwayTint(course: Circuit) {
+  // Stop at the south end of the house, before the next approach.
+  const north = point(523, 384).z
+  const south = point(643, 631).z
+  const bend = course.ride(9188, 3.8)
+  const end = course.ride(9198, 3.8)
+  return (x: number, z: number) => {
+    if (z < north) return 1
+    const right = (z - bend.z) * bend.dx - (x - bend.x) * bend.dz
+    const remaining = (end.x - x) * end.dx + (end.z - z) * end.dz
+    return 1 + 1.6 * clamp(Math.min(right - 0.8, remaining / 3, (south - z) / 2), 0, 1)
+  }
+}
 
 export function flachsmarkt(
   project: ReturnType<typeof terrainProjector>,

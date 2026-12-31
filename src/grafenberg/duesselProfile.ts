@@ -70,13 +70,6 @@ function profileAt(x: number, z: number) {
   return { along, across, sample }
 }
 
-// The 16 m cover grid marks parts of the wooded bank as riverbed.
-export function dryDuesselBank(x: number, z: number, y: number) {
-  // Extent of the 10 m water polygon in ponds.json, rounded out to
-  // whole grid cells. Only riverbed samples above that level qualify.
-  return y > level && x >= 3104 && x <= 3600 && z >= -1440 && z <= -1024
-}
-
 /** The mapped river includes two low shelves. Let the terrain cross the
  * sheet there instead of excavating the entire ring to below water level. */
 export function duesselProfile(x: number, z: number, bed: number) {

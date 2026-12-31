@@ -21,6 +21,8 @@ it.skipIf(!existsSync(path))(
     vi.stubGlobal('createImageBitmap', async () => ({ width: 4096, height: 4096, close() {} }))
     const twin = await loadTwin('/grafenberg/', undefined, streetFacades(field))
     const faces = new Map<number, Triangle[]>()
+    const farm: Triangle[] = []
+    let cheeks = 0
     for (const mesh of twin.root.children) {
       if (!(mesh instanceof Mesh)) continue
       const { courses, position, lightUV } = mesh.geometry.attributes
@@ -29,6 +31,11 @@ it.skipIf(!existsSync(path))(
         const kind = courses.getZ(i)
         const x = position.getX(i),
           z = position.getZ(i)
+        if (x > 5366 && x < 5368 && z > -3892 && z < -3889 && kind >= 32766) {
+          expect(lightUV.getX(i)).toBeLessThan(0.5)
+          if (kind === 32767) cheeks++
+          else farm.push(new Triangle().setFromAttributeAndIndices(courses, i, i + 1, i + 2))
+        }
         const roof = kind >= 32766 && x > 6041 && x < 6044 && z > -789 && z < -771
         if (!roof && (kind < 32754 || kind > 32757)) continue
         expect(lightUV.getX(i)).toBeLessThan(0.5)
@@ -38,6 +45,13 @@ it.skipIf(!existsSync(path))(
       }
     }
     twin.dispose()
+    // Wolfsaap. Both rounded shoulders of the right-hand dormer
+    // are shorter than the margin used for the ordinary window grid.
+    expect(cheeks).toBe(2)
+    expect(farm).toHaveLength(14)
+    for (const x of [0.11, 0.89])
+      for (const y of [0.11, 0.89])
+        expect(farm.some((t) => t.containsPoint(new Vector3(x * 128, y * 128, 32766)))).toBe(true)
     expect(faces.get(32766)).toHaveLength(10)
     expect(faces.get(32767)).toHaveLength(10)
     expect(faces.get(32756)).toHaveLength(11)

@@ -1,8 +1,10 @@
 import type { Edge } from '../twin/relief'
 
-// The four codes below the porches. Use the existing dormer and flashing
+// The six codes below the porches. Use the existing dormer and flashing
 // codes for the rectangular lights and the unglazed triangular returns.
-const endWall = 32754,
+const panels = 32752,
+  atticPair = 32753,
+  endWall = 32754,
   upperRow = 32755,
   pointed = 32756,
   shaded = 32757
@@ -40,8 +42,25 @@ walls.push(
   facet([6371.64, -947.21, 6376.31, -948.1], 32767, 43.4, 2.71),
 )
 
+// The eaves are the vertical datum. On the approach to Flachsmarkt the
+// photograph changes at the ridge, 5.093 m from the street corner.
+walls.push(
+  facet([5402.55, -1008.53, 5398.19, -998.09], panels, 56.72, 1, 11.315),
+  facet([6300.77, -763.64, 6300.86, -758.55], atticPair, 39.45, 1, 5.093),
+  facet([6300.86, -758.55, 6300.94, -753.45], atticPair, 39.45, 1, 5.093, 5.093),
+)
+
+// Gut Wolfsaap. The first and last 20 cm of the curved cap fall
+// inside the wall margin, hiding both jambs from the automatic fit.
+walls.push(
+  facet([5367.68, -3889.7, 5367.92, -3891.42], 32766, 88.298, 1.255),
+  facet([5366.18, -3889.91, 5367.68, -3889.7], 32767, 88.298, 1.255),
+  facet([5367.92, -3891.42, 5366.43, -3891.63], 32767, 88.298, 1.255),
+)
+
 export function cornerDormer(x: number, z: number, u: number, v: number) {
-  if (x < 6041 || x > 6408 || z < -956 || z > -771) return
+  const atFarm = x > 5366 && x < 5368 && z > -3892 && z < -3889
+  if (!atFarm && (x < 5402 || x > 6408 || z < -1009 || z > -758)) return
   return walls.find(
     ({ edge: [a, b, c, d] }) =>
       Math.max(Math.abs(x - a), Math.abs(z - b), Math.abs(u - c), Math.abs(v - d)) < 0.04,
@@ -49,7 +68,7 @@ export function cornerDormer(x: number, z: number, u: number, v: number) {
 }
 
 export const cornerShader = /* glsl */ `
-    if(floors>${endWall - 0.5} && floors<${shaded + 0.5}){
+    if(floors>${panels - 0.5} && floors<${shaded + 0.5}){
       vec2 blur=clamp(stepSize*.6,.001,.12);
       if(floors>${pointed + 0.5}){
         // No visible divisions under the pale top edge in either oblique.
@@ -73,10 +92,35 @@ export const cornerShader = /* glsl */ `
         base=mix(base,vec3(.075,.085,.098)*(.73+.38*uv.y),inset);
         return;
       }
+      if(floors<${panels + 0.5}){
+        // Benderstraße. Two pale strips against a dark gable. Neither
+        // photograph resolves individual openings within the strips.
+        bool street=uv.x<5.7;
+        float run=street?uv.x-1.45:10.24-uv.x;
+        float sill=street?-.70+.82*run:-.90+.85*run;
+        float head=street?.55+.90*run:.24+.92*run;
+        float end=street?3.30:3.34;
+        float aa=blur.x+blur.y;
+        float panel=smoothstep(-blur.x,blur.x,min(run,end-run))
+                   *smoothstep(-aa,aa,min(uv.y-sill,head-uv.y));
+        base=mix(vec3(.107,.085,.081),vec3(.67,.68,.67),panel)+photo*.06;
+        return;
+      }
       // Map one observed opening at a time into the existing room shader.
       // No repetition at grade, over the balconies or past the last light.
       vec2 scale;
-      if(floors>${endWall + 0.5}){
+      if(floors<${atticPair + 0.5}){
+        // A small dark triangle straddles the seam above the two windows.
+        float x=abs(uv.x-5.093);
+        float aa=blur.y+2.*blur.x;
+        float inset=min(uv.y-2.95,3.69-uv.y-2.*x);
+        base=mix(base,vec3(.075,.078,.09),smoothstep(-aa,aa,inset));
+        float axis=uv.x<5.093?4.16:6.28;
+        q=uv-vec2(axis,1.60);
+        scale=vec2(.84,.34);
+        style=.69;
+        cell=vec2(axis,0.);
+      }else if(floors>${endWall + 0.5}){
         float column=floor((uv.x-1.08)/.85);
         if(column<0. || column>=4.)return;
         q=vec2(uv.x-1.505-.85*column,uv.y-.43);

@@ -74,5 +74,12 @@ export function shoreline(grid: Grid, lakes: Lake[]) {
     }
     return y
   }
-  return { bed, detailed: (i: number, j: number) => coast.has(cell(i, j)) }
+  // A 16 m bed sample can extend uphill beyond the water. In cells
+  // shared by several ponds, keep the bed up to the highest level.
+  function dryBank(x: number, z: number, y: number) {
+    const banks = cells.get(cell(col(x), row(z)))
+    return !!banks && banks.every((bank) => y > bank.y)
+  }
+
+  return { bed, dryBank, detailed: (i: number, j: number) => coast.has(cell(i, j)) }
 }

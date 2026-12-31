@@ -155,6 +155,7 @@ export function createField(course: Circuit) {
     grid,
     width,
     depth,
+    dryBank: ponds.dryBank,
     ground: hillPathGround(course, fahneburgBanks(course, ground)),
     subdivisions,
   }

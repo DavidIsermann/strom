@@ -1,4 +1,4 @@
-import { Raycaster } from 'three'
+import { Mesh, Raycaster } from 'three'
 import { expect, it, vi } from 'vitest'
 import { offset } from '../world/path'
 import { createHillRoad } from './road'
@@ -51,6 +51,26 @@ it('joins both tram tracks to Neusser Tor and follows the kerb around the paved 
   expect(surface(6252.32, -750.5)).toBeUndefined()
   expect(surface(6233.85, -808.99)).toBeUndefined()
   expect(surface(6257.86, -759.16)).toBeUndefined()
+
+  // Follow the pale frontage past the lamp to the waiting area. The
+  // same mesh also covers the other side of the tracks and the exit.
+  function tint(x: number, z: number) {
+    const hit = surface(x, z)
+    expect(hit.object.name).toBe('Neusser Tor')
+    const color = (hit.object as Mesh).geometry.getAttribute('color')
+    const { a, b, c } = hit.face!
+    const w = hit.barycoord!
+    return w.x * color.getX(a) + w.y * color.getX(b) + w.z * color.getX(c)
+  }
+  for (let s = 9168; s <= 9193; s++) {
+    const q = offset(course.ride(s, 3.8), 4.5)
+    expect(tint(q.x, q.z), String(s)).toBeGreaterThan(1.8)
+  }
+  expect(tint(6231.69, -775.04)).toBeGreaterThan(1.8)
+  expect(tint(6234.09, -785.6)).toBeCloseTo(1)
+  expect(tint(6233.31, -776.06)).toBeGreaterThan(1.8)
+  expect(tint(6264.63, -777.07)).toBeCloseTo(1)
+  expect(tint(6247.55, -763.46)).toBeCloseTo(1)
 
   const scene = streetLife(course, field)
   scene.update(p.x, p.z)

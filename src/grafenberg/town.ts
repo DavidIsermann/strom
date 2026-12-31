@@ -4,6 +4,7 @@ import type { Twin } from '../twin'
 import type { Checkpoint } from '../world/assembly'
 import { disposeGroup } from '../world/geometry'
 import { clamp, mix, Path, seeded, type Section } from '../world/path'
+import { lowBuilding, lowShell, paintFront } from './aaper'
 import { gardenPaths, gardens, gardenWays } from './allotments'
 import { buildingGround } from './buildingGround'
 import { duesselBridges } from './duesselBridges'
@@ -26,7 +27,7 @@ const streetBlock = 720
 const maxStraight = 16
 type Sites = { buildings: number[][]; streets: number[][] }
 
-// Eight rows of windows plus one row with a door and a wide gate.
+// Eight rows of windows above the door, shelter, garden front and wide gate.
 const atlasRows = 9
 const groundStep = 0.5
 const maxThreshold = 0.14
@@ -52,6 +53,11 @@ function facade(emission: boolean) {
       const lit = random() > 0.52
       const blind = Math.round(random() ** 3 * 56)
       const curtains = random() > 0.58
+      if (j === atlasRows - 1 && (i === 1 || i === 2)) {
+        if (!emission) paintFront(g, i)
+        g.restore()
+        continue
+      }
       if (!emission) {
         rect('#e6e3dd', 0, 1, 128, 3)
         rect('#d5cfc4', 29, 25, 74, 79)
@@ -334,6 +340,15 @@ function house(
   const [height, kind] = row
   const outline: Point[] = []
   for (let i = 2; i < row.length; i += 2) outline.push(new T.Vector2(row[i] / 10, row[i + 1] / 10))
+  const cell = lowBuilding(row)
+  if (cell) {
+    const color = new T.Color()
+    return lowShell(cell, outline, (p, h, tint, u, v) => {
+      color.setHex(tint)
+      if (u !== undefined && v !== undefined) vertex(walls, p, h, color, u / 4, v / atlasRows)
+      else vertex(roof, p, h, color, p.x / 3, (p.y + h) / 3)
+    })
+  }
   const floor = outline.map((p) => ground(p.x, p.y))
   // Retain the original roof datum and fit the exposed storeys below it.
   const eaves = Math.max(...floor) + 0.21 + height / 10

@@ -3,7 +3,7 @@ import type { Circuit } from '../world/course'
 import { offset } from '../world/path'
 import type { Field } from './field'
 import { PathSurface, terrainProjector } from './paths'
-import { flachsmarkt } from './flachsmarkt'
+import { flachsmarkt, footwayTint } from './flachsmarkt'
 import { islandCrossings } from './islandCrossings'
 import { tramFork } from './tramFork'
 
@@ -77,7 +77,7 @@ export function trackBed(
   const tracks = bed.build(road.root, road.asphalt, 'Gleisbett')
   if (!road.junction) return tracks
   const crossings = islandCrossings(project, road.root, road.asphalt, road.junction.paving)
-  const square = stones.build(road.root, road.junction.paving, 'Neusser Tor')
+  const square = stones.build(road.root, road.junction.paving, 'Neusser Tor', footwayTint(course))
   return (x: number, z: number) => {
     tracks?.(x, z)
     square?.(x, z)
