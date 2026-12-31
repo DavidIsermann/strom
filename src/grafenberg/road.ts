@@ -10,6 +10,7 @@ import { sections, crossings } from './streets.json'
 import { createField } from './field'
 import { bergischeLandstrasse } from './landstrasse'
 import { grain } from './terrain'
+import { cycleColour, cycleDashes, moersenbroich } from './moersenbroich'
 import { benderDrive, benderExit, paveDrive } from './bender'
 
 const panelLength = 1.75
@@ -408,7 +409,8 @@ export function createHillRoad(
         const sideA = side(first),
           sideB = side(last)
         const continuous = sideA === materials[first.kind] || sideB === materials[last.kind]
-        if (zone || exit || atCorner) {
+        if (s >= 21774) moersenbroich(a, b, u, v, first, last, road, stones)
+        else if (zone || exit || atCorner) {
           const inside = zone === 'island' || sign < 0 ? stones : road
           const outside = inside === road ? stones : road
           // Keep the wheel strip continuous over the survey chord even
@@ -622,7 +624,7 @@ export function createHillRoad(
     for (const [s, zebra] of crossings) {
       // This crossing follows the cycleway. Its measured markings
       // run lengthwise rather than across the entire carriageway.
-      if (s === 11455 || s === 13364) continue
+      if (s === 11455 || s === 13364 || s === 21811 || s === 21914 || s === 21988) continue
       if (s < bands[from].distance || s >= bands[Math.min(from + 384, bands.length - 1)].distance)
         continue
       // OSM crossing:markings=dashes follows the cycleway across each
@@ -659,15 +661,21 @@ export function createHillRoad(
     }
     divider.build(root, grass, 'Trennstreifen')
     curbs.build(root, kerb, 'Bordsteine')
+    const street = road.build(root, asphalt, 'Asphalt')
     pathDust(
-      road.build(root, asphalt, 'Asphalt'),
+      street,
       seams.filter(
         (s) =>
           s >= bands[from].distance - 9 &&
           s <= bands[Math.min(from + 384, bands.length - 1)].distance + 9,
       ),
     )
-    stones.build(root, paving, 'Pflaster')
+    const pavingMesh = stones.build(root, paving, 'Pflaster')
+    if (from + 384 >= bands.length - 1) {
+      cycleColour(street, 'asphalt')
+      cycleColour(pavingMesh, 'paving')
+      cycleDashes(paint, (s) => course.at(s, 3.8))
+    }
     verge.build(root, gravel, 'Bankett')
     paint.build(root, edge, 'Markierungen')
   }
