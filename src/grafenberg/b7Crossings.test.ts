@@ -16,16 +16,17 @@ it('keeps the B7 and Knittkuhl lanes clear between paved approaches', async () =
     (m): m is Mesh => m instanceof Mesh,
   )
   for (const m of meshes) m.geometry.computeBoundingBox()
-  function top(p: { x: number; z: number }) {
+  const paint = meshes.filter((m) => m.name === 'Fahrstreifen' || m.name === 'Markierungen')
+  function top(p: { x: number; z: number }, surfaces = meshes) {
     ray.ray.origin.set(p.x, 150, p.z)
-    return ray.intersectObjects(meshes, false)[0]?.object.name
+    return ray.intersectObjects(surfaces, false)[0]?.object.name
   }
   try {
     // Metres from the mapped start, in the original direction of each way.
     // Probe the visible layer, including the apron above the side streets.
     for (const { way, walk, lanes, mark } of [
-      { way: 1086, mark: [4.1, 2.675], walk: [0.7, 2, 3.5], lanes: [[3.8, 11]] },
-      { way: 1565, mark: [2.3, 2.3], walk: [0.1, 1.65], lanes: [[1.95, 9.6]] },
+      { way: 1086, mark: [4.7, 2.675], walk: [0.7, 2, 3.5], lanes: [[3.8, 11]] },
+      { way: 1565, mark: [3.1, 2.3], walk: [0.1, 1.65], lanes: [[1.95, 9.6]] },
       { way: 632, mark: [1.5, 1.5], walk: [3.5, 6, 12], lanes: [[0.2, 3]] },
       { way: 1468, mark: [5, 1.575], walk: [1, 4.2], lanes: [[4.9, 12.2]] },
       { way: 1139, mark: [6.7, 1.575], walk: [11.6, 14], lanes: [[3.6, 10.9]] },
@@ -59,6 +60,21 @@ it('keeps the B7 and Knittkuhl lanes clear between paved approaches', async () =
           expect(at(mark[0] + 3.6)).toBe('Fahrstreifen')
           for (const d of way === 1086 ? [9.5, 10.7] : [8, 9.1])
             expect(at(d), [way, d, side].join()).toBe('Markierungen')
+          // Measure every paint edge on the triangles to the nearest 2 cm.
+          // The bend offsets the first dash by 10 cm between the two rows.
+          const first = way === 1565 ? 280 : side < 0 ? 445 : 435
+          const count = way === 1565 && side < 0 ? 7 : 6
+          const origin = axis.at(0)
+          const edges: number[] = []
+          let painted = false
+          for (let cm = first - 100; cm < first + count * 120; cm += 2) {
+            const hit = !!top(offset(origin, side * mark[1], 0, (cm + 1) / 100), paint)
+            if (hit !== painted) edges.push(cm)
+            painted = hit
+          }
+          expect(edges, [way, side].join()).toEqual(
+            Array.from({ length: 2 * count }, (_, i) => first + 60 * i),
+          )
           if (way === 1565) {
             // The south row extends beyond the mapped kerb on the skew apron.
             const p = offset(axis.at(0), side * mark[1], 0, 10.3)

@@ -5,11 +5,12 @@ import type { pathProjector, PathSurface } from './paths'
 // OSM 1570061426 runs from the field towards the paved corner.
 const fieldSide = { x: 7389.2, z: -4235.1, y: 0 }
 const corner = { x: 7380.2, z: -4231.6, y: 0 }
+const knittkuhlApron = 7.6
 const knittkuhl = {
   line: [fieldSide.x, fieldSide.z, corner.x, corner.z],
   approach: [1.83, 7.8],
   lanes: [],
-  paint: [[1.95, 7]],
+  apron: [knittkuhlApron, knittkuhlApron],
   half: 2.375,
 }
 
@@ -22,7 +23,8 @@ const sites = [
     line: [6300, -2075.6, 6309.5, -2083.3],
     approach: [3.65, 9.6],
     lanes: [],
-    paint: [[3.72, 8.8]],
+    // First apron dash on each margin, projected onto the way around the bend.
+    apron: [9.25, 9.15],
     half: 2.75,
   },
   // OSM 312987418. Unmarked access to the opposite path only.
@@ -79,12 +81,16 @@ export function b7Crossing(axis: Path, project: ReturnType<typeof pathProjector>
     }
     // The parallel street already supplies the middle of these two
     // crossings. Span only the landing and the last part under the apron.
-    if ('approach' in site && site.approach) {
+    if ('approach' in site) {
       const [kerb, join] = site.approach
       strip(paths, 0, kerb, -site.half, site.half)
       strip(roads, join, axis.length)
-    } else strip(paths, previous, axis.length)
-    // The sloping apron supplies the remaining dashes on the rider's side.
+      // Work back from the apron in full steps so no dash is cut at the seam.
+      for (const [i, r] of [-site.half, site.half - 0.15].entries())
+        for (let d = site.apron[i] - 1.2; d >= kerb; d -= 1.2) strip(dividers, d, d + 0.6, r, r + 0.15)
+      return
+    }
+    strip(paths, previous, axis.length)
     for (const [from, to] of site.paint)
       for (let d = from; d + 0.2 < to; d += 1.2)
         for (const r of [-site.half, site.half - 0.15])
@@ -105,7 +111,8 @@ export function knittkuhlDashes(paint: Surface, a: Section, b: Section, start: E
   }
   for (const side of [-1, 1]) {
     const r = side * (knittkuhl.half - 0.075)
-    for (const d of side < 0 ? [7.6, 8.8, 10] : [7.6, 8.8]) {
+    for (let i = 0; i < (side < 0 ? 3 : 2); i++) {
+      const d = knittkuhlApron + i * 1.2
       const centre = offset(crossing, r, 0, d + 0.3)
       if (along(a, centre) < 0 || along(b, centre) >= 0) continue
       const point = (forward: number, across: number) => {
