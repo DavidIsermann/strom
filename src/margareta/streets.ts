@@ -2,13 +2,13 @@ import { buildingGround } from '../grafenberg/buildingGround'
 import type { Field } from '../grafenberg/field'
 import { avenue, avenueDetails } from '../grafenberg/avenue'
 import { courses, sampleAtlas, elevations as finishSurface } from '../grafenberg/elevations'
-import { displays, displayShader } from '../grafenberg/displays'
+import { displays, displayShader, glazedDoor } from '../grafenberg/displays'
 import { staufen, bender, type Front } from '../grafenberg/facades'
 import { benderGables, hillside } from '../grafenberg/facadeGables'
 import { pitch } from './roof'
 import { gable } from './gable'
 import type { Street } from '../twin/facades'
-import { brick, render, sash, shop, transom, type Wall } from '../twin/relief'
+import { brick, render, sash, transom, type Wall } from '../twin/relief'
 
 const shell = 0xe6ddca,
   chalk = 0xece7db,
@@ -87,11 +87,7 @@ function facade(
   for (let f = 0; f < floors; f++) {
     const y = ground + high * f
     if (!f && display) {
-      const { trim, kind, fascia } = displays.get(edge[0]) ?? {
-        trim: zinc,
-        kind: shop,
-        fascia: stone ? 0x4f645d : shell,
-      }
+      const { trim, kind, fascia } = displays.get(edge[0])!
       const width = w.width / display
       for (let k = 0; k < display; k++) {
         const x = width * (k + 0.5)
@@ -113,7 +109,7 @@ function facade(
         width,
         height,
         trim,
-        door ? shop : f === 1 ? transom : sash,
+        door ? glazedDoor : f === 1 ? transom : sash,
         0,
         historic && high > 4 ? 0.31 : 0,
       )

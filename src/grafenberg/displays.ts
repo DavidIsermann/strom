@@ -6,10 +6,14 @@ const opal = showcase,
   recess = showcase + 2,
   satin = showcase + 3
 
-// Left endpoint of each Benderstraße facet, in the same order as the ride.
-// Finishes are illustrative. Keep the three facets of the corner together.
+export const glazedDoor = showcase + 4
+
+// Left endpoints from the measured wall facets. The shop finishes are
+// illustrative. Adjacent walls of a single corner share their finish.
 type Display = { kind: number; trim: number; fascia: number }
 const corner = { kind: opal, trim: 0x375955, fascia: 0x52766d }
+const market = { kind: satin, trim: 0x4c4845, fascia: 0x5d6c6d }
+const gable = { kind: opal, trim: 0x44463e, fascia: 0x445850 }
 export const displays = new Map<number, Display>([
   [5473.93, corner],
   [5477.43, corner],
@@ -29,6 +33,32 @@ export const displays = new Map<number, Display>([
   [5618.89, { kind: recess, trim: 0x503f3b, fascia: 0xb4946e }],
   [5631.35, { kind: linen, trim: 0x5c6468, fascia: 0x4a5359 }],
   [5719.87, { kind: satin, trim: 0x3f5154, fascia: 0x506061 }],
+  [5763.55, { kind: linen, trim: 0x57443f, fascia: 0x914f43 }],
+  [5775.91, { kind: recess, trim: 0x6a695f, fascia: 0xe7d8bd }],
+  [5804.35, { kind: opal, trim: 0x2d524d, fascia: 0x49625d }],
+  [5838.78, { kind: satin, trim: 0x464858, fascia: 0x6a7180 }],
+  [5947.67, { kind: linen, trim: 0x5f4b39, fascia: 0xceaf84 }],
+  [5956.77, { kind: opal, trim: 0x454239, fascia: 0x5a5750 }],
+  [5965.71, { kind: recess, trim: 0x43575c, fascia: 0x375358 }],
+  [6006.91, { kind: satin, trim: 0x9b816e, fascia: 0xebe2ce }],
+  [6015.74, { kind: linen, trim: 0x6c4a48, fascia: 0x673c33 }],
+  [6040.31, { kind: opal, trim: 0x384849, fascia: 0x3e555a }],
+  [6102.87, { kind: recess, trim: 0x65514b, fascia: 0x93746b }],
+  [6121.06, { kind: satin, trim: 0x474e51, fascia: 0x55666a }],
+  [6127.97, { kind: linen, trim: 0x514344, fascia: 0xd9c4a8 }],
+  [6138.15, { kind: opal, trim: 0x344144, fascia: 0x4a646b }],
+  [6166.27, { kind: satin, trim: 0x724641, fascia: 0x754840 }],
+  [6195.25, { kind: recess, trim: 0x505045, fascia: 0xbeb9a3 }],
+  [6205.21, { kind: linen, trim: 0x514c45, fascia: 0x5a6157 }],
+  [6313.19, { kind: opal, trim: 0x4f4d45, fascia: 0xa78463 }],
+  [6331.65, { kind: recess, trim: 0x3e4749, fascia: 0x555e61 }],
+  [6339.32, { kind: linen, trim: 0x684d40, fascia: 0x864e40 }],
+  [6366.76, market],
+  [6375.57, market],
+  [6384.49, gable],
+  [6385.15, gable],
+  [6395.07, gable],
+  [6387.76, { kind: linen, trim: 0x4d4641, fascia: 0xcbb79d }],
 ])
 
 // Relative to one pane height. Fade the interior before the narrow elements
@@ -48,6 +78,22 @@ export const displayShader = /* glsl */ `
     vec2 aa = .55*pixel*size;
     float footprint = max(aa.x,aa.y);
     float fine = 1.-smoothstep(${finePixel},${coarsePixel},footprint);
+    // A recessed entrance uses the same opening, including its arched head
+    // and light mask. Keep the lower panel opaque even after dark.
+    if (kind==${glazedDoor}.) {
+      vec2 edge = min(st,1.-st)*size;
+      float frame = max(band(edge.x,.036,aa.x),band(edge.y,.035,aa.y));
+      frame = max(frame,band(st.y-.79,.017,aa.y));
+      frame = max(frame,band((st.x-.5)*aspect,.013,aa.x));
+      float panel = 1.-smoothstep(.32-aa.y,.32+aa.y,st.y);
+      float handle = band((st.x-.57)*aspect,.006,aa.x)*band(st.y-.395,.065,aa.y);
+      vec3 enamel = mix(vec3(.073,.092,.084),trim,.22);
+      vec3 timber = mix(.66*enamel,enamel,frame);
+      float glass = (1.-panel)*(1.-frame);
+      vec3 reflection = cityReflection(reflect(ray,outward),room,pow(1.-facing,3.),false);
+      glow += glass*(uDusk ? vec3(.50,.28,.14)*vMapUv.x : .73*reflection);
+      return mix(mix(timber,vec3(.039,.052,.054),glass),vec3(.62,.42,.19),handle*fine);
+    }
     bool veil = kind==${linen}.;
     bool globe = kind==${opal}.;
     bool frosted = kind==${satin}.;

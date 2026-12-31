@@ -11,7 +11,7 @@ Die Kirche ist in beiden Fassungen vorhanden. Der [Test](index.test.ts) erfasst 
 
 ## Straßenfassaden der Grafenberger Bergrunde
 
-An der Benderstraße zwischen 8.350 und 8.690 m variieren [35 Schaufenster](../grafenberg/displays.ts) an 18 Wandflächen in Rahmenteilung, Farbgebung und Innenbeleuchtung. Opalglas, Stoffbahnen, Nischen und satiniertes Glas sind Gestaltungsannahmen ohne Zuordnung zu konkreten Geschäften. Die Öffnungen bleiben gleich. Die Varianten benötigen keine zusätzlichen Texturen, Dreiecke oder Zeichenaufrufe.
+Von der Benderstraße bis zum Flachsmarkt zwischen 8.350 und 9.363 m variieren [91 Schaufenster](../grafenberg/displays.ts) an 44 Wandflächen in Rahmenteilung, Farbgebung und Innenbeleuchtung. Opalglas, Stoffbahnen, Nischen und satiniertes Glas sind Gestaltungsannahmen ohne Zuordnung zu konkreten Geschäften. Drei Eckhäuser behalten über zusammenhängende Wandflächen denselben Rahmen und dieselbe Blende. Neun Eingänge in der Altstadt haben verglaste Türen mit geschlossenem Sockel. Die Öffnungen bleiben gleich. Die Varianten benötigen keine zusätzlichen Texturen, Dreiecke oder Zeichenaufrufe.
 
 Die Schrägbilder des Stadtmodells werden beim Packen des TWN1-Atlas verkleinert. Am ersten Giebel rechts auf der Fahneburgstraße bleiben in der schwächeren Bildrichtung etwa zwei Bildpunkte pro Meter, links am Flachsmarkt bei 9.281 m etwa acht. Zur Kontrolle wurden die Fotokoordinaten je Wanddreieck in lokale Wandmeter übertragen und die Originalbilder mit dem Atlas verglichen. Besonders auf Seitenwänden sind Details schon im Ausgangsbild verdeckt oder verzerrt.
 

@@ -1,7 +1,8 @@
+import { glazedDoor } from '../grafenberg/displays'
 import { pitch } from './roof'
 import { dormer } from '../grafenberg/facadeGables'
 import type { Street } from '../twin/facades'
-import { attic, render, sash, shop, type Wall } from '../twin/relief'
+import { attic, render, sash, type Wall } from '../twin/relief'
 
 const plaster = 0xeee4cd
 const sandstone = 0xad6446
@@ -135,7 +136,7 @@ export const gable: Street['walls'] = [
       const centre = w.width / 2
       w.face(0, w.width, 30.05, 34.7, 0.06, plaster, render)
       w.ledge(0, w.width, 29.5, 30.21, 0, 0.1, 0xbeb39d)
-      w.window(centre, 30.22, 1.56, 2.52, sandstone, shop)
+      w.window(centre, 30.22, 1.56, 2.52, sandstone, glazedDoor)
       w.ledge(-0.15, w.width + 0.15, 32.87, 33.03, 0, 0.76, 0xb9ac91)
       w.window(centre, 33.52, 1.03, 1.85, sandstone)
     },

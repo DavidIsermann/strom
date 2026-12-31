@@ -1,38 +1,58 @@
 import { expect, it } from 'vitest'
 import { oldTown } from '../margareta/streets'
 import { Masonry, shop, showcase, Wall } from '../twin/relief'
-import { course } from './site.fixture'
+import { displays, glazedDoor } from './displays'
 
-it('varies the displays only in the Benderstraße run, keeping one finish per front', () => {
+it('covers the entire shopping street and keeps one finish per corner', () => {
   const layouts = new Set<number>()
-  let fronts = 0,
+  const fronts = new Set<number>()
+  let doors = 0,
     panes = 0
   for (const {
     edge: [x, z, a, b],
     decorate,
   } of oldTown.walls) {
-    const { distance } = course.project({ x: (x + a) / 2, z: (z + b) / 2 })
-    const here = distance >= 8350 && distance <= 8690
     const width = Math.hypot(a - x, b - z)
     const batch = new Masonry(oldTown.reveal)
     decorate(new Wall(batch, x, z, (a - x) / width, (b - z) / width, width, () => [0, 0]))
     const kinds = new Set<number>()
     for (let i = 0; i < batch.surface.length; i += 12) {
       const kind = Math.floor(batch.surface[i + 2])
-      if (kind !== shop && kind < showcase) continue
-      expect(kind >= showcase).toBe(here)
-      if (!here) continue
+      expect(kind).not.toBe(shop)
+      if (kind === glazedDoor) doors++
+      if (kind < showcase || kind === glazedDoor) continue
+      expect(kind).toBe(displays.get(x)?.kind)
       kinds.add(kind)
       layouts.add(kind)
       panes++
     }
     if (kinds.size) {
       expect(kinds.size).toBe(1)
-      fronts++
+      fronts.add(x)
     }
   }
-  expect(fronts).toBe(18)
-  expect(panes).toBe(35)
+  expect(fronts).toEqual(new Set(displays.keys()))
+  expect(fronts.size).toBe(44)
+  expect(doors).toBe(9)
+  for (const [a, b] of [
+    [5473.93, 5477.43],
+    [5477.43, 5481.39],
+    [6366.76, 6375.57],
+    [6384.49, 6385.15],
+    [6385.15, 6395.07],
+  ])
+    expect(displays.get(a)).toBe(displays.get(b))
+  for (const [a, b] of [
+    [5763.55, 5775.91],
+    [5947.67, 5956.77],
+    [5956.77, 5965.71],
+    [6127.97, 6138.15],
+    [6195.25, 6205.21],
+    [6331.65, 6339.32],
+    [6387.76, 6384.49],
+  ])
+    expect(displays.get(a)?.kind).not.toBe(displays.get(b)?.kind)
+  expect(panes).toBe(91)
   expect(layouts.size).toBe(4)
 })
 
