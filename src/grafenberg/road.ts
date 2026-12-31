@@ -42,10 +42,16 @@ const dividers = [
   [14572, 14687, 0.76],
   [14712, 15020, 0.64],
 ]
-function dividerWidth(s: number) {
-  for (const [from, to, width] of dividers)
-    if (s >= from && s <= to) return width * clamp(Math.min(s - from, to - s) / 3, 0, 1)
-  return 0
+// A rounded end stays centred between the two kerbs. The inner arc
+// keeps a full 10 cm concrete rim even at the tip of the island.
+function dividerSection(s: number) {
+  for (const [from, to, width] of dividers) {
+    if (s < from || s > to) continue
+    const radius = width / 2
+    const along = Math.max(0, radius - Math.min(s - from, to - s))
+    const half = (r: number) => (along >= r - 1e-8 ? 0 : Math.sqrt(r * r - along * along))
+    return { centre: 2 + radius, outer: half(radius), inner: half(radius - 0.1) }
+  }
 }
 
 function urban(s: number) {
@@ -68,6 +74,8 @@ export function profile(station: number) {
     if (sections[mid][0] <= station) lo = mid
     else hi = mid
   }
+  // Extend the asphalt apron up to the island in front of the bus stop.
+  if (station >= 13424 && station < 13431) return [13424, 20, 20, 0, -1, 0]
   if (atDriveways(station)) return [3591, 20, 20, 0, 0, 0]
   // DOP 349/5678: the two narrow driveways do not interrupt the
   // pavement on the opposite side. Keep the kerb clear of both tracks.
@@ -224,6 +232,10 @@ export function createHillRoad(
   kerb.userData.roadLight = true
   // Split at the bridge ends so the first and last posts stand on the deck.
   for (const { from, to } of course.geography.spans) bands.push(course.at(from, 3.8), course.at(to, 3.8))
+  for (const [start, end, width] of dividers)
+    for (const d of [0, 0.035, 0.1, width * 0.28, width / 2]) {
+      bands.push(course.at(start + d, 3.8), course.at(end - d, 3.8))
+    }
   bands.sort((a, b) => a.distance - b.distance)
   // One shared cross section per seam, including seams between draw calls.
   // Lower the last panel into a driveway instead of exposing a cut kerb end.
@@ -491,29 +503,41 @@ export function createHillRoad(
             strip(materials[first.kind], materials[last.kind], a, offset(a, r), offset(b, t), b, 0, r)
           // The surveyed junction replaces the shoulders here.
           if ((sign < 0 && s >= 9160 && s < 9174) || (s >= 13333 && s < 13389)) continue
-          const medianA = sign > 0 ? dividerWidth(a.distance) : 0
-          const medianB = sign > 0 ? dividerWidth(b.distance) : 0
-          if (medianA || medianB) {
-            const section = (p: typeof a, width: number) => {
-              const h = Math.min(width, 0.055)
-              const rim = Math.min(width / 3, 0.1)
-              return [
-                offset(p, 2, h),
-                offset(p, 2 + rim, h),
-                offset(p, 2 + width - rim, h),
-                offset(p, 2 + width, h),
-                offset(p, 2 + width),
-              ]
+          const median = sign > 0 && s >= 13431 && s < 15020 && dividerSection(s)
+          if (median) {
+            const section = (p: typeof a) => {
+              const { centre, outer, inner } = dividerSection(p.distance) ?? {
+                centre: median.centre,
+                outer: 0,
+                inner: 0,
+              }
+              const l = centre - outer,
+                r = centre + outer
+              const h = 0.055
+              return {
+                inner,
+                points: [
+                  offset(p, l),
+                  offset(p, l, h),
+                  offset(p, centre - inner, h),
+                  offset(p, centre + inner, h),
+                  offset(p, r, h),
+                  offset(p, r),
+                ],
+              }
             }
-            const q = section(a, medianA),
-              k = section(b, medianB)
+            const { inner: start, points: q } = section(a),
+              { inner: end, points: k } = section(b)
             const length = b.distance - a.distance
-            curbs.vertical(innerA, q[0], k[0], innerB, a.distance, b.distance, 0.66)
-            curbs.quad(q[0], q[1], k[1], k[0], 0, a.distance, 0.1, length)
-            divider.quad(q[1], q[2], k[2], k[1], 0, a.distance, 0.84, length)
-            curbs.quad(q[2], q[3], k[3], k[2], 0, a.distance, 0.1, length)
-            curbs.vertical(q[3], q[4], k[4], k[3], a.distance, b.distance, 0.66)
-            road.quad(q[4], u.edge, v.edge, k[4], 2 + medianA, a.distance, u.outer - 2 - medianA, length)
+            const width = median.centre - 2 - median.outer
+            if (width > 1e-6) road.quad(innerA, q[0], k[0], innerB, 2, a.distance, width, length)
+            curbs.vertical(q[0], q[1], k[1], k[0], a.distance, b.distance, 0.66)
+            curbs.quad(q[1], q[2], k[2], k[1], 0, a.distance, 0.1, length)
+            if (start + end > 0) divider.quad(q[2], q[3], k[3], k[2], 0, a.distance, start + end, length)
+            curbs.quad(q[3], q[4], k[4], k[3], 0, a.distance, 0.1, length)
+            curbs.vertical(q[4], q[5], k[5], k[4], a.distance, b.distance, 0.66)
+            const edge = median.centre + median.outer
+            road.quad(q[5], u.edge, v.edge, k[5], edge, a.distance, u.outer - edge, length)
           } else
             strip(
               sideA,

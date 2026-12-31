@@ -146,6 +146,18 @@ it('separates the path along Knittkuhler Straße and opens the strip at mapped c
     expect(divider(s, 2.32)).toBe(true)
     expect(divider(s, 1.98)).toBe(false)
   }
+  // The leading kerb wraps around the grass, with asphalt on both sides.
+  for (const [s, r, name] of [
+    [13429, 2.25, 'Asphalt'],
+    [13431.06, 2.04, 'Asphalt'],
+    [13431.06, 2.47, 'Bordsteine'],
+    [13431.06, 2.9, 'Asphalt'],
+    [13431.28, 2.47, 'Trennstreifen'],
+  ] as const) {
+    const p = offset(course.at(s, 3.8), r)
+    ray.ray.origin.set(p.x, p.y + 1, p.z)
+    expect(ray.intersectObject(road.root)[0]?.object.name, [s, r].join()).toBe(name)
+  }
   for (const s of [13530, 13765, 14150, 14476, 14700]) expect(divider(s, 2.32)).toBe(false)
   road.dispose()
 })

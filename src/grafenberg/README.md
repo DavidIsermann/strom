@@ -113,7 +113,7 @@ Die [Kreuzung](junction.ts) folgt den Orthophotos von Geobasis NRW (WMS `nw_dop_
 
 Für die unveränderte, geglättete Fahrlinie folgen die beiden westlichen Furten dem Abbiegebogen. Die Busspurmarkierung und der Schriftzug liegen rund 2,8 m weiter westlich. Die Inselspitzen und die beiden Haltelinien im Nordarm sind an den kartierten Ampelstandort angepasst. Verlauf und Belag des kurzen Anschlusses am Grünstreifen, Strichbreiten, Strichlängen und Pflasterhöhen sind geschätzt. Die Höhen folgen dem vorhandenen Gelände und der Fahrbahn. Der [Geometrietest](junction.test.ts) prüft den Abstand zur Fahrlinie, den Standplatz der Ampel und die Belagsübergänge bis zum Grünstreifen.
 
-Nördlich der Kreuzung trennt ein bepflanzter Streifen den Radweg von der Straße. Seine Unterbrechungen zwischen 13.431 und 15.020 m folgen dem Orthophoto entlang der Knittkuhler Straße (Geobasis NRW, WMS `nw_dop_rgb`, 31.12.2026). Der hellere Radweg behält im Modell vier Meter Breite. Die Lage des Streifens ist entsprechend nach rechts versetzt. Breiten von 64 bis 106 cm, Randsteinhöhe von 5,5 cm und Helligkeitsunterschied des Asphalts sind geschätzt.
+Nördlich der Kreuzung trennt ein bepflanzter Streifen den Radweg von der Straße. Seine Unterbrechungen zwischen 13.431 und 15.020 m folgen dem Orthophoto entlang der Knittkuhler Straße (Geobasis NRW, WMS `nw_dop_rgb`, 31.12.2026). Der hellere Radweg behält im Modell vier Meter Breite. Die Lage des Streifens ist entsprechend nach rechts versetzt. Breiten von 64 bis 106 cm, abgerundete Enden, der Asphaltanschluss ab 13.424 m, die Randsteinhöhe von 5,5 cm und der Helligkeitsunterschied des Asphalts sind geschätzt.
 
 ### Gärten am Gallberg
 
