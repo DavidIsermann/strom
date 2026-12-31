@@ -252,6 +252,31 @@ it('shows a dark windscreen and lit lenses from both riding cameras without a po
   stage.dispose()
 })
 
+it('shows the lit saloon through the side windows at oblique riding angles', () => {
+  const { stage, mesh, at } = run()
+  stage.setDusk!(true)
+  const { uv2 } = mesh.geometry.attributes
+  for (const metres of [3550, 3560]) {
+    at(metres, (metres - 3400) / 9)
+    stage.root.updateMatrixWorld(true)
+    for (const view of ['chase', 'cockpit'] as const) {
+      const eye = new Vector3().copy(rideCamera(course, metres, view).eye)
+      // Sample all three panes in each middle section. A pole can cross a sightline.
+      let lit = 0
+      for (const bone of mesh.skeleton.bones.slice(1, 4)) {
+        for (const x of [-1.87, 0, 1.87]) {
+          const point = new Vector3(x, 1.9, -1.2).applyMatrix4(bone.matrixWorld)
+          const ray = new Raycaster(eye, point.sub(eye).normalize())
+          const hit = ray.intersectObject(mesh, false)[0]
+          if (uv2.getY(hit.face!.a) > 0) lit++
+        }
+      }
+      expect(lit).toBeGreaterThanOrEqual(7)
+    }
+  }
+  stage.dispose()
+})
+
 it('interpolates the same departure for different update rates, then follows the clock alone', () => {
   const audio = tramClock(course.length),
     scene = tramClock(course.length)

@@ -7,6 +7,7 @@ import {
   Uint8BufferAttribute,
   Vector3,
 } from 'three'
+import { wash } from '../bridges/dusk'
 import { Batch } from '../bridges/geometry'
 import { bogies } from './tramMotion'
 
@@ -28,14 +29,17 @@ export const centres = [-12, -6, 0, 6, 12]
 export const axles = bogies.flatMap((x) => [x - 0.9, x + 0.9])
 const radius = 0.29
 
-function box(g: Batch, x: number, y: number, z: number, l: number, h: number, w: number, color: number) {
-  const ring = (s: number) => [
+function rectangle(s: number, y: number, z: number, h: number, w: number) {
+  return [
     v(s, y + h / 2, z - w / 2),
     v(s, y + h / 2, z + w / 2),
     v(s, y - h / 2, z + w / 2),
     v(s, y - h / 2, z - w / 2),
   ]
-  g.sweep(ring(x - l / 2), ring(x + l / 2), color, true)
+}
+
+function box(g: Batch, x: number, y: number, z: number, l: number, h: number, w: number, color: number) {
+  g.sweep(rectangle(x - l / 2, y, z, h, w), rectangle(x + l / 2, y, z, h, w), color, true)
 }
 
 function cab(g: Batch, dir: number) {
@@ -117,10 +121,10 @@ function body(g: Batch, x: number) {
       panel(l + 0.07, r - 0.07, 2.31, 2.62, glass)
       panel(l + 0.07, r - 0.07, 2.26, 2.31, rubber)
     }
-    // Line the entire opposite wall, including the cab and door backs.
-    // Rays through a clear pane can reach either end of the section.
+    // Reflected light falls off down the lining. Only the ceiling strips
+    // have the full cabin brightness.
     panel(b, a, 0.34, 1.16, 0x353c42, 1.14)
-    g.light.use('cabin', () => panel(b, a, 1.16, 2.62, 0x59666e, 1.14))
+    g.light.use(wash(2.62, -3.3), () => panel(b, a, 1.16, 2.62, 0x59666e, 1.14))
     // A one-way car: the cyclist sees the continuous left window band.
     let l = a,
       r = b
@@ -155,7 +159,16 @@ function body(g: Batch, x: number) {
     const n = Math.ceil((r - l) / 1.95)
     for (let i = 0; i < n; i++) window(l + ((r - l) * i) / n, l + ((r - l) * (i + 1)) / n)
   }
-  for (const u of [a, b]) box(g, u, 1.48, 0, 0.025, 2.54, 2.39, rubber)
+  // At grazing angles most sightlines meet a section end before the far wall.
+  // Light only its inward face and keep the bellows dark.
+  for (const u of [a, b]) {
+    const left = rectangle(u - 0.0125, 1.48, 0, 2.54, 2.39)
+    const right = rectangle(u + 0.0125, 1.48, 0, 2.54, 2.39)
+    g.sweep(left, right, rubber)
+    left.reverse()
+    g.face(u === a ? left : right, rubber)
+    g.light.use(wash(2.75, -2.54), () => g.face(u === a ? right : left, 0x384653))
+  }
   if (x === -12 || x === 12) cab(g, Math.sign(x))
   if (x !== 12) {
     const fold = (i: number) => {
