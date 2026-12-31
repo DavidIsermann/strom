@@ -15,7 +15,7 @@ from lod2 import ROOT, loop
 TARGET = ROOT / "src/paderborn/buildings.json"
 FLAT, GABLE, HIP, PYRAMID, LEAN = range(5)
 SHAPES = {1000: FLAT, 2100: LEAN, 2200: LEAN, 3200: HIP, 3300: HIP, 3400: PYRAMID, 3500: PYRAMID, 3700: PYRAMID, 3900: PYRAMID}
-HOUSE, CHURCH, PLAIN, CASTLE = range(4)
+HOUSE, CHURCH, PLAIN, CASTLE, WHITE, GLASS = range(6)
 
 
 def wanted(solid):
@@ -77,12 +77,25 @@ def rows(solids, line, aerial):
         use = CHURCH if family == styles.CHURCH else PLAIN if family in (styles.FARM, styles.SHED) else HOUSE
         if shape.distance(shapely.Point(1335, 6752)) < 32 and shape.area > 200:
             use = CASTLE
+        if solid.style == styles.PLASTER and solid.paint is not None:
+            use = WHITE
+        if solid.style == styles.OFFICE and solid.storeys:
+            use = GLASS
         if use == CHURCH and height > 26 and shape.area < 260:
             kind = PYRAMID
         tint = aerial(solid.roofs)
         red = tint is not None and tint[0] > tint[2] + 20 and tint[0] > tint[1] + 10
+        if solid.roof_colour:
+            red = solid.roof_colour == "red"
         points = np.rint(ring(shape, slope, kind == LEAN) * 10).astype(int).ravel().tolist()
         yield [round(eaves * 10), round(ridge * 10), int(kind + 10 * use + 100 * bool(red)), solid.parent % 256, *points]
+
+
+def save(target, result):
+    source = "Land NRW, Geobasis NRW, LoD2, dl-de/zero-2-0. Selection and missing houses © OpenStreetMap contributors (ODbL 1.0)"
+    text = json.dumps({"attribution": source, "buildings": result}, ensure_ascii=False, separators=(",", ":"))
+    target.write_text(text.replace("],[", "],\n[") + "\n")
+    print(len(result), "buildings,", target.stat().st_size, "bytes")
 
 
 if __name__ == "__main__":
@@ -91,7 +104,4 @@ if __name__ == "__main__":
     parser.add_argument("work", type=Path)
     args = parser.parse_args()
     result = list(rows(survey(args.cache, args.work / "lod2"), loop(), styles.Aerial(args.cache / "dop")))
-    source = "Land NRW, Geobasis NRW, LoD2, dl-de/zero-2-0. Selection and missing houses © OpenStreetMap contributors (ODbL 1.0)"
-    text = json.dumps({"attribution": source, "buildings": result}, ensure_ascii=False, separators=(",", ":"))
-    TARGET.write_text(text.replace("],[", "],\n[") + "\n")
-    print(len(result), "buildings,", TARGET.stat().st_size, "bytes")
+    save(TARGET, result)

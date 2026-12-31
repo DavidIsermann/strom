@@ -118,10 +118,11 @@ def number(tags, key):
         return None
 
 
-def outlines(cache):
+def outlines(cache, lakes=False):
     """Mapped buildings with walls as (id, last change, tags, outline in course metres)."""
     wanted = osm.filter.KeyFilter("building")
-    source = osm.FileProcessor(Path(cache) / "paderborn.osm.pbf", thread_pool=osm.io.ThreadPool(1))
+    file = "seentour.osm.pbf" if lakes else "paderborn.osm.pbf"
+    source = osm.FileProcessor(Path(cache) / file, thread_pool=osm.io.ThreadPool(1))
     wkb = osm.geom.WKBFactory()
     for area in source.with_locations("sparse_mem_array").with_areas(wanted).with_filter(wanted):
         if not area.is_area():
@@ -269,12 +270,15 @@ def kiosks(solids, mapped):
                     near[i].kiosk = True
 
 
-def survey(cache, work):
+def survey(cache, work, line=None, mapped=None):
     """All buildings along the loop: LoD2, checked against DOM1 and completed from OSM."""
-    line, solids = loop(), read(cache, work)
+    if line is None:
+        line = loop()
+    solids = read(cache, work, line)
     surface, terrain = Survey(cache, "dom"), Survey(cache, "dgm")
     where = lambda s: "{:.0f}/{:.0f}".format(*s.footprint.centroid.coords[0])  # noqa: E731
-    mapped = list(outlines(cache))
+    if mapped is None:
+        mapped = list(outlines(cache))
     lowered, younger = cap(solids, surface)
     for s, before in sorted(lowered, key=lambda e: e[0].distance):
         print(f"lowered  {where(s):>12}  {s.distance:4.0f} m away  {before - s.base:5.1f} -> {s.top - s.base:4.1f} m")

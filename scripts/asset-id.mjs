@@ -23,7 +23,8 @@ export function parseIndex(text) {
         (!allowed.test(name) &&
           !panorama.test(name) &&
           name !== 'paderborn/stadt.bin' &&
-          name !== 'grafenberg/ufer.bin') ||
+          name !== 'grafenberg/ufer.bin' &&
+          name !== 'paderborn/seentour.bin') ||
         keys.has(name)
       )
         throw new Error('Ungültiger Eintrag im Anlagenverzeichnis')
@@ -53,6 +54,7 @@ export async function installedAssets(project, directory = path.join(project, 'p
     if (
       digest &&
       name !== 'grafenberg/ufer.bin' &&
+      name !== 'paderborn/seentour.bin' &&
       !name.startsWith('scenes/') &&
       !name.startsWith('panorama/')
     )

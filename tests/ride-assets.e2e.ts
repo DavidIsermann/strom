@@ -12,6 +12,7 @@ for (const title of [
   'Havelrunde',
   'Haxterberg und Almetal',
   'Grafenberger Bergrunde',
+  'Paderborner Seentour',
 ]) {
   test('starts without failed asset requests · ' + title, async ({ page }) => {
     test.setTimeout(100_000)

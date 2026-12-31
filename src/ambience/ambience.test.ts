@@ -12,6 +12,15 @@ describe('sound along the actual riding line', () => {
   const long = mapSound(circuits.long)
   const forest = mapSound(circuits.havel)
 
+  it('distinguishes Grafenberg gravel from Seentour paving and the Heierswall underpass', () => {
+    const hills = mapSound(circuits.grafenberg)
+    const lakes = mapSound(circuits.seentour)
+    expect(hills(1595, 7, 42).paving).toBe(0.28)
+    expect(lakes(1595, 7, 42).paving).toBe(0.7)
+    expect(hills(143, 7, 42).under).toBe(0)
+    expect(lakes(143, 7, 42).under).toBe(1)
+  })
+
   it('hears the ferry to the left, shelters under Stößenseebrücke and keeps the Krone free of port noise', () => {
     const krone = forest(3200, 7, 82)
     expect(krone.dike).toBe(1)

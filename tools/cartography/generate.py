@@ -18,7 +18,7 @@ OUTPUT = Path(__file__).resolve().parents[2] / "src/cartography/map.json"
 # Leave room for a square overview centred on the long course.
 BOUNDS = {
     "rhine": geo.box(-14000, -17500, 5000, 3500),
-    "paderborn": geo.box(-7100, -3150, 5500, 10700),
+    "paderborn": geo.box(-7300, -6350, 5500, 10700),
     "grafenberg": geo.box(-3500, -8800, 12000, 4900),
     "havel": geo.box(-7100, -5350, 5350, 9250),
 }
@@ -153,7 +153,7 @@ def lines(raw, name, focus, overview):
 
 def riding_water(region):
     """Reuse the scene's OSM shorelines, including channels mapped as centre lines."""
-    source = {"grafenberg": "grafenberg/ponds.json"}.get(region)
+    source = {"paderborn": "paderborn/lakes.json", "grafenberg": "grafenberg/ponds.json"}.get(region)
     if not source:
         return None
     sheets = json.loads((OUTPUT.parent.parent / source).read_text())["water"]
@@ -228,7 +228,7 @@ def add(groups, name, d, bounds):
 def build(raw, region):
     if region == "paderborn":
         raw["water"].extend(raw["river"])
-        focus = geo.box(-4900, -1200, 3500, 8400)
+        focus = geo.union_all([geo.box(-4900, -1200, 3500, 8400), geo.box(-7000, -5600, 1600, 750)])
     elif region == "havel":
         # A long channel through lakes with several islands and side arms.
         # Keep *all* water surfaces and their holes in the same OSM layer.

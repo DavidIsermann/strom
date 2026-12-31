@@ -20,6 +20,10 @@ Die 33 Begegnungen umfassen 38 Räder. Der Test fährt ihre Bahnen mit 5, 12 und
 
 Die Fahrzeugprüfung liest Position und Neigung der im Spiel platzierten Fahrzeuge. Sie prüft in überlappenden Sichtbereichen in Schritten von 125 ms die beiden Fahrtrichtungen auf der AVUS über 20 Sekunden, geparkte Autos und die Verkehrsströme in Westend und Eichkamp über 40 Sekunden sowie einen ganzen Umlauf der S-Bahn am Messedamm über 112 Sekunden. Jede Fahrzeughülle umfasst zusätzlich einen halben Zeitschritt in beide Fahrtrichtungen. Diese Stichproben ergänzen die feste Geometrieprüfung. Sie decken keine beliebigen Zeitkombinationen aller Fahrzeuge untereinander ab.
 
+## Paderborner Seentour
+
+Der [Test](paderborn.ts) verwendet dieselben 84 Wege und 18 Gehwegabschnitte wie die 3D-Szene. Er prüft 81 Spaziergänger, 21 Läufer und 14 Sitzende einschließlich der Wendepunkte. Der [Modultest](../../src/paderborn/lakeLife/index.test.ts) erfasst außerdem die Karosserien aller 149 geparkten Autos.
+
 ## Haxterberg und Almetal
 
 [Die Prüfung der Paderborner Passanten](paderborn.ts) führt alle Gehenden, Laufenden, Stehenden und Sitzenden sowie drei Hunde mit Leine über den ganzen Fahrkorridor. Die parkenden Autos stehen fest. Sie gehören zur [statischen Prüfung](../clearance/README.md), die dafür alle Plätze auf einmal zeigt.

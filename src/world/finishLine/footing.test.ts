@@ -1,3 +1,4 @@
+import { createLakeRoad } from '../../paderborn/lakeRoad'
 import { createValleyRoad } from '../../paderborn/road'
 import { createHillRoad } from '../../grafenberg/road'
 import { InstancedMesh, Mesh, Texture, TextureLoader, type Object3D } from 'three'
@@ -30,6 +31,7 @@ function structures(course: Circuit, ground: Ground) {
     { get: (_, key) => (key === 'getImageData' ? () => ({ data: [] }) : () => {}) },
   )
   vi.stubGlobal('document', { createElement: () => ({ getContext: () => context }) })
+  if (course.id === 'seentour') return [createLakeRoad(course)]
   if (course.id === 'haxterberg') return [createValleyRoad(course)]
   if (course.id === 'grafenberg') return [createHillRoad(course)]
   if (course.id === 'havel')

@@ -249,6 +249,7 @@ for (const resume of [false, true])
         'Havelrunde',
         'Grafenberger Bergrunde',
         'Haxterberg und Almetal',
+        'Paderborner Seentour',
         'Große Rheinschleife',
       ]) {
         const button = buttons.getByRole('button', { name, exact: true })
@@ -258,3 +259,54 @@ for (const resume of [false, true])
       }
     },
   )
+
+for (const language of ['de', 'en']) {
+  test('keeps all seven routes clear of neighbouring controls in ' + language, async ({ page }) => {
+    const english = language === 'en'
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.addInitScript((lang) => localStorage.setItem('strom-sprache', lang), language)
+    await page.goto('/')
+    const click = (name: string) => page.getByRole('button', { name, exact: true }).last().click()
+    await click(english ? 'Start workout' : 'Workout starten')
+    await page.evaluate(() => document.fonts.ready)
+    for (const name of ['', english ? 'Route' : 'Strecke', 'Dashboard']) {
+      if (name) await click(name)
+      const row = page.locator((name ? 'dialog[open]' : '.home') + ' .route-shapes')
+      const role = name && name !== 'Dashboard' ? 'radio' : 'button'
+      await expect(row.getByRole(role)).toHaveCount(7)
+      for (const route of ['Grafenberger Bergrunde', 'Paderborner Seentour'])
+        await expect(row.getByRole(role, { name: route, exact: true })).toBeVisible()
+      for (const width of [320, 390, 680, 820, 900, 910, 940, 961, 1024, 1060, 1220, 1280, 1440, 1920]) {
+        await page.setViewportSize({ width, height: width < 900 ? 760 : Math.min(width, 1080) })
+        await expect
+          .poll(
+            () =>
+              row.evaluate((el) => {
+                const neighbour = el
+                  .parentElement!.querySelector('.next-route, .route-hint, .data-tools')
+                  ?.getBoundingClientRect()
+                return [...el.querySelectorAll('button')]
+                  .filter((button) => {
+                    const r = button.getBoundingClientRect()
+                    return (
+                      r.left < 0 ||
+                      r.right > innerWidth ||
+                      (neighbour &&
+                        r.right > neighbour.left &&
+                        r.bottom > neighbour.top &&
+                        r.top < neighbour.bottom) ||
+                      !button.contains(
+                        document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2),
+                      )
+                    )
+                  })
+                  .map((button) => button.getAttribute('aria-label'))
+              }),
+            { message: (name || 'Home') + ' at ' + width + ' px' },
+          )
+          .toEqual([])
+      }
+      if (name) await page.keyboard.press('Escape')
+    }
+  })
+}

@@ -56,11 +56,13 @@ class Solid:
     top: float
     distance: float
     roofs: list = field(repr=False)
-    # Only set by amend.py
+    # Filled in after matching to OSM.
     kiosk: bool = False
     paint: int | None = None
     style: int | None = None
     source: str = "LoD2"
+    storeys: int | None = None
+    roof_colour: str | None = None
 
     @property
     def eave(self):
@@ -73,13 +75,14 @@ def metres(x, z):
     return UTM.transform(LON + np.asarray(x) / DX, LAT - np.asarray(z) / DZ)
 
 
-def route():
-    data = json.loads((ROOT / "src/paderborn-course/data.json").read_text())
+def route(lakes=False):
+    file = "seen.json" if lakes else "data.json"
+    data = json.loads((ROOT / "src/paderborn-course" / file).read_text())
     return np.cumsum(np.array(data["deltas"]), axis=0)[:, [0, 1, 2]] / 1000
 
 
-def loop():
-    return LinearRing(route()[:, :2])
+def loop(lakes=False):
+    return LinearRing(route(lakes)[:, :2])
 
 
 def rings(node):
@@ -142,17 +145,20 @@ def tile(file, line, track):
         obj.clear()
 
 
-def read(cache, work):
+def read(cache, work, line=None):
     """All solids, once per building part even where a tile border cuts a street."""
     work = Path(work)
     work.mkdir(parents=True, exist_ok=True)
-    line = loop()
-    points = route()
+    if line is None:
+        line = loop()
+    points = np.asarray(line.coords)
     track = LinearRing(np.column_stack(metres(points[:, 0], points[:, 1])))
+    # PB 1 and PB 3 use different subsets of the same official tiles.
+    corridor = crc32(line.wkb)
     seen, solids = set(), []
     for file in sorted((Path(cache) / "lod2").glob("LoD2_32_*_NW.gml")):
         stamp = file.stat()
-        target = work / f"{file.stem}-{VERSION}-{stamp.st_size}.pickle"
+        target = work / f"{file.stem}-{VERSION}-{stamp.st_size}-{corridor}.pickle"
         if target.exists():
             group = pickle.loads(target.read_bytes())
         else:
@@ -164,9 +170,6 @@ def read(cache, work):
             if solid.seed not in seen:
                 seen.add(solid.seed)
                 solids.append(solid)
-    # The kept tiles may be older than the riding line.
-    for solid, distance in zip(solids, shapely.distance([s.footprint for s in solids], line)):
-        solid.distance = float(distance)
     return solids
 
 

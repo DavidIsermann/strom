@@ -162,16 +162,19 @@ def kerb(footprint, line, zone):
 
 
 class Aerial:
-    """One median colour per roof from the 0.5 m aerial image. No imagery in the output."""
+    """One median colour per roof from an aerial image. No imagery in the output."""
 
-    def __init__(self, folder):
+    def __init__(self, folder, lakes=False):
         self.folder = Path(folder)
+        self.lakes = lakes
         self.rng = np.random.default_rng(33098)
 
     @lru_cache(maxsize=6)
     def tile(self, east, north):
         file = self.folder / f"dop_32_{east}_{north}.jpg"
-        if file.exists():
+        if self.lakes:
+            file = next(self.folder.glob(f"dop_{east}_{north}_*.jpg"), None)
+        if file and file.exists():
             with Image.open(file) as image:
                 return np.asarray(image.convert("RGB"))
 
@@ -188,14 +191,25 @@ class Aerial:
         image = self.tile(int(east.mean() // 1000), int(north.mean() // 1000))
         if image is None:
             return None
-        i = np.clip((east % 1000 * 2).astype(int), 0, 1999)
-        j = np.clip(1999 - (north % 1000 * 2).astype(int), 0, 1999)
+        size = image.shape[0]
+        if self.lakes:
+            # Drop samples in an adjacent tile rather than wrapping around to the other edge.
+            same = (east // 1000 == east.mean() // 1000) & (north // 1000 == north.mean() // 1000)
+            east, north = east[same], north[same]
+            if len(east) < 6:
+                return None
+        i = (east % 1000 * (size / 1000)).astype(int)
+        j = size - 1 - (north % 1000 * (size / 1000)).astype(int)
         r, g, b = np.median(image[j, i], axis=0)
         # A tree above the roof says nothing about its tiles.
         return None if g > r + 4 and g > b + 4 else (r, g, b)
 
 
-def roof_colour(rgb, pitched, church, seed):
+def roof_colour(rgb, pitched, church, seed, mapped=None):
+    if mapped == "red":
+        return CLAY[seed % 4]
+    if mapped == "grey":
+        return GRAPHITE[seed % 4]
     if church:
         return 0x59605F if seed % 3 else 0x5F7F74
     if rgb is None:
@@ -282,7 +296,7 @@ def parts(solids, line, aerial):
                 solid,
                 roofs,
                 colour,
-                roof_colour(tint, pitched, style == CHURCH, key),
+                roof_colour(tint, pitched, style == CHURCH, key, solid.roof_colour),
                 pitched,
                 garage=solid.use in ("2460", "2461", "2463"),
                 tower=style == CHURCH and height > 26 and shape.area < 260,

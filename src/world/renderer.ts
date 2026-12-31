@@ -20,7 +20,7 @@ import type { FinishPlace, FinishPlan } from '../training/finishPosition'
 import type { FinishScene, InstallFinish } from './finishScene'
 import { assembly, type BuildStage } from './assembly'
 import { lamplight } from './lamplight'
-import { rideCamera, leftClearance, type CameraView } from './rideCamera'
+import { homeCamera, rideCamera, type CameraView, type MenuCamera } from './rideCamera'
 
 export interface Stage {
   readonly sidePass?: number
@@ -50,7 +50,7 @@ export interface WorldOptions {
   camera: CameraView
   scenicCamera?: boolean
   /** Optional framing for a recorded menu shot. The vertical offset is a fraction of the frame. */
-  menuCamera?: { angle: number; height: number; fov: number; shift: number }
+  menuCamera?: MenuCamera
   rider: RiderStyle
 }
 export interface Motion {
@@ -172,7 +172,20 @@ export async function createWorld(
       }
     }
     bendAt(course, 0) // Prepare the periodic lean profile before the first pedal stroke.
-    if (course.region === 'paderborn') {
+    if (course.id === 'seentour') {
+      const { seentour } = await import('./seentour')
+      stages.push(
+        ...(await seentour(
+          course,
+          maps.manager,
+          step,
+          installFinish,
+          sky.direction,
+          () => options.quality,
+          signal,
+        )),
+      )
+    } else if (course.id === 'haxterberg') {
       const { paderborn } = await import('./paderborn')
       stages.push(...(await paderborn(course, maps.manager, step, installFinish, signal)))
     } else if (course.id === 'grafenberg') {
@@ -398,20 +411,10 @@ export async function createWorld(
       target = offset(p, 0, fitting.focus, 0)
       fieldOfView = 40
     } else if (home) {
-      const shot = options.menuCamera
-      const theta =
-        (reduceMotion ? 0 : Math.sin(elapsed * 0.21) * 0.052) +
-        (shot?.angle ?? (course.quayside(s) ? 0.7 : 0.45))
-      const radius = narrow ? 5.15 : 3.85
-      const side = clamp(radius * Math.sin(theta), -1.65, leftClearance(course, s))
-      eye = offset(
-        p,
-        -side,
-        narrow ? 1.32 : (shot?.height ?? 1.04),
-        -Math.sqrt(radius * radius - side * side),
-      )
-      target = offset(p, 0, 0.81, 0.04)
-      fieldOfView = narrow ? 52 : (shot?.fov ?? 42.8)
+      const shot = homeCamera(course, p, s, narrow, elapsed, reduceMotion, options.menuCamera)
+      eye = shot.eye
+      target = shot.target
+      fieldOfView = shot.fov
     }
     // Traffic keeps moving at a stop. A change of pedalling state must not
     // snap an ongoing avoidance pan to its target on the next frame.

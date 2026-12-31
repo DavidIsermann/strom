@@ -18,7 +18,7 @@ async function preview(page: Page, id: string, light = 'day') {
   await expect(film).toHaveCount(0)
   await expect(image).toHaveCSS('opacity', '1')
   if (
-    (id === 'haxterberg' || id === 'grafenberg') &&
+    (id === 'haxterberg' || id === 'grafenberg' || id === 'seentour') &&
     !available(name + '.jpg') &&
     !available(name + '.webp')
   )
@@ -36,7 +36,7 @@ test('plays only the chosen route and leaves the terrain and WebGL cold while br
     const path = new URL(req.url()).pathname
     if (path.startsWith('/scenes/') && !available(path.slice('/scenes/'.length))) loads.push(path)
     if (
-      /\/(terrain|havel-terrain|twin|facades|paderborn|grafenberg)\/|\/assets\/(paderborn|grafenberg)-(relief|umgebung|fahrbahn|wald)-/.test(
+      /\/(terrain|havel-terrain|twin|facades|paderborn|grafenberg)\/|\/assets\/(paderborn|grafenberg|seentour)-(relief|umgebung|fahrbahn|wald)-/.test(
         req.url(),
       )
     )
@@ -68,6 +68,7 @@ test('plays only the chosen route and leaves the terrain and WebGL cold while br
       ['grafenberg', 3],
       ['havel', 4],
       ['haxterberg', 5],
+      ['seentour', 6],
     ] as const) {
       const selector = page.locator('.route-shapes button').nth(index)
       if ((await selector.getAttribute('aria-pressed')) !== 'true') await selector.click()
@@ -163,8 +164,8 @@ test('keeps the riding scene underneath quick selections and opens the course no
     }
     sample()
   })
-  await button('Haxterberg und Almetal').click()
-  await expect(page.locator('.scene[data-route=haxterberg]')).toHaveAttribute('data-current', 'true')
+  await button('Paderborner Seentour').click()
+  await expect(page.locator('.scene[data-route=seentour]')).toHaveAttribute('data-current', 'true')
   await expect(page.locator('.scene[data-offscreen]')).toHaveCount(0)
 
   await page.keyboard.press('ArrowRight')

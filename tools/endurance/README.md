@@ -25,6 +25,7 @@ parallel sendender Rolle.
 | grafenberg | VANRYSEL-HT ohne Kadenz, separater HRS-Gurt | 66,133 km in 7.983 s     | 44,092 km in 5.263 s |
 | havel      | VANRYSEL-HT ohne Kadenz, separater HRS-Gurt | 66,400 km in 7.916,706 s | 44,270 km in 5.290 s |
 | haxterberg | VANRYSEL-HT ohne Kadenz, separater HRS-Gurt | 73,590 km in 9.316,911 s | 49,063 km in 6.197 s |
+| seentour   | VANRYSEL-HT ohne Kadenz, separater HRS-Gurt | 77,632 km in 8.865 s     | 51,758 km in 5.917 s |
 
 Die simulierten Bluetooth-Benachrichtigungen gehen durch `Workout.pair` und die
 echten Parser. Die D100-ähnlichen Pakete enthalten Geschwindigkeit, Watt und zehn

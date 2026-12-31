@@ -34,6 +34,8 @@ export default defineConfig({
               !existsSync(resolve(directory, 'panorama/rider.webp')) &&
               !existsSync(resolve(directory, 'panorama/lights.json')),
             // The survey and unit tests supply their own buildings through fetch.
+            'import.meta.env.STROM_SIMPLE_SEENTOUR':
+              !process.env.VITEST && !existsSync(resolve(directory, 'paderborn/seentour.bin')),
             'import.meta.env.STROM_SIMPLE_PADERBORN':
               !process.env.VITEST && !existsSync(resolve(directory, 'paderborn/stadt.bin')),
           },
@@ -79,6 +81,8 @@ export default defineConfig({
             { name: 'grafenberg-fahrbahn', test: /\/src\/grafenberg\/shoulders\.json$/ },
             { name: 'grafenberg-wald', test: /\/src\/grafenberg\/wood\.json$/ },
             { name: 'grafenberg-umgebung', test: /\/src\/grafenberg\/sites\.json$/ },
+            { name: 'seentour-relief', test: /\/src\/paderborn\/lake-relief\.json$/ },
+            { name: 'seentour-umgebung', test: /\/src\/paderborn\/lake-sites\.json$/ },
             { name: 'paderborn-relief', test: /\/src\/paderborn\/relief\.json$/ },
             { name: 'paderborn-umgebung', test: /\/src\/paderborn\/(buildings|trees|streets)\.json$/ },
             { name: 'berliner-kreuzungen', test: /\/src\/eichkamp\/paving\.json(?:\?raw)?$/ },

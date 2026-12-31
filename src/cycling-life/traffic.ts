@@ -10,6 +10,42 @@ type Meeting = [start: number, style: Style | 'pair', speed: number]
 // tight bends, stadium forecourt and the fork below the A44 to the player.
 // Couriers take over two regular slots per lap, only on paved city sections.
 function schedule(course: Circuit): Meeting[] {
+  if (course.id === 'seentour')
+    return [
+      [0, 'road', 6.4],
+      [570, 'market', 4.1],
+      [1140, 'courier', 5.3],
+      [1870, 'commuter', 5.6],
+      [2630, 'road', 7.8],
+      [3400, 'pair', 8.2],
+      [4210, 'commuter', 6.1],
+      [4990, 'road', 7.2],
+      [5720, 'gravel', 6.8],
+      [6560, 'gravel', 5.8],
+      [7380, 'pair', 7.4],
+      [8130, 'gravel', 6.6],
+      [8830, 'commuter', 5.8],
+      [9550, 'gravel', 5.5],
+      [10250, 'market', 4.3],
+      [11150, 'road', 7.3],
+      [11920, 'pair', 7.6],
+      [12690, 'road', 7.1],
+      [13460, 'market', 4.6],
+      [14220, 'commuter', 5.2],
+      [15010, 'gravel', 7.3],
+      [16100, 'pair', 8.2],
+      [16850, 'commuter', 5.5],
+      [17640, 'gravel', 6.5],
+      [18490, 'road', 7.5],
+      [19300, 'pair', 7.8],
+      [20260, 'gravel', 6.5],
+      [21010, 'commuter', 5.3],
+      [21380, 'market', 4.5],
+      [22560, 'gravel', 6.2],
+      [23620, 'commuter', 5],
+      [24470, 'road', 7.2],
+      [25390, 'courier', 5.1],
+    ]
   if (course.id === 'haxterberg')
     return [
       [0, 'road', 6.4],
@@ -264,6 +300,7 @@ function lane(course: Circuit, station: number, stagger: number) {
   if (course.id === 'haxterberg') left = station < 150 ? 1.51 : 1.45
   // Keep handlebars apart on the bend into Brehmstraße by the start arch.
   if (course.id === 'grafenberg') left = 1.46
+  if (course.id === 'seentour') left = 1.52
   return { line: p, sign: -1, point: offset(p, -left - stagger) }
 }
 
@@ -301,8 +338,10 @@ export function createTraffic(course: Circuit, ground: Ground) {
       if (station < here - 16) continue
       const style = kind === 'pair' ? (i ? 'gravel' : 'road') : kind
       const seed = start * 0.41 + i * 2.7
+      // PB 1 already uses the outer edge of the oncoming lane.
+      const outward = course.id === 'seentour' ? 0 : 0.056
       const stagger =
-        (kind === 'pair' ? (i ? -0.066 : 0.056) : 0) + 0.018 * Math.sin(seed + travel * 0.22)
+        (kind === 'pair' ? (i ? -0.066 : outward) : 0) + 0.018 * Math.sin(seed + travel * 0.22)
       const { line, point, sign } = lane(course, station, stagger)
       const s = line.distance
       const a = course.position(s - 0.53),

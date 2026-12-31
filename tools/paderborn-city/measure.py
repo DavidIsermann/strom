@@ -22,7 +22,7 @@ REACH = 260
 
 
 def estimated(row, ground):
-    """Ridge of the earlier houses, as house() in town.ts built them until December 2026."""
+    """Ridge of the earlier houses, as built by the old house() in town.ts and lakeTown.ts."""
     height, kind, *flat = row
     p = np.array(flat).reshape(-1, 2) / 10
     edges = np.roll(p, -1, axis=0) - p
@@ -33,8 +33,11 @@ def estimated(row, ground):
 
 
 def outlines(file, ground):
-    for row in json.loads(file.read_text())["buildings"]:
-        if len(row) % 2 == 0 and row[1] > 5:
+    data = json.loads(file.read_text())
+    # Seentour ridges can lie below the local zero (100 m NHN).
+    surveyed = "LoD2" in data["attribution"]
+    for row in data["buildings"]:
+        if surveyed:
             yield np.array(row[4:]).reshape(-1, 2) / 10, row[1] / 10, row[2] % 10 != 0
         else:
             yield estimated(row, ground)
@@ -76,10 +79,15 @@ if __name__ == "__main__":
     parser.add_argument("cache", type=Path)
     parser.add_argument("work", type=Path)
     parser.add_argument("models", type=Path, nargs="+")
+    parser.add_argument("--seentour", action="store_true")
     args = parser.parse_args()
     ground = Ground(args.work / "ground.bin")
-    line = loop()
-    solids = survey(args.cache, args.work / "lod2")
+    line = loop(args.seentour)
+    if args.seentour:
+        from lake_city import buildings
+        solids = buildings(args.cache, args.work, line)
+    else:
+        solids = survey(args.cache, args.work / "lod2")
     shapes = [shapely.force_2d(s.footprint) for s in solids]
     tree = STRtree(shapes)
     centres = {}

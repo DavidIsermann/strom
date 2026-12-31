@@ -109,7 +109,12 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     const video = file + '.mp4'
     const poster = file + (shot === opening ? '.webp' : '.jpg')
     // Explicit requests and incomplete pairs still fail for optional downloads.
-    if (!names.length && shot.route === 'grafenberg' && !existsSync(video) && !existsSync(poster))
+    if (
+      !names.length &&
+      ['grafenberg', 'seentour'].includes(shot.route) &&
+      !existsSync(video) &&
+      !existsSync(poster)
+    )
       continue
     const check = inspectFilm(video, poster, shot)
     console.log(

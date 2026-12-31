@@ -48,6 +48,18 @@ const labels: [string, number, number][] = [
   ['Rheinwiesen', -538, 356],
   ['Rheinturm', -540, 1490],
 ]
+const lakeLabels: typeof labels = [
+  ['Paderborn', 235, 460],
+  ['Fischteiche', -1314, -1804],
+  ['Talleseen', 138, -3753],
+  ['Waldsee', -108, -4723],
+  ['Habichtsee', -1371, -4623],
+  ['Thuner See', -2937, -4632],
+  ['Lippesee', -5231, -3721],
+  ['Nesthauser See', -5276, -2927],
+  ['Schloß Neuhaus', -2751, -2465],
+  ['Padersee', -1625, -1128],
+]
 const paderbornLabels: typeof labels = [
   ['Paderborn', 235, 460],
   ['Flugplatz', 1560, 3900],
@@ -89,6 +101,16 @@ const northLabels: typeof labels = [
   ['Gellep', -6860, -10927],
   ['Ilverich', -5200, -6350],
 ]
+const routeLabels = {
+  city: labels,
+  long: northLabels,
+  north: labels,
+  grafenberg: hillLabels,
+  havel: berlinLabels,
+  haxterberg: paderbornLabels,
+  seentour: lakeLabels,
+} satisfies Record<Circuit['id'], typeof labels>
+
 function visibleLabels(
   items: typeof labels,
   cx: number,
@@ -139,24 +161,7 @@ export const CourseMap = memo(function CourseMap({
   const bearing =
     pin &&
     partnerBearing(pin, { x: (p.x - cx) / scale, y: (p.z - cy) / scale }, width / scale, height / scale)
-  const names = visibleLabels(
-    circuit.region === 'paderborn'
-      ? paderbornLabels
-      : circuit.id === 'grafenberg'
-        ? hillLabels
-        : circuit.region === 'berlin'
-          ? berlinLabels
-          : circuit.id === 'long'
-            ? northLabels
-            : labels,
-    cx,
-    cy,
-    width,
-    height,
-    scale,
-    p,
-    goal,
-  )
+  const names = visibleLabels(routeLabels[circuit.id], cx, cy, width, height, scale, p, goal)
   const tileX = overview ? cx : Math.round(cx / 640) * 640
   const tileZ = overview ? cy : Math.round(cy / 640) * 640
   function select(e: MouseEvent<SVGSVGElement>) {

@@ -84,6 +84,7 @@ export function atlasView(
     havel: 0.36,
     haxterberg: 0.88,
     grafenberg: 0.93,
+    seentour: -0.52,
   }[course.id]
   const angle = north ? 0 : -Math.max(0, Math.min(1.11, diagonal) - bearing)
   const c = Math.cos(angle),

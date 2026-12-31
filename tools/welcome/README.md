@@ -66,6 +66,16 @@ done
 node tools/welcome/check.mjs "$AUSGABE" haxterberg-day haxterberg-sunset haxterberg-dusk
 ```
 
+#### Paderborner Seentour
+
+Die Streckenfilme zeigen den Padersee, die Franz Dirksmeyer-Brücke am Lippesee und Schloss Neuhaus. Die Menükamera zeigt die Ufer links vom Rad und hebt beim Schloss den Blick zu den Türmen. Der Startfilm bleibt unverändert. Die [alten Prüfsummen](seentour.sha256) dokumentieren Davids [erste Aufnahmen](https://github.com/DavidIsermann/strom/releases/tag/seentour-previews-v1) vor dem neuen Stadtmodell.
+
+Für die aktuellen Filme mit `public/paderborn/seentour.bin` wie bei Haxterberg aufnehmen, die WebP-Bilder erzeugen und die Schleifen prüfen. Die Sollwerte für alle neun Dateien und das Modell stehen in [scripts/assets.sha256](../../scripts/assets.sha256). Das veröffentlichte Datenpaket bleibt unverändert.
+
+```sh
+node tools/welcome/previews.mjs seentour-day seentour-sunset seentour-dusk
+```
+
 ### Grafenberger Bergrunde
 
 Die drei [Streckenfilme](routes.mjs) zeigen die Rennbahnstraße ab 6.446 m, den ARAG-Tower ab 21.796 m und den Flachsmarkt ab 9.279 m. `menuCamera` ändert nur den Bildausschnitt der jeweiligen Aufnahme. Der gemeinsame Einstiegsfilm bleibt unverändert.
@@ -93,7 +103,7 @@ Nach der Installation die Web-App neu bauen. Für jede Lichtstimmung verwendet S
 
 ### Prüfung
 
-Der [Filmtest](check.mjs) prüft ohne Auswahl den Einstiegsfilm, die 15 Streckenfilme des Datenpakets und vorhandene optionale Aufnahmen samt Startbildern. Mit `--all` sind alle 19 Filme erforderlich. Einzelne Aufnahmen lassen sich mit ihrem Namen prüfen. Fehlt ein Film oder sein Startbild, schlägt die Prüfung fehl.
+Der [Filmtest](check.mjs) prüft ohne Auswahl den Einstiegsfilm, die 15 Streckenfilme des Datenpakets und vorhandene optionale Aufnahmen samt Startbildern. Mit `--all` sind alle 22 Filme erforderlich. Einzelne Aufnahmen lassen sich mit ihrem Namen prüfen. Fehlt ein Film oder sein Startbild, schlägt die Prüfung fehl.
 
 ```sh
 node tools/welcome/check.mjs public/scenes

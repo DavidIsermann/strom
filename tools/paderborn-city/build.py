@@ -31,8 +31,8 @@ CELL = 256
 SCALE = 50
 
 
-def streets(line):
-    rows = json.loads((ROOT / "src/paderborn/streets.json").read_text())["streets"]
+def streets(line, file):
+    rows = json.loads((ROOT / "src/paderborn" / file).read_text())["streets"]
     lines = [LineString(np.reshape(row[1:], (-1, 2)) / 10) for row in rows]
     return STRtree([line, *lines])
 
@@ -48,8 +48,8 @@ def open_walls(xyz, tri, normal, sky, quads):
     sky[corners] = occlusion(scene, p, normal[corners], normalize(centre - p))
 
 
-def build(parts, ground, solids, line):
-    tree, roads = neighbours(solids), streets(line)
+def build(parts, ground, solids, line, roads_file="streets.json"):
+    tree, roads = neighbours(solids), streets(line, roads_file)
     cells = defaultdict(list)
     for part in parts:
         cells[part.x // CELL, part.z // CELL].append(part)
@@ -85,7 +85,13 @@ def build(parts, ground, solids, line):
             info.append((part.x, part.z, len(xyz), core, len(index) - core, part.tier))
             pos.append(local.astype("<i2"))
             faces.append(index + count)
-            fronts.extend(k + count + offset for k in geo.fronts)
+            # sunlight() samples only above the buried 5.25 m. A panel
+            # below a bank has no such texels, even after quantization.
+            for k in geo.fronts:
+                if max(local[k + 2, 1], local[k + 3, 1]) > local[k, 1] + 5.25 * SCALE:
+                    fronts.append(k + count + offset)
+                else:
+                    print(f"buried panel at {part.x}/{part.z}")
             walls.extend(k + count + offset for k in geo.quads)
             solid.append(np.arange(len(index) // 3) < core // 3)
             texture = np.asarray(geo.uv)
@@ -116,6 +122,15 @@ def build(parts, ground, solids, line):
     return tiles, np.round(normal * 42) / 42, np.round(sky * 20) / 20, sun, atlas
 
 
+def pack(target, model):
+    temp = target.with_suffix(".partial")
+    write(temp, layers(), *model)
+    # The shared writer favours speed. Pack the same bytes tighter for the download.
+    data = gzip.decompress(temp.read_bytes())
+    temp.write_bytes(gzip.compress(data, compresslevel=9, mtime=0))
+    temp.replace(target)
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("cache", type=Path, help="lod2/, dop/, dom/, dgm/ and paderborn.osm.pbf, read only")
@@ -129,10 +144,5 @@ if __name__ == "__main__":
     if args.around:
         a, b, r = args.around
         parts = [p for p in parts if (p.x - a) ** 2 + (p.z - b) ** 2 < r * r]
-    temp = target.with_suffix(".partial")
-    write(temp, layers(), *build(parts, Ground(args.work / "ground.bin"), solids, line))
-    # The shared writer favours speed. Pack the same bytes tighter for the download.
-    data = gzip.decompress(temp.read_bytes())
-    temp.write_bytes(gzip.compress(data, compresslevel=9, mtime=0))
-    temp.replace(target)
+    pack(target, build(parts, Ground(args.work / "ground.bin"), solids, line))
     print(sha256(target.read_bytes()).hexdigest(), " paderborn/stadt.bin")

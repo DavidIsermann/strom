@@ -1,4 +1,5 @@
 import { cartography as grafenberg } from './grafenberg'
+import { cartography as paderborn } from './paderborn'
 import { statSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { cartography } from './index'
@@ -129,4 +130,20 @@ describe('Grafenberg cartography', () => {
     expect(filled(woods, 4480, -3630)).toBe(true) // Aaper Wald
     expect(filled(water, 2131, -2217)).toBe(false) // Tower
   })
+})
+
+describe('Paderborn cartography', () => {
+  it.each(['near', 'overview'] as const)(
+    'keeps the lake shores and the island at Schloss Neuhaus at %s scale',
+    (zoom) => {
+      const { water } = paderborn(-7300, -6350, 5500, 10700, zoom)
+      expect(filled(water, -1170, -1959)).toBe(true) // Fischteiche
+      expect(filled(water, -1314, -1804)).toBe(true)
+      expect(filled(water, -1293, -1852)).toBe(false) // Island
+      expect(filled(water, -2695, -2468)).toBe(true) // Moat
+      expect(filled(water, -2732, -2464)).toBe(false) // Schloss Neuhaus
+      expect(filled(water, -3887, -3896)).toBe(true) // Open reach
+      expect(filled(water, -5324, -3878)).toBe(false) // Lippesee island
+    },
+  )
 })

@@ -19,7 +19,8 @@ const folder = process.env.STROM_FINISH_OUT ?? ''
 const cells = 320,
   step = 0.05,
   low = 1,
-  high = 2
+  high = 2,
+  overhead = 4
 
 /** What the triangles leave free, minus road, traffic, pedestrians and every path of a camera. */
 function occupancy(course: Circuit, name: string) {
@@ -68,9 +69,15 @@ function occupancy(course: Circuit, name: string) {
       const reserve = bridge ? -0.25 : 0.15
       mark(i, left - reserve, right + reserve)
       if (bridge) {
-        const edge = { city: 2.8, north: 2.8, long: 2.4, havel: 3.6, haxterberg: 3.6, grafenberg: 3.6 }[
-          course.id
-        ]
+        const edge = {
+          city: 2.8,
+          north: 2.8,
+          long: 2.4,
+          havel: 3.6,
+          haxterberg: 3.6,
+          grafenberg: 3.6,
+          seentour: 3.6,
+        }[course.id]
         mark(i, -8, -edge)
         mark(i, edge, 8)
       } else {
@@ -127,14 +134,16 @@ function occupancy(course: Circuit, name: string) {
     return least
   }
   /** Whether a mast may stand anywhere in this segment, with the next ones as reserve. */
-  function free(i: number, side: Side, { centre, width, raised }: Mount) {
+  function free(i: number, side: Side, { centre, width, raised, lowered }: Mount) {
+    if (lowered && course.id !== 'seentour') return false
+    const upper = lowered ? high : high | overhead
     const c = side * centre,
       half = width / 2 + 0.05
     const pole = c + (raised ? -side : side) * (width / 2 + banner.pole)
     for (const d of [-1, 0, 1]) {
       const row = wrap(i + d, n)
-      if (!range(row, c - half, c + half, raised ? high : low | high)) return false
-      if (!range(row, pole - 0.05, pole + 0.05, low | high)) return false
+      if (!range(row, c - half, c + half, raised ? upper : low | upper)) return false
+      if (!range(row, pole - 0.05, pole + 0.05, low | upper)) return false
       if (support(floor, row, pole) < (raised ? -0.3 : -2)) return false
       // On a bridge, its ramps and the quay the foot is level with the road. The terrain beside them
       // does not count: it lies lower, and differs without the data package.
@@ -151,6 +160,7 @@ const kinds = [
   { kind: 'w', width: banner.wide, raised: false, cost: 0 },
   { kind: 's', width: banner.slim, raised: false, cost: 0.35 },
   { kind: 'r', width: banner.slim, raised: true, cost: 1.5 },
+  { kind: 'u', width: banner.slim, raised: false, lowered: true, cost: 2 },
 ]
 const options = kinds.flatMap(({ cost, ...kind }) =>
   Array.from({ length: 58 }, (_, i) => {

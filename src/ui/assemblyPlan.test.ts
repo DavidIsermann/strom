@@ -11,6 +11,8 @@ describe('route sketch during assembly', () => {
       expect(other.start).not.toEqual(first.start)
       expect(after.start).toEqual(first.start)
       expect(other.water).toMatch(/^(?:M[^Z]+Z)+$/)
+      if (course.id === 'seentour')
+        expect(other.water.match(/M/g)).toHaveLength(course.geography.basins.length)
       expect(other.route).not.toBe(other.base)
       const path = other.route.match(/-?\d+\.\d+/g)!.map(Number)
       expect(path.length).toBeGreaterThan(800)

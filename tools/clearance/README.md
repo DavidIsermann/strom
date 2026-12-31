@@ -10,6 +10,8 @@ Die Alleen und Sträucher werden wie am Rhein geprüft. Für den Laubwald liest 
 
 Bei Meter 3.720 am Staufenplatz prüft ein Strahl von der Fahrbahn zu jedem Zuschauer, ob eine Fassade die Sicht versperrt. Die getrennte [Vermessung der Standplätze](../../src/world/finishCrowd/README.md) und [Zielmasten](../../src/world/finishLine/README.md) bearbeitet diesen Kurs nur mit installiertem Fassadenmodell.
 
+Für die [Paderborner Seentour](../../src/world/seentour.ts) heißt die Messreihe mit Gebäudemodell `seentour` und ohne `seentour-offline`. Nur Standorte, die in beiden Welten frei sind, kommen für Zielmasten und Publikum infrage.
+
 ## Unter macOS und Linux ausführen
 
 Für das vollständige Paket in `public` zuerst die freien Plätze am Ziel vermessen und danach die vorhandenen Tabellen prüfen. Die Vermessungen benutzen den Szenenaufbau von `live.test.ts`, ersetzen dabei aber die Kollisionstests. Deshalb separat ausführen. Ein Offline-Lauf im selben Ausgabeordner würde die Vermessung überschreiben.
@@ -25,7 +27,7 @@ Für das vollständige Paket in `public` zuerst die freien Plätze am Ziel verme
   export STROM_FINISH_OUT="$run/masten" STROM_CROWD_OUT="$run/publikum"
   nice -n 18 node scripts/assets.mjs check --current
   nice -n 18 node_modules/.bin/vitest run --maxWorkers=1 src/world/finishLine/survey.test.ts src/world/finishCrowd/survey.test.ts
-  for id in city north long havel haxterberg grafenberg grafenberg-offline; do
+  for id in city north long havel haxterberg grafenberg grafenberg-offline seentour seentour-offline; do
     test -s "$STROM_FINISH_OUT/$id.solid" && test -s "$STROM_CROWD_OUT/$id.solid" || exit 1
   done
   nice -n 18 node_modules/.bin/vitest run --maxWorkers=1 src/world/finishLine/mounts.test.ts src/world/finishCrowd/zones.test.ts

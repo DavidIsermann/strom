@@ -1,6 +1,8 @@
 import { createField } from '../../src/paderborn/field'
 import { createLevel, streetLights } from '../../src/paderborn/life'
 import { streetLights as hillLights } from '../../src/grafenberg/road'
+import { lippesee } from '../../src/lippesee'
+import { streetLights as lakeLights } from '../../src/paderborn/lakeRoad'
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import * as T from 'three'
@@ -48,6 +50,7 @@ function load(course: Circuit): Promise<Stage[]> {
   if (course.id === 'haxterberg')
     return Promise.resolve([streetLights(course, createLevel(course, createField(course)))])
   if (course.id === 'grafenberg') return Promise.resolve([hillLights(course)])
+  if (course.id === 'seentour') return Promise.resolve([lakeLights(course), lippesee(course)])
   return course.id === 'havel' ? havel(course) : course.id === 'long' ? country(course) : urban(course)
 }
 

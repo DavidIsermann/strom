@@ -56,7 +56,7 @@ const nearPlaceM = 100
 const hilly = 7
 const weights = { wholeLaps: 0.5, newRoads: 0.35, climbing: 0.15 }
 /** A wish for whole laps outranks new roads and climbing elsewhere. Half of the bonus is left at the
- * edge of the window. It is gone `fadeM` later, so the order does not jump there. On the wide window of
+ * edge of the window and fades to zero over the next `fadeM` metres. On the wide window of
  * a time wish, a metre changes less of the bonus. The bonus is larger there, so that the course with
  * the closest line still leads.
  * The bonus is full up to `allLaps` laps. Then it shrinks by the same step with every lap, down to

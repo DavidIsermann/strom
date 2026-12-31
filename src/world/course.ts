@@ -1,3 +1,4 @@
+import * as seentour from '../paderborn-course/seentour'
 import * as paderborn from '../paderborn-course'
 import * as grafenberg from '../grafenberg-course'
 import * as berlin from '../havel-course'
@@ -20,7 +21,7 @@ import { offset, Path, wrap } from './path'
 
 export const riverEast = new Path(eastBank, false)
 export const riverWest = new Path(westBank, false)
-export type RouteId = 'city' | 'north' | 'long' | 'havel' | 'haxterberg' | 'grafenberg'
+export type RouteId = 'city' | 'north' | 'long' | 'havel' | 'haxterberg' | 'grafenberg' | 'seentour'
 export const regionTitles = {
   duesseldorf: 'Düsseldorf',
   berlin: 'Berlin',
@@ -47,7 +48,7 @@ export function limitFrom({ limitAt }: Circuit, startM: number) {
 export class Circuit extends Path {
   readonly geography
   get region(): Region {
-    if (this.id === 'haxterberg') return 'paderborn'
+    if (this.id === 'haxterberg' || this.id === 'seentour') return 'paderborn'
     return this.id === 'havel' ? 'berlin' : 'duesseldorf'
   }
   get atlas() {
@@ -68,7 +69,8 @@ export class Circuit extends Path {
     names: typeof segments,
   ) {
     super(points)
-    if (id === 'haxterberg') this.geography = paderborn
+    if (id === 'seentour') this.geography = seentour
+    else if (id === 'haxterberg') this.geography = paderborn
     else if (id === 'grafenberg') this.geography = grafenberg
     else if (id === 'havel') this.geography = berlin
     else if (id === 'long') this.geography = northern
@@ -95,7 +97,8 @@ export class Circuit extends Path {
   private corners?: (distance: number) => number
   /** Keep the original four loops unchanged so saved rides replay at their recorded speed. */
   get limitAt() {
-    if (this.id === 'haxterberg' || this.id === 'grafenberg') this.corners ??= cornerSpeed(this)
+    if (this.id === 'haxterberg' || this.id === 'grafenberg' || this.id === 'seentour')
+      this.corners ??= cornerSpeed(this)
     return this.corners
   }
 
@@ -141,4 +144,5 @@ export const circuits = {
   grafenberg: new Circuit('grafenberg', 'Grafenberger Bergrunde', grafenberg.route, grafenberg.segments),
   havel: new Circuit('havel', 'Havelrunde', berlin.route, berlin.segments),
   haxterberg: new Circuit('haxterberg', 'Haxterberg und Almetal', paderborn.route, paderborn.segments),
+  seentour: new Circuit('seentour', 'Paderborner Seentour', seentour.route, seentour.segments),
 } satisfies Record<RouteId, Circuit>

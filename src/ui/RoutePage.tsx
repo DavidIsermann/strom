@@ -45,12 +45,29 @@ const named: Record<Circuit['id'], string[]> = {
     'Rheinbrücke Uerdingen',
     'Kaiserswerth',
   ],
+  seentour: ['Maspernplatz', 'Fischteiche', 'Waldsee', 'Lippesee', 'Schloss Neuhaus', 'Padersee'],
   grafenberg: ['ARAG-Tower', 'Staufenplatz', 'Galopprennbahn', 'Knittkuhl', 'Gerresheim', 'Zoopark'],
   haxterberg: ['Maspernplatz', 'Haxterberg', 'Schloß Hamborn', 'Borchen', 'Wewer'],
   havel: ['Havelchaussee', 'Grunewaldturm', 'Stößenseebrücke', 'Heerstraße', 'Messe Süd'],
 }
-const margin = { city: 2400, north: 2400, long: 3400, havel: 2900, haxterberg: 2700, grafenberg: 2380 }
-const turn = { city: 0.62, north: 0.55, long: -0.42, havel: 0.5, haxterberg: 0.3, grafenberg: 0.38 }
+const margin = {
+  city: 2400,
+  north: 2400,
+  long: 3400,
+  havel: 2900,
+  haxterberg: 2700,
+  grafenberg: 2380,
+  seentour: 2300,
+}
+const turn = {
+  city: 0.62,
+  north: 0.55,
+  long: -0.42,
+  havel: 0.5,
+  haxterberg: 0.3,
+  grafenberg: 0.38,
+  seentour: 0.58,
+}
 
 function survey(course: Circuit) {
   const points = Array.from({ length: steps }, (_, i) => {
@@ -380,9 +397,13 @@ export function RoutePage(props: RoutePageProps) {
   const mapLeft = fullEditor && !compact ? (plan ? 630 : 720) * u : 590 * u
   // Room for the start picker, or the wider row of navigation arrows.
   const controls = fullEditor && !narrow ? mapLeft - 24 * u : 0
+  // Keep the western tip of PB 1 above “All places” even in a tall
+  // window. The start controls stay at the same height in design pixels.
+  const frameBottom =
+    course.id === 'seentour' && !narrow && !live && !plan ? Math.min(mapBottom, 840 * u) : mapBottom
   const settled = useMemo(
-    () => frame(land, size, mapBottom, mapTop, mapLeft),
-    [land, size, mapBottom, mapTop, mapLeft],
+    () => frame(land, size, frameBottom, mapTop, mapLeft),
+    [land, size, frameBottom, mapTop, mapLeft],
   )
   const by = turned?.course === course ? turned.by : 0
   const barBottom = live

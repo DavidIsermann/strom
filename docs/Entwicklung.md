@@ -19,7 +19,7 @@ npm ci
 npm start
 ```
 
-Alle sechs Runden funktionieren auch ohne zusätzliche Dateien. Für die veröffentlichten Geländedaten, Stadtmodelle und Filme vor dem Start `npm run assets:sync` und `npm run assets:check` ausführen. Das [Datenpaket 0.1.2](https://github.com/jwckr/strom/releases/tag/v0.1.2) umfasst rund 393 MB. Die 162 Dateien enthalten die detaillierten Häuser von Paderborn und die überarbeiteten Filme. Die Mac-App bringt sie mit. Wer das vollständige Paket bereits hat, kann es aus einem entpackten Verzeichnis oder von einer rsync-Adresse übernehmen.
+Alle sieben Runden funktionieren auch ohne zusätzliche Dateien. Für die veröffentlichten Geländedaten, Stadtmodelle und Filme vor dem Start `npm run assets:sync` und `npm run assets:check` ausführen. Das [Datenpaket 0.1.2](https://github.com/jwckr/strom/releases/tag/v0.1.2) umfasst rund 393 MB. Die 162 Dateien enthalten die detaillierten Häuser von Paderborn und die überarbeiteten Filme. Die Mac-App bringt sie mit. Wer das vollständige Paket bereits hat, kann es aus einem entpackten Verzeichnis oder von einer rsync-Adresse übernehmen.
 
 ```sh
 STROM_ASSETS=/Pfad/zum/Datenpaket npm run assets:sync
@@ -29,11 +29,11 @@ npm start
 
 Die Synchronisation prüft die Dateien gegen die Liste für das [öffentliche Paket](../scripts/assets-release.sha256) oder die [Entwicklung](../scripts/assets.sha256). Bei gleicher Fassung und gleichen Daten öffnet `npm start` die laufende App. Erst wenn der lokale Port frei ist und Strom ihn selbst belegt, darf es die Web-App neu bauen. Das schützt eine laufende Fahrt auch bei langsamer Antwort oder einem Doppelklick. Wer die Streckendaten erst nach dem Start ergänzt oder aktualisiert, speichert die Fahrt, beendet den bisherigen Server und startet mit `npm start` erneut. Ein Neuladen allein übernimmt die neuen Dateien nicht. Auch nach Änderungen am Quelltext zuerst die Fahrt speichern und dann neu bauen.
 
-Das Datenpaket 0.1.2 enthält für die fünf veröffentlichten Strecken [Aufnahmen bei drei Lichtstimmungen](../tools/welcome/README.md). Für die Grafenberger Bergrunde beschreibt die [Anleitung für Straßenfassaden und neue Vorschaufilme](../tools/welcome/README.md#grafenberger-bergrunde) den Aufbau des Entwicklungspakets. Beim Blättern bleibt die 3D-Welt geschlossen. Ohne Film zeigt Strom das erste Bild oder eine verfügbare Aufnahme der Strecke. Fehlen auch die Fotos, erscheint eine Illustration mit dem Höhenprofil der Runde. Die Aufnahme zeigt eine charakteristische Stelle der Runde mit einem Beispieloutfit. Dein Startpunkt und deine Ausrüstung gelten in der echten 3D-Fahrt. Bei reduzierter Bewegung bleibt das erste Bild stehen. Für Paderborn ersetzen die neuen Aufnahmen die [früheren Vorschauen](../tools/welcome/README.md#paderborn) aus dem ersten Beitrag.
+Das Datenpaket 0.1.2 enthält für die fünf veröffentlichten Strecken [Aufnahmen bei drei Lichtstimmungen](../tools/welcome/README.md). Die Anleitungen für die [Grafenberger Bergrunde](../tools/welcome/README.md#grafenberger-bergrunde) und die [Paderborner Seentour](../tools/welcome/README.md#paderborner-seentour) beschreiben den Aufbau des Entwicklungspakets. Beim Blättern bleibt die 3D-Welt geschlossen. Ohne Film zeigt Strom das erste Bild oder eine verfügbare Aufnahme der Strecke. Fehlen auch die Fotos, erscheint eine Illustration mit dem Höhenprofil der Runde. Die Aufnahme zeigt eine charakteristische Stelle der Runde mit einem Beispieloutfit. Dein Startpunkt und deine Ausrüstung gelten in der echten 3D-Fahrt. Bei reduzierter Bewegung bleibt das erste Bild stehen. Für Paderborn ersetzen die neuen Aufnahmen die [früheren Vorschauen](../tools/welcome/README.md#paderborn) aus dem ersten Beitrag.
 
 ## Städte entdecken
 
-Auf [Strom entdecken](http://localhost:5190/entdecken/) fährt eine Radfahrerin durch vier Ansichten von Düsseldorf und Berlin. Beim Scrollen wechseln die Orte unter ihr. Weiter unten kannst du alle fünf Strecken in Düsseldorf, Berlin und Paderborn auf der Karte ansehen und ein Stück mitfahren. **App öffnen** führt zur Startseite. Für die [Ausgabe mit bewegter Umgebung und Film](../tools/entdecken/README.md) gibt es ein separates Medienpaket.
+Auf [Strom entdecken](http://localhost:5190/entdecken/) fährt eine Radfahrerin durch vier Ansichten von Düsseldorf und Berlin. Beim Scrollen wechseln die Orte unter ihr. Weiter unten kannst du die fünf veröffentlichten Strecken in Düsseldorf, Berlin und Paderborn auf der Karte ansehen und ein Stück mitfahren. **App öffnen** führt zur Startseite. Für die [Ausgabe mit bewegter Umgebung und Film](../tools/entdecken/README.md) gibt es ein separates Medienpaket.
 
 ## Die erste Fahrt
 
@@ -55,14 +55,17 @@ Unter **Puls** und **Kadenz** steht neben der Fahrzeit, wie viel Zeit in den jew
 | Grafenberger Bergrunde | 22,04 km |    165 m | Zoopark, Galopprennbahn, Gerresheim, Knittkuhl, Wolfsaap und Aaper Wald |
 | Havelrunde             | 22,13 km |    153 m | S Grunewald, Krone, Havelchaussee, Grunewaldturm, Heerstraße und Messe  |
 | Haxterberg und Almetal | 24,53 km |    248 m | Maspernplatz, Flugplatz, Haxtergrund, Schloß Hamborn, Borchen und Wewer |
+| Paderborner Seentour   | 25,88 km |     66 m | Fischteiche, Waldsee, Lippesee, Schloss Neuhaus und Padersee            |
 
 Auf der **Grafenberger Bergrunde** startet die erste Bergwertung an der **Fahneburgstraße**. Wer direkt in den zweiten Anstieg einsteigen möchte, wählt unter **Strecke → Alle Orte** die **Bergische Landstraße**.
 
-Für die Paderborner Runde **Haxterberg und Almetal** auswählen. Unter **Strecke → Alle Orte** gibt es 21 Einstiege. Ab **Rosentor** zählt die ganze Auffahrt zum Haxterberg. Ab **Flugplatz Haxterberg** erreicht man in rund 100 m den Windsack. Für den Rückweg durchs Almetal eignet sich **Borchen**. [Verlauf und Datenquellen](../src/paderborn-course/README.md)
+Die **Paderborner Seentour** beginnt am Maspernplatz. Unter **Strecke → Alle Orte** führt der Einstieg **Lippesee** direkt ans Nordufer. [Verlauf und Datenquellen](../src/paderborn-course/Seentour.md)
+
+Für die südliche Paderborner Runde **Haxterberg und Almetal** auswählen. Unter **Strecke → Alle Orte** gibt es 21 Einstiege. Ab **Rosentor** zählt die ganze Auffahrt zum Haxterberg. Ab **Flugplatz Haxterberg** erreicht man in rund 100 m den Windsack. Für den Rückweg durchs Almetal eignet sich **Borchen**. [Verlauf und Datenquellen](../src/paderborn-course/README.md)
 
 Für den Anstieg in Berlin auf der Strecke **Havelrunde** den Startpunkt **Willi** wählen. Auf knapp 1,2 km geht es zum Grunewaldturm rund 48 m bergauf. Mit **Blick zum Grunewaldturm** startet man kurz vor dem höchsten Punkt. Bei **Einstellungen → Darstellung → Kameraschwenks** lassen sich die kurzen seitlichen Blicke auf Sehenswürdigkeiten ausschalten.
 
-Auf vierzehn längeren Auffahrten wechselt das Höhenprofil zum aktuellen Anstieg. Es zeigt die Distanz und den Höhenunterschied bis zur Kuppe. Wer die ganze Runde im Blick behalten möchte, kann **Einstellungen → Darstellung → Anstiege vergrößern** ausschalten.
+Auf sechzehn längeren Auffahrten wechselt das Höhenprofil zum aktuellen Anstieg. Es zeigt die Distanz und den Höhenunterschied bis zur Kuppe. Wer die ganze Runde im Blick behalten möchte, kann **Einstellungen → Darstellung → Anstiege vergrößern** ausschalten.
 
 Unter **Dashboard → Fahrt → Anstiege** erscheinen die Fahrzeit und die mittlere Leistung je vollständiger Auffahrt. Die Uhr zählt nur aktive Zeit. Angefangene Anstiege bleiben draußen, auch bei einem Einstieg auf halber Höhe. Mit **3D** startet die Wiederholung kurz vor der jeweiligen Auffahrt.
 
@@ -129,6 +132,10 @@ Der Rückblick verwendet die aufgezeichnete Strecke und aktive Fahrzeit mit der 
 Auf der Startseite öffnet **Freie Fahrt** oder das eingestellte Ziel die Trainingsauswahl. Auch **T** bringt dich dorthin. Wenn du einfach losfahren möchtest, kannst du einen vorhandenen Trainingsplan mit dem Kreuz daneben entfernen. Dein Startpunkt und dein Zeit- oder Distanzziel bleiben erhalten.
 
 Für ein Training mit Vorgabe wählst du ein Wattziel oder einen Pulsbereich. Unter **Einstellungen → Training → Alle Pulszonen** kannst du deine eigenen Grenzen für die Zonen 1 bis 5 speichern. Für die Pulsregelung braucht Strom ein aktuelles Pulssignal. Warm-up und Cooldown sind optional.
+
+Bei einem Pulsziel füllt Strom die Watt aus deinen eigenen Fahrten vor. **≈ 115 W** ist die erwartete Leistung im Hauptteil. Darunter steht, aus wie vielen Fahrten sie stammt. Ohne passende Fahrt beginnt der Plan vorsichtig. Was du selbst einträgst, bleibt stehen, auch beim nächsten Mal. Die übrigen Werte folgen weiter deinen Fahrten, außer du gibst die Startleistung selbst vor. **Vorschlag** setzt die Werte wieder auf die Schätzung. Nach der Fahrt vergleicht die Auswertung erwartete und gefahrene Watt und nennt den Puls dazu.
+
+Strom merkt sich Ziel und Dauer deines letzten Trainings und wählt beides beim nächsten Start vor. Entfernst du den Plan, bleibt es bei der freien Fahrt. Die Freigabe der Rolle wird nie gespeichert.
 
 ### Vor dem Losfahren
 

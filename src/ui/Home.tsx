@@ -7,8 +7,9 @@ import { chooseLight, lightChoice } from '../training/daylight'
 import type { Entry, Source } from '../storage/journal'
 import type { Panel } from './Hud'
 import { IconButton, Switch } from './shared'
+import { expectedWatts } from '../training/plannedTraining'
 import { MenuBar } from './MenuBar'
-import { goalLabel } from './trainingEditor'
+import { goalLabel, plannedSeconds } from './trainingEditor'
 import {
   ArrowRight,
   MapTrifold,
@@ -179,7 +180,14 @@ export function Home(props: HomeProps) {
   useMenuReturn(page, canvas, away, welcome, lanesNow)
   const aim = readGoal(goal, course, pace)
   const planned = ride.plannedWorkout?.main.goal
-  const mode = planned ? goalLabel(planned) : t('Freie Fahrt', 'Free ride')
+  const zone = ride.plannedChoice?.band
+  const planSeconds = ride.plannedWorkout ? plannedSeconds(ride.plannedWorkout) : undefined
+  const mode = planned
+    ? (zone ? 'Zone ' + zone : goalLabel(planned)) +
+      (zone && planSeconds ? ' · ' + Math.round(planSeconds / 60) + ' min' : '')
+    : t('Freie Fahrt', 'Free ride')
+  const forecast = ride.plannedForecast
+  const expected = forecast && ' · ≈ ' + expectedWatts(forecast, ride.plannedLimit) + ' W'
   const removePlan = t('Trainingsplan entfernen', 'Remove training plan')
   const startM = ride.plannedStart(shown.id)
   const startName = placeText(coursePoint(shown, startM))
@@ -547,14 +555,17 @@ export function Home(props: HomeProps) {
               type="button"
               className="plan-opener"
               ref={training}
-              aria-description={mode}
+              aria-description={mode + (expected ?? '')}
               data-pulse={planned?.kind === 'pulse' || undefined}
               aria-label={t('Trainingsziel', 'Training goal')}
               title={t('Trainingsziel festlegen (T)', 'Set training goal (T)')}
               onClick={() => open('training')}
             >
               {planned ? <Target weight="bold" /> : <Bicycle weight="bold" />}
-              {mode}
+              <span>
+                {mode}
+                {expected && <span className="plan-expected">{expected}</span>}
+              </span>
               {!planned && <CaretDown className="plan-caret" weight="bold" aria-hidden="true" />}
             </button>
             {planned && (
