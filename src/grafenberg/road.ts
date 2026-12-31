@@ -8,6 +8,7 @@ import { bakedSurface, bakedVariants, disposeGroup, StreetObjects, Surface } fro
 import { clamp, mix, offset, type XYZ } from '../world/path'
 import { sections, crossings } from './streets.json'
 import { createField } from './field'
+import { b7Openings } from './b7Crossings'
 import { bergischeLandstrasse, cycleCrossings, pathTint } from './landstrasse'
 import { grain } from './terrain'
 import { cycleColour, cycleDashes, moersenbroich } from './moersenbroich'
@@ -233,7 +234,7 @@ export function createHillRoad(
   // Put a full cross section at each end of the oblique kerb. Otherwise
   // a panel straddling the tyre seam leaves a point on the opposite side.
   // Align dropped kerbs with the B7 crossings and end the Aprather Straße flare at full width.
-  const ends = cycleCrossings.flatMap(({ from, to }) => [from, to])
+  const ends = [...cycleCrossings, ...b7Openings].flatMap(({ from, to }) => [from, to])
   for (const s of [corner.from, corner.to, 11454, ...ends])
     bands[Math.round((s * (bands.length - 1)) / course.length)] = course.at(s, 3.8)
   const kerb = new T.MeshStandardMaterial({
@@ -386,7 +387,7 @@ export function createHillRoad(
       const kind = s < first.to ? first.kind : last.kind
       const strip = panel(a.distance, b.distance, first.to)
       const section = panels[i]
-      const cycleway = bergischeLandstrasse(a, b, road, curbs, divider, paint, ground)
+      const cycleway = bergischeLandstrasse(a, b, road, stones, curbs, divider, paint, ground)
       const atCorner = s >= 9174 && s < 9203
       const zone =
         s >= 3753 && s < 3771

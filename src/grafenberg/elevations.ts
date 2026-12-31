@@ -2,6 +2,7 @@ import { BufferAttribute, type BufferGeometry, type MeshLambertMaterial, type Un
 import { mapped, estimated, residential } from './entrances.json'
 import { palette, shells } from './palette'
 import { cornerDormer, cornerShader } from './cornerDormers'
+import { timber, mansard, eavesShader } from './eaves'
 import { zooShader, zooWall } from './zooWalls'
 import { zooCorner, zooCornerShader } from './zooCorner'
 import { porch, porchShader } from './porches'
@@ -203,7 +204,8 @@ export function courses(g: BufferGeometry, pixels?: Uint8ClampedArray, ground?: 
   for (let i = 0; i < p.count; i += 3) {
     const id = root(i / 3)
     if (Math.abs(n.getY(id * 3)) > vertical) {
-      // The material is constant across the whole roof, including its folds.
+      // The red corner retains its attic details above both street fronts.
+      if (mansard(g.attributes, i, bays)) continue
       const tone = colour?.(i)
       if (tone && tone.red - tone.blue > 39) for (let j = i; j < i + 3; j++) bays[4 * j + 3] = -1
       continue
@@ -334,7 +336,8 @@ export function courses(g: BufferGeometry, pixels?: Uint8ClampedArray, ground?: 
         ? (porch(p.getX(start), p.getZ(start), p.getX(end), p.getZ(end)) ??
           cornerDormer(p.getX(start), p.getZ(start), p.getX(end), p.getZ(end)) ??
           zooWall(p.getX(start), p.getZ(start), p.getX(end), p.getZ(end)) ??
-          zooCorner(p.getX(start), p.getZ(start), p.getX(end), p.getZ(end)))
+          zooCorner(p.getX(start), p.getZ(start), p.getX(end), p.getZ(end)) ??
+          timber(p.getX(start), p.getZ(start), p.getX(end), p.getZ(end)))
         : undefined
     const kind = dormer ? (h >= minDormerGlass ? 32766 : 32767) : levels
     const rows = dormer ? 1 : floors
@@ -389,6 +392,7 @@ export const glazing = /* glsl */ `
 
 const fragment = /* glsl */ `
   ${glazing}
+  ${eavesShader}
   // A stone surround at the wall plane. Follow the eye ray through the
   // opening to the recessed leaf. Only visible glass reflects or emits.
   void portal(inout vec3 base,inout vec3 glow,vec3 normal,vec2 p,vec2 aa,float style,float detail){
@@ -443,6 +447,7 @@ const fragment = /* glsl */ `
       float joint=cityBand(fract(rows)-.5,.08,aa)*(1.-smoothstep(.2,.52,aa))*(1.-smoothstep(.88,.97,abs(face.y)));
       vec3 tile=mix(vec3(.113,.103,.097),vec3(.278,.112,.066),-code);
       base=(tile+photo*.10)*(1.-.26*joint);
+      if(vCourse.z>32742.5 && vCourse.z<32744.5)base=attic(uv,stepSize,joint,vCourse.z);
       return;
     }
     float floors=vCourse.z;
@@ -473,6 +478,10 @@ const fragment = /* glsl */ `
       return;
     }
     #endif
+    if(floors>32744.5 && floors<32746.5){
+      base=timberWall(uv,stepSize,floors)*(1.+detail*.073*(fine-.5));
+      return;
+    }
     ${porchShader}
     ${cornerShader}
     ${zooCornerShader}

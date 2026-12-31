@@ -6,6 +6,7 @@ import { disposeGroup } from '../world/geometry'
 import { clamp, mix, Path, seeded, type Section } from '../world/path'
 import { lowBuilding, lowShell, paintFront } from './aaper'
 import { gardenPaths, gardens, gardenWays } from './allotments'
+import { b7Crossing } from './b7Crossings'
 import { buildingGround } from './buildingGround'
 import { duesselBridges } from './duesselBridges'
 import { fahneburgWalk } from './fahneburgWalk'
@@ -514,6 +515,7 @@ async function streetNetwork(
       nodes.push({ x: coords[i] / 10, z: coords[i + 1] / 10, y: 0 })
     parkJunctions(nodes)
     const axis = new Path(nodes, false)
+    const crossing = foot && b7Crossing(axis, project)
     const walk = returnSlopes(axis, w, field, surface) ?? (foot && fahneburgWalk(axis, field, surface))
     // OSM 277007121. Keep the two metres of paving on the street side
     // of the north portal, clear of the steep lip above the Düssel.
@@ -544,7 +546,8 @@ async function streetNetwork(
         !parallel(start, b) ||
         !parallel(b, next)
       ) {
-        if (!walk || !walk(paint, start, b)) project(paint, start, b, shift - w / 2, shift + w / 2)
+        if (crossing) crossing(start, b, paths, roads, dividers)
+        else if (!walk || !walk(paint, start, b)) project(paint, start, b, shift - w / 2, shift + w / 2)
         start = b
       }
       if (i % 5 < 2 && a.distance > 2 && b.distance < axis.length - 2)

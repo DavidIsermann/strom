@@ -6,6 +6,7 @@ import { offset, Path, type Section, type XYZ } from '../world/path'
 import type { Field } from './field'
 import { crossingIsland } from './islandCrossings'
 import { terrainProjector } from './paths'
+import { simrock, simrockSleepers } from './simrock'
 import { profile } from './road'
 import { greenWave, signal, type SignalHead } from './signals'
 import { frontages, plotLift, plotTriangles, yardLift } from './pathsLawns'
@@ -245,6 +246,15 @@ export function streetLife(course: Circuit, field: Field) {
       batch.face(ends[0][0], ends[0][1], ends[1][1], ends[1][0], 0x748344, kind.leaf)
     })
   }
+  // Keep the side branch in its own cell, outside the loop's station
+  // numbers. The crossing retains its original visibility and shadow bounds.
+  const branch = cells.at(-1)
+  const layer = (lift: number, color: number) => finish(branch, lift, color, kind.matt)
+  simrock(ground, project, layer)
+  branch.level = 1
+  simrockSleepers(project, layer)
+  branch.level = 0
+
   // The mapped axes carry a 1435 mm gauge. Keep the flange groove and rail
   // head flush at crossings, including where tracks pass under the bike.
   for (const line of data.rails) {

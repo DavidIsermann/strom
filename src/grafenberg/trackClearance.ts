@@ -1,4 +1,5 @@
 import { offset, Path, type Section, type XYZ } from '../world/path'
+import { simrockTracks } from './simrock'
 import { rails } from './streets.json'
 
 // Match the model allowance used by tools/grafenberg/streets.py and the
@@ -8,6 +9,12 @@ const tracks = rails.map((line) => {
   const nodes = []
   for (let i = 0; i < line.length; i += 2) nodes.push({ x: line[i] / 10, y: 0, z: line[i + 1] / 10 })
   const axis = new Path(new Path(nodes, false).sections(1.8, 1), false)
+  return bounds(axis, nodes)
+})
+// The two off-route extensions project straight between OSM nodes.
+for (const axis of simrockTracks) tracks.push(bounds(axis, axis.points))
+
+function bounds(axis: Path, nodes: readonly XYZ[]) {
   const xs = nodes.map((p) => p.x)
   const zs = nodes.map((p) => p.z)
   return {
@@ -17,7 +24,7 @@ const tracks = rails.map((line) => {
     north: Math.min(...zs),
     south: Math.max(...zs),
   }
-})
+}
 
 /** Test the whole footprint once at construction, before emitting any parts. */
 export function clearOfTracks(p: Pick<XYZ, 'x' | 'z'>, radius: number) {

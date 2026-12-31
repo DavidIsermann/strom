@@ -91,6 +91,20 @@ it('separates the uphill path from the B7 and lowers its kerb at real driveways'
   for (const s of [11272, 13229]) expect(probe(s, -0.65).name).toBe('Radfurt')
   for (const s of [12375, 13241]) expect(probe(s, -0.65).name).toBe('Asphalt')
   for (const s of [11272, 12375, 13229, 13241]) expect(probe(s, -2.08).name).toBe('Asphalt')
+  // Check the smooth wheel path against both edges of the actual red mesh.
+  for (const [from, to, half] of [
+    [11268, 11277, 0.85],
+    [11450, 11460, 0.755],
+  ]) {
+    for (let s = from + 0.15; s < to - 0.1; s += 0.25) {
+      for (const sign of [-1, 1]) {
+        const point = offset(course.ride(s, 3.8), sign * (half - 0.05))
+        ray.ray.origin.set(point.x, point.y + 1, point.z)
+        expect(ray.intersectObjects(surfaces)[0]?.object.name, String(s)).toBe('Radfurt')
+        expect(probe(s, sign * (half + 0.05)).name).not.toBe('Radfurt')
+      }
+    }
+  }
   // No dark corner sticking out in front of the Aprather Straße mouth.
   expect(probe(11450.5, 3).name).toBeUndefined()
   expect(probe(11454, 3.5).name).toBe('Asphalt')

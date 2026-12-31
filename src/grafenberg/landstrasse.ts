@@ -1,5 +1,6 @@
 import type { Surface } from '../world/geometry'
 import { clamp, mix, offset, type Section } from '../world/path'
+import { b7Openings } from './b7Crossings'
 import { sections } from './streets.json'
 
 // Geobasis NRW RGB/CIR, tiles 350/5679, 350/5680, 351/5680. The left
@@ -64,8 +65,9 @@ const widths = [
 // The dashed margins run along the path. Only three of the five
 // mapped crossings show red surfacing in the orthophoto.
 export const cycleCrossings = [
-  { from: 11268, to: 11277, left: -1.6, right: 0.1, red: true },
-  { from: 11450, to: 11460, left: -1.42, right: 0.09, red: true },
+  // Centre the two narrow red strips on the smoothed wheel path.
+  { from: 11268, to: 11277, left: -0.85, right: 0.85, red: true },
+  { from: 11450, to: 11460, left: -0.755, right: 0.755, red: true },
   { from: 12370, to: 12381, left: -1.6, right: 0.9, red: false },
   { from: 13225, to: 13233.5, left: -1.7, right: 0.5, red: true },
   { from: 13238, to: 13245, left: -1.7, right: 0.5, red: false },
@@ -97,7 +99,8 @@ function edge(p: Section, ground: (x: number, z: number) => number) {
 
   // At side streets the entire kerb disappears into the crossing. At the
   // bus stop the surveyed Knittkuhl asphalt comes up to the edge of the path.
-  const lip = clamp(crossingGap(s) / 2, 0, 1)
+  let lip = clamp(crossingGap(s) / 2, 0, 1)
+  for (const { from, to } of b7Openings) lip = Math.min(lip, clamp(Math.max(from - s, s - to) / 2, 0, 1))
   const start = clamp((s - 10720) / 7, 0, 1)
   const rim = Math.min(0.12, grass / 3)
   const kerb = (r: number, h: number) => offset(p, -2 - r, mix((-0.059 * r) / 0.5, h, start))
@@ -127,6 +130,7 @@ export function bergischeLandstrasse(
   a: Section,
   b: Section,
   road: Surface,
+  paving: Surface,
   curbs: Surface,
   divider: Surface,
   paint: Surface,
@@ -138,7 +142,34 @@ export function bergischeLandstrasse(
   if (b.distance <= 10720 || mid >= 13333) return false
   const u = edge(a, ground)
   const v = edge(b, ground)
-  if (crossingGap(mid) < 0) {
+  const opening = b7Openings.find(({ from, to }) => mid > from && mid < to)
+  if (opening) {
+    paving.quad(u.path, u.gutter, v.gutter, v.path, -2, s, -0.42 - u.grass, length)
+    // Keep the dashes on the apron, ending before the drop to the
+    // terrain-projected lanes. The opening edges are exact panel seams.
+    for (const station of [opening.from, opening.to]) {
+      if (station !== s && station !== b.distance) continue
+      const t = station === s ? 0.15 / length : 1 - 0.15 / length
+      const width = u.outer - 2.42 - u.grass
+      const point = (along: number, d: number) => {
+        const across = d / width
+        const at = (e: typeof u) => ({
+          x: mix(e.gutter.x, e.join.x, across),
+          y: mix(e.gutter.y, e.join.y, across),
+          z: mix(e.gutter.z, e.join.z, across),
+        })
+        const p = at(u),
+          q = at(v)
+        return { x: mix(p.x, q.x, along), y: mix(p.y, q.y, along) + 0.009, z: mix(p.z, q.z, along) }
+      }
+      const start = station === s ? 0 : t,
+        end = station === s ? t : 1
+      for (let d = 0.15; d + 0.3 < width; d += 1.2) {
+        const e = Math.min(d + 0.6, width - 0.08)
+        paint.quad(point(start, d), point(start, e), point(end, e), point(end, d), 0, s, e - d, 0.15)
+      }
+    }
+  } else if (crossingGap(mid) < 0) {
     road.quad(u.path, u.gutter, v.gutter, v.path, -2, s, -0.42, length)
   } else {
     curbs.quad(u.path, u.top, v.top, v.path, 0, s, 0.16, length)
