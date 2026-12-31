@@ -19,6 +19,17 @@ uv run tools/grafenberg/fronts.py "$cache"
 uv run tools/grafenberg/entrances.py "$cache"
 ```
 
+Die [drei Absätze an den Hangwegen](../../src/grafenberg/README.md#gehweg-an-der-b7-und-wilhelm-unger-straße) lassen sich aus dem unveränderten Höhenraster und zwei DGM1-Kacheln nachrechnen. Der [Export](terraces.test.ts) blendet dabei die berechneten Höhen aus. [Die Anpassung](terraces.py) prüft zuerst die beiden Quelldateien gegen die Prüfsummenliste. Beide Schritte schreiben nur neue Dateien.
+
+```sh
+mkdir -p .cache
+run=$(mktemp -d .cache/terrassen.XXXXXXXX)
+STROM_TERRACES_OUT="$run/grid.json" npx vitest run tools/grafenberg/terraces.test.ts
+uv run tools/grafenberg/terraces.py "$cache" "$run/grid.json" "$run/result.json"
+npx prettier --stdin-filepath src/grafenberg/terraces.json < "$run/result.json" > "$run/formatted.json"
+cmp "$run/formatted.json" src/grafenberg/terraces.json
+```
+
 `generate.py` und `landscape.py` schreiben ohne `--check` die eingebundenen JSON-Dateien neu. Die Kartenkonturen lassen sich auch mit `--output` in eine separate Datei schreiben. Nach einer Änderung der Linie zuerst die Abschnittsanfänge, Brücken und Bergwertungen abgleichen, dann die Ortsdaten und die Tabellen für Tor und Publikum neu erzeugen.
 
 - [prepare.py](prepare.py) prüft [178 Dateien](sources.sha256). Aus dem OSM-Extrakt werden vollständige Wege, zugehörige Knoten, Multipolygone und Abbiegebeschränkungen in ein lokales PBF übernommen. Maximal zwei Downloads laufen gleichzeitig.

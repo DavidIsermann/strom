@@ -141,6 +141,11 @@ export function createField(course: Circuit) {
   // One-metre grid at the north portal: only 1.5 m from the mapped
   // footway to the water. Keep the pavement above the steep lip.
   density[key((3072 - west) / step, (-1472 - north) / step)] = 16
+  // Continue the roadside mesh across the terrace of Wilhelm-Unger-Straße.
+  const graded = hillPathGround(course, fahneburgBanks(course, ground), (x, z) => {
+    const k = key(Math.floor((x - west) / step), Math.floor((z - north) / step))
+    density[k] = Math.max(density[k], 8)
+  })
   for (const n of [16, 8, 4]) {
     for (let j = 1; j < depth - 1; j++)
       for (let i = 1; i < width - 1; i++) {
@@ -156,7 +161,7 @@ export function createField(course: Circuit) {
     width,
     depth,
     dryBank: ponds.dryBank,
-    ground: hillPathGround(course, fahneburgBanks(course, ground)),
+    ground: graded,
     subdivisions,
   }
 }

@@ -1,6 +1,7 @@
 import { clamp, mix, Path } from '../world/path'
 import { surface } from './groundContact'
 import { streets } from './sites.json'
+import { columns } from './terraces.json'
 
 // OSM 608149169 + 150386823 share a node. On the Rolandssteig, 150386800
 // and 150386804 end on opposite sides of bridge 150386794. Keep both endpoints
@@ -54,9 +55,27 @@ const key = (x: number, z: number) => x + z * 16384
 
 /** Grade the shared 2 m terrain vertices, so all path edges, junctions
  * and roots stay on the same triangles. Leave the riding bed alone. */
-export function hillPathGround(course: Path, ground: (x: number, z: number) => number): typeof ground {
+export function hillPathGround(
+  course: Path,
+  ground: (x: number, z: number) => number,
+  refine: (x: number, z: number) => void,
+): typeof ground {
   const heights = new Map<number, number>()
   const cells = new Set<number>()
+  function setHeight(x: number, z: number, y: number, extend = false) {
+    heights.set(key(x, z), y)
+    for (const a of [x - 2, x])
+      for (const b of [z - 2, z]) {
+        cells.add(key(a, b))
+        if (extend) refine(a, b)
+      }
+  }
+
+  // B7 footway and Wilhelm-Unger-Straße. The fitted DGM1 heights already
+  // account for the NW-SE diagonals. Each column runs south in 2 m steps.
+  for (const [x, north, ...cm] of columns)
+    for (const [i, height] of cm.entries()) setHeight(x, north + 2 * i, height / 100, true)
+
   const road = new Path(
     course.points.filter((_, i) => course.distances[i] >= 5100 && course.distances[i] <= 6100),
     false,
@@ -97,13 +116,12 @@ export function hillPathGround(course: Path, ground: (x: number, z: number) => n
         const side = (z - p.z) * p.dx - (x - p.x) * p.dz
         // Estimated 2% fall towards the road across the compacted surface.
         const height = mix(cm[i], cm[i + 1], u - i) / 100 - 0.02 * side
-        heights.set(key(x, z), mix(ground(x, z), height, weight))
-        for (const a of [x - 2, x]) for (const b of [z - 2, z]) cells.add(key(a, b))
+        setHeight(x, z, mix(ground(x, z), height, weight))
       }
   }
   const mesh = surface({ ground: (x, z) => heights.get(key(x, z)) ?? ground(x, z) })
   return (x: number, z: number) => {
-    if (x < 3840 || x > 4640 || z < -2790 || z > -2410) return ground(x, z)
+    if (x < 3840 || x > 6500 || z < -3820 || z > -1830) return ground(x, z)
     return cells.has(key(2 * Math.floor(x / 2), 2 * Math.floor(z / 2))) ? mesh(x, z).y : ground(x, z)
   }
 }
