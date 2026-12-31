@@ -500,6 +500,9 @@ async function streetNetwork(
     parkJunctions(nodes)
     const axis = new Path(nodes, false)
     const walk = returnSlopes(axis, w, field, surface) ?? (foot && fahneburgWalk(axis, field, surface))
+    // OSM 277007121. Keep the two metres of paving on the street side
+    // of the north portal, clear of the steep lip above the Düssel.
+    const shift = foot && nodes[0].x === 3098.4 && nodes[0].z === -1467.8 ? -0.95 : 0
     const sections = axis.sections(w > 7 ? 1.8 : 2.5)
     let start = sections[0]
     for (let i = 1; i < sections.length; i++) {
@@ -526,7 +529,7 @@ async function streetNetwork(
         !parallel(start, b) ||
         !parallel(b, next)
       ) {
-        if (!walk || !walk(paint, start, b)) project(paint, start, b, -w / 2, w / 2)
+        if (!walk || !walk(paint, start, b)) project(paint, start, b, shift - w / 2, shift + w / 2)
         start = b
       }
       if (i % 5 < 2 && a.distance > 2 && b.distance < axis.length - 2)

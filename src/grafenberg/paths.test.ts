@@ -67,6 +67,49 @@ function faces(mesh: Mesh, visit: (face: Triangle, vertex: number) => void) {
   }
 }
 
+it('carries the junction and lane paint above the covered Düssel at Graf-Recke-Straße', async () => {
+  const town = await network()
+  const p = new Vector3()
+  let asphalt = 0,
+    paint = 0,
+    walk = 0,
+    lowest = Infinity,
+    steepest = 0
+  for (const mesh of town.root.children) {
+    if (!(mesh instanceof Mesh) || !['Nebenstraßen', 'Fahrstreifen', 'Fußwege'].includes(mesh.name))
+      continue
+    faces(mesh, (face) => {
+      const { x, y, z } = face.getMidpoint(p)
+      if (x < 3064 || x > 3136 || z < -1472 || z > -1432) return
+      if (mesh.name === 'Fußwege') {
+        // Only the footway crossing the north portal.
+        if (x < 3074 || x > 3091 || z < -1464 || z > -1454) return
+        walk++
+      } else if (mesh.name === 'Fahrstreifen') paint++
+      else asphalt++
+      lowest = Math.min(lowest, y)
+      const { a, b, c } = face
+      for (const [u, v] of [
+        [a, b],
+        [b, c],
+        [c, a],
+      ]) {
+        const run = Math.hypot(u.x - v.x, u.z - v.z)
+        if (run > 0.05) steepest = Math.max(steepest, Math.abs(u.y - v.y) / run)
+      }
+    })
+  }
+  town.dispose()
+  expect(asphalt).toBeGreaterThan(1500)
+  expect(paint).toBeGreaterThan(180)
+  expect(walk).toBeGreaterThan(50)
+  expect(lowest).toBeGreaterThan(11.1)
+  expect(steepest).toBeLessThan(0.08)
+  // Open channel immediately outside each portal, below the 10 m water plane.
+  expect(field.ground(3079, -1461)).toBeLessThan(9.5)
+  expect(field.ground(3116, -1425)).toBeLessThan(9.5)
+}, 15000)
+
 type Sample = {
   p: Vector3
   base: number

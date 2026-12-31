@@ -14,6 +14,24 @@ const blend = (x: number) => x * x * (3 - 2 * x)
 const shoulder = 4.9
 const padding = 15
 
+// The DGM follows the covered Düssel under Graf-Recke-Straße (OSM 158164542).
+// DOM1 347/5679 puts the asphalt at about 39.48 m NHN. Restore its bed
+// before blending into the riding shoulder so paths and paint stay flush.
+function grafReckeGround(x: number, z: number, bed: number) {
+  if (x < 3064 || x > 3136 || z < -1472 || z > -1432) return bed
+  // The footway follows the north portal. The south portal is beyond
+  // the riding shoulder, where the normal bank profile resumes.
+  const inside = 0.495 * (x - 3098.4) + 0.869 * (z + 1467.8)
+  const weight = clamp(
+    Math.min((inside + 1.45) / 0.1, (x - 3064) / 10, (3136 - x) / 16, (-1432 - z) / 4, (z + 1472) / 8),
+    0,
+    1,
+  )
+  // Ease down to the lower, smoothed cycle path over the full junction.
+  const t = clamp((-z - 1439 + 0.07 * (x - 3096)) / 19, 0, 1)
+  return mix(bed, mix(11.25, 11.74, t), blend(weight))
+}
+
 /** A 16 m cell owns its north and west edges, including each 4 m insert.
  * Samples outside the detailed band fall back to the coarse bilinear surface. */
 export function createField(course: Circuit) {
@@ -73,7 +91,7 @@ export function createField(course: Circuit) {
     const top = mix(sample(a, b), sample(a + d, b), (u - a) / d)
     const bottom = mix(sample(a, b + d), sample(a + d, b + d), (u - a) / d)
     const terrain = stadiumGround(x, z, mix(top, bottom, (v - b) / d))
-    const bed = ponds.bed(x, z, terrain)
+    const bed = grafReckeGround(x, z, ponds.bed(x, z, terrain))
     const list = edges.get(k)
     if (!list) return bed
     let best = padding * padding,
@@ -118,7 +136,10 @@ export function createField(course: Circuit) {
       if (edges.has(k) || ponds.detailed(i, j)) density[k] = 8
       else if (patches.has(k)) density[k] = 4
     }
-  for (const n of [8, 4]) {
+  // One-metre grid at the north portal: only 1.5 m from the mapped
+  // footway to the water. Keep the pavement above the steep lip.
+  density[key((3072 - west) / step, (-1472 - north) / step)] = 16
+  for (const n of [16, 8, 4]) {
     for (let j = 1; j < depth - 1; j++)
       for (let i = 1; i < width - 1; i++) {
         const k = key(i, j)
