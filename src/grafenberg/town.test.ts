@@ -2,7 +2,8 @@ import { Color, Group, MeshStandardMaterial, Mesh, Triangle, Vector3 } from 'thr
 import { expect, it } from 'vitest'
 import { buildingGround } from './buildingGround'
 import { field } from './site.fixture'
-import { buildings } from './sites.json'
+import { mapped } from './entrances.json'
+import { buildings, streets } from './sites.json'
 import { landscape } from './terrain'
 import { district } from './town'
 
@@ -37,10 +38,10 @@ it('matches both terrain triangles and the fans at changes of resolution', async
   expect(error).toBeLessThan(0.00001)
 })
 
-async function houses(rows: number[][], ground = field.ground) {
+async function houses(rows: number[][], ground = field.ground, streets: number[][] = []) {
   const site = ground === field.ground ? field : { ...field, ground, subdivisions: () => 8 }
   const road = { root: new Group(), asphalt: new MeshStandardMaterial() }
-  const town = await district(site, step, { buildings: rows, streets: [] }, road)
+  const town = await district(site, step, { buildings: rows, streets }, road)
   const walls = []
   const stone = new Color(0x9b9180)
   const surface = buildingGround(site)
@@ -94,6 +95,61 @@ it('keeps one level threshold and a continuous roof when the opposite wall is up
   }
 })
 
+it('prefers the short street front in either winding and fits a threshold on a gentle slope', async () => {
+  const rows = [block, [64, 1, 0, 0, 0, 60, 120, 60, 120, 0]]
+  for (const row of rows) {
+    const walls = await houses([row], (_, z) => 0.035 * z, [[5, 180, -100, 180, 160]])
+    const entries = walls.filter((w) => w.v === 0)
+    expect(entries).toHaveLength(1)
+    expect(entries[0].x).toBe(12)
+    expect(entries[0].dx).toBe(0)
+    expect(entries[0].bottom).toBeCloseTo(
+      Math.max(entries[0].z, entries[0].z + entries[0].dz) * 0.035 + 0.03,
+    )
+  }
+})
+
+it('moves to a level bay on the same street when the middle approach drops away', async () => {
+  const walls = await houses([block], (x, z) => (z < 0 && x > 3 && x < 9 ? -0.5 : 0), [
+    [5, -50, -60, 170, -60],
+  ])
+  const entries = walls.filter((w) => w.v === 0)
+  expect(entries).toHaveLength(1)
+  expect(entries[0].z).toBe(0)
+  expect([0, 9]).toContain(entries[0].x)
+})
+
+it('keeps a mapped door in its bay, even with a closer street on the other side', async () => {
+  const [x, z] = mapped[0]
+  // A west-facing door in the first of three bays.
+  const row = [64, 1, x, z - 15, x + 120, z - 15, x + 120, z + 75, x, z + 75]
+  const street = [[5, x + 170, z - 50, x + 170, z + 100]]
+  const walls = await houses([row], () => 0, street)
+  const entries = walls.filter((w) => w.v === 0)
+  expect(entries).toHaveLength(1)
+  expect(entries[0].u).toBe(0)
+  expect(entries[0].x).toBeCloseTo(x / 10)
+  expect(entries[0].z + entries[0].dz / 2).toBeCloseTo(z / 10)
+  const bank = await houses([row], (u, v) => (u < x / 10 && Math.abs(v - z / 10) < 1 ? -0.5 : 0), street)
+  expect(bank.every((w) => w.v > 0)).toBe(true)
+})
+
+it('keeps the gate on the street at Benderstraße and off the shared wall at Wolfsaap', async () => {
+  // At 8,461 m and 16,770 m in the chase camera. The two houses at
+  // Wolfsaap share the short end wall nearest the riding line.
+  const rows = [buildings[161], buildings[3187], buildings[3188]]
+  const walls = await houses(rows, field.ground, [streets[982]])
+  const entries = walls.filter((w) => w.v === 0)
+  for (const [x, z] of [
+    [5561.94, -939.3],
+    [5370.14, -3901.54],
+  ]) {
+    const gate = entries.find((w) => Math.hypot(w.x + w.dx / 2 - x, w.z + w.dz / 2 - z) < 0.1)
+    expect(gate?.u).toBe(0.75)
+  }
+  expect(entries.length).toBeLessThanOrEqual(rows.length)
+})
+
 it('rejects entrances above dips between equal corners and over steep approaches', async () => {
   const walls = await houses([block], (x, z) =>
     Math.min(0, x, 12 - x, z, 6 - z, -(Math.sin((Math.PI * x) / 12) ** 2)),
@@ -111,7 +167,7 @@ it('continues complete window rows down a steep bank without adding a basement e
 })
 
 it('grounds the door and gate atlas cells along the whole fallback route', async () => {
-  const walls = await houses(buildings)
+  const walls = await houses(buildings, field.ground, streets)
   const surface = buildingGround(field)
   let gap = 0,
     buried = 0,

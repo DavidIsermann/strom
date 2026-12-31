@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { route } from '../grafenberg-course'
 import type { Twin } from '../twin'
 import type { Checkpoint } from '../world/assembly'
 import { disposeGroup } from '../world/geometry'
@@ -6,6 +7,7 @@ import { clamp, mix, Path, seeded, type Section } from '../world/path'
 import { buildingGround } from './buildingGround'
 import { duesselBridges } from './duesselBridges'
 import { fahneburgWalk } from './fahneburgWalk'
+import { mapped, estimated, residential } from './entrances.json'
 import type { Field } from './field'
 import { hillTracks, trackWidth } from './hillPaths'
 import { knittkuhl } from './junction'
@@ -139,40 +141,181 @@ function frontage(a: Point, b: Point, surface: Field['ground']) {
     low = Math.min(low, y)
     high = Math.max(high, y)
   }
-  return { a, b, length, columns, low, high, threshold: high + 0.03 }
+  return { a, b, length, columns, low, high }
 }
 
 type Front = ReturnType<typeof frontage>
 const floors = (height: number) => clamp(Math.round(height / 3.2), 1, atlasRows - 1)
 
-/** Require level ground across the central bay and one metre in front.
- * Paths and yards can follow either the terrain mesh or the source field. */
-function accessible(
-  front: Front,
-  outside: number,
+const streetReach = 36
+// Same local decimetres and outward azimuths as the detailed facades.
+const hints = [...mapped, ...estimated, ...residential].map(([x, z, angle], i) => ({
+  x: x / 10,
+  z: z / 10,
+  nx: Math.cos((angle * Math.PI) / 180),
+  nz: Math.sin((angle * Math.PI) / 180),
+  mapped: i < mapped.length,
+}))
+
+function spatialIndex<T>() {
+  const cells = new Map<number, T[]>()
+  const cell = (x: number) => Math.floor(x / streetReach)
+  function add(item: T, x0: number, z0: number, x1: number, z1: number, pad = 0) {
+    for (let i = cell(x0 - pad); i <= cell(x1 + pad); i++)
+      for (let j = cell(z0 - pad); j <= cell(z1 + pad); j++) {
+        const key = i * 65536 + j
+        const list = cells.get(key)
+        if (list) list.push(item)
+        else cells.set(key, [item])
+      }
+  }
+  return { add, at: (x: number, z: number) => cells.get(cell(x) * 65536 + cell(z)) ?? [] }
+}
+
+/** The riding line is omitted from sites.streets. Index both sets of
+ * centrelines once, keeping the open ends of separate streets apart. */
+function approaches({ streets, buildings }: Sites) {
+  type Edge = { x: number; z: number; dx: number; dz: number; inv: number; width: number }
+  const roads = spatialIndex<Edge>()
+  function add(x: number, z: number, u: number, v: number, width: number) {
+    const dx = u - x,
+      dz = v - z
+    if (!dx && !dz) return
+    const edge = { x, z, dx, dz, inv: 1 / (dx * dx + dz * dz), width }
+    roads.add(edge, Math.min(x, u), Math.min(z, v), Math.max(x, u), Math.max(z, v), streetReach)
+  }
+  for (const [i, a] of route.entries()) {
+    const b = route[(i + 1) % route.length]
+    add(a.x, a.z, b.x, b.z, 4)
+  }
+  for (const row of streets)
+    for (let i = 3; i < row.length; i += 2)
+      add(row[i - 2] / 10, row[i - 1] / 10, row[i] / 10, row[i + 1] / 10, row[0])
+
+  // Include houses replaced by the photographic pack. An adjoining
+  // building can conceal even the shortest route to a street.
+  const lots = spatialIndex<number[]>()
+  for (const row of buildings) {
+    const box = new T.Box2()
+    for (let i = 2; i < row.length; i += 2)
+      box.expandByPoint(new T.Vector2(row[i] / 10, row[i + 1] / 10))
+    lots.add(row, box.min.x, box.min.y, box.max.x, box.max.y)
+  }
+  function blocked(x: number, z: number) {
+    for (const row of lots.at(x, z)) {
+      let inside = false
+      for (let i = 2, j = row.length - 2; i < row.length; j = i, i += 2) {
+        const a = row[i + 1],
+          b = row[j + 1]
+        if (a > 10 * z !== b > 10 * z && 10 * x < row[i] + ((row[j] - row[i]) * (10 * z - a)) / (b - a))
+          inside = !inside
+      }
+      if (inside) return true
+    }
+    return false
+  }
+  function facing(front: Front, nx: number, nz: number) {
+    const { a, b, length, columns } = front
+    const width = length / columns
+    // Require a matching outward normal and a point away from either corner.
+    for (const p of hints) {
+      const x = p.x - a.x,
+        z = p.z - a.y
+      if (Math.abs(x * nx + z * nz) > 1.05 || p.nx * nx + p.nz * nz < 0.98) continue
+      const along = (x * (b.x - a.x) + z * (b.y - a.y)) / length
+      if (along >= 0.95 && along <= length - 0.95)
+        return { rank: p.mapped ? -2 : -1, column: Math.floor(along / width), fixed: p.mapped }
+    }
+    const x = (a.x + b.x) / 2,
+      z = (a.y + b.y) / 2
+    let rank = Infinity
+    for (const edge of roads.at(x, z)) {
+      const u = edge.x - x,
+        v = edge.z - z
+      const t = clamp(-(u * edge.dx + v * edge.dz) * edge.inv, 0, 1)
+      const dx = u + t * edge.dx,
+        dz = v + t * edge.dz
+      const out = dx * nx + dz * nz,
+        side = Math.abs(dx * nz - dz * nx)
+      if (out <= 0 || out > streetReach || side > out) continue
+      // Prefer a road directly opposite over a more oblique one.
+      rank = Math.min(rank, out + side + (edge.width === 2 ? 3 : 0))
+    }
+    return { rank, column: Math.floor((columns - 1) / 2), fixed: false }
+  }
+  return { facing, blocked }
+}
+
+/** Seat one bay on both terrain and yard, including a metre in front.
+ * The far uphill end of the wall need only clear the window sills. */
+function thresholdAt(
+  { a, b, length, columns, high, low }: Front,
+  bay: number,
+  nx: number,
+  nz: number,
   eaves: number,
   surface: Field['ground'],
   ground: Field['ground'],
 ) {
-  const { a, b, length, columns, low, threshold } = front
-  const width = length / columns
-  const height = eaves - threshold
-  if (width < 2.45 || width > 3.9 || threshold - low > maxThreshold) return false
-  const pitch = height / floors(height)
-  if (pitch < 2.4 || pitch > 3.75) return false
-  const dx = (outside * (b.y - a.y)) / length
-  const dz = (outside * (a.x - b.x)) / length
-  const level = (y: number) => y >= threshold - maxThreshold && y <= threshold + 0.04
-  const steps = Math.ceil(width / groundStep)
-  for (let i = 0; i <= steps; i++) {
-    const t = (Math.floor(columns / 2) + i / steps) / columns
+  const steps = Math.ceil(length / columns / groundStep)
+  let min = Infinity,
+    max = -Infinity
+  for (let k = 0; k <= steps; k++) {
+    const t = (bay + k / steps) / columns
     for (let j = 0; j <= 2; j++) {
-      const x = mix(a.x, b.x, t) + (dx * j) / 2,
-        z = mix(a.y, b.y, t) + (dz * j) / 2
-      if (!level(surface(x, z)) || !level(ground(x, z))) return false
+      const x = mix(a.x, b.x, t) + (nx * j) / 2,
+        z = mix(a.y, b.y, t) + (nz * j) / 2
+      const mesh = surface(x, z),
+        yard = ground(x, z)
+      min = Math.min(min, mesh, yard)
+      max = Math.max(max, mesh, yard)
+      if (max - min > maxThreshold) return
     }
   }
-  return true
+  const threshold = Math.min(max + 0.03, min + maxThreshold)
+  const bottom = Math.max(threshold, high - sillAllowance)
+  const pitch = (eaves - bottom) / floors(eaves - bottom)
+  // Preserve the downhill basement rows and keep the door on the ground floor.
+  if (pitch >= 2.4 && pitch + bottom - threshold <= 3.75 && bottom - low < pitch) return threshold
+}
+
+function entrance(
+  fronts: Front[],
+  outside: number,
+  eaves: number,
+  surface: Field['ground'],
+  ground: Field['ground'],
+  approach: ReturnType<typeof approaches>,
+) {
+  const candidates = []
+  for (const front of fronts) {
+    const { a, b, length, columns } = front
+    const width = length / columns
+    if (width < 2.45 || width > 3.9) continue
+    const nx = (outside * (b.y - a.y)) / length,
+      nz = (outside * (a.x - b.x)) / length
+    candidates.push({ front, nx, nz, ...approach.facing(front, nx, nz) })
+  }
+  candidates.sort((a, b) => a.rank - b.rank || b.front.length - a.front.length)
+  for (const { front, nx, nz, rank, column, fixed } of candidates) {
+    // Mapped entrances stay in their own bay. Use the longest wall only
+    // for distant houses without any street or entrance information.
+    const distant = !Number.isFinite(rank)
+    if ((!fixed && candidates[0].fixed) || (distant && Number.isFinite(candidates[0].rank))) break
+    const { a, b, columns } = front
+    const bays =
+      fixed || distant
+        ? [column]
+        : Array.from({ length: columns }, (_, i) => i).sort(
+            (a, b) => Math.abs(a - column) - Math.abs(b - column),
+          )
+    for (const bay of bays) {
+      const centre = (bay + 0.5) / columns
+      if (approach.blocked(mix(a.x, b.x, centre) + nx, mix(a.y, b.y, centre) + nz)) continue
+      const threshold = thresholdAt(front, bay, nx, nz, eaves, surface, ground)
+      if (threshold !== undefined) return { front, bay, threshold, fixed }
+    }
+  }
 }
 
 /** A pitched roof over the actual footprint. Cut each roof triangle and
@@ -181,6 +324,7 @@ function house(
   row: number[],
   ground: Field['ground'],
   surface: Field['ground'],
+  approach: ReturnType<typeof approaches>,
   walls: Polygon,
   roof: Polygon,
   rand: () => number,
@@ -231,20 +375,16 @@ function house(
   const origin = Math.floor(rand() * 4)
   const outside = T.ShapeUtils.isClockWise(outline) ? -1 : 1
   const fronts = outline.map((a, i) => frontage(a, outline[(i + 1) % outline.length], surface))
-  // Reserve one entrance bay on the longest suitable frontage.
-  let entrance: Front | undefined
+  const access = entrance(fronts, outside, eaves, surface, ground, approach)
   for (const front of fronts) {
-    if (entrance && front.length <= entrance.length) continue
-    if (accessible(front, outside, eaves, surface, ground)) entrance = front
-  }
-  for (const front of fronts) {
-    const { a, b, length, columns, low, high, threshold } = front
+    const { a, b, length, columns, low, high } = front
+    const entry = access?.front === front ? access : undefined
     if (length < 0.01) continue
     const base = low - 1.4
-    const plinth = front === entrance ? threshold : low + plinthHeight
+    const plinth = Math.min(entry?.threshold ?? Infinity, low + plinthHeight)
     // The sill starts 24 texels above the bottom of a 128-texel bay.
     // Carry the plaster below the sill down to the low stone plinth.
-    const bottom = Math.max(plinth, high - sillAllowance)
+    const bottom = Math.max(entry?.threshold ?? plinth, high - sillAllowance)
     const storeys = floors(eaves - bottom)
     const pitch = (eaves - bottom) / storeys
     function strip(p: Point, q: Point, lower: number, upper: number, tint: T.Color) {
@@ -260,14 +400,16 @@ function house(
     }
     strip(a, b, base, plinth, masonry)
 
-    function windows(from: number, to: number, entry = false, upper = eaves, rows = storeys) {
+    function windows(from: number, to: number, door?: typeof access, upper = eaves, rows = storeys) {
       if (from === to) return
       const p = from === 0 ? a : a.clone().lerp(b, from / columns)
       const q = to === columns ? b : a.clone().lerp(b, to / columns)
-      const u = entry ? (origin === 3 ? 3 : 0) : origin + from
+      // Keep a wide gate where the old repeating atlas had one, except
+      // at a mapped door. All other ground bays use the window rows.
+      const u = door ? (!door.fixed && (origin + from) % 4 === 3 ? 3 : 0) : origin + from
       const span = length < 1.85 ? 0 : to - from
-      const row = entry ? 0 : 1
-      const lower = upper - rows * pitch
+      const row = door ? 0 : 1
+      const lower = door?.threshold ?? upper - rows * pitch
       for (const [v, h, x, y] of [
         [p, lower, u, row],
         [p, upper, u, row + rows],
@@ -278,26 +420,35 @@ function house(
       ] as const)
         vertex(walls, v, h, color, x / 4, y / atlasRows)
     }
-    if (front === entrance) {
-      const door = Math.floor(columns / 2)
-      windows(0, door)
-      windows(door, door + 1, true)
-      windows(door + 1, columns)
-    } else windows(0, columns)
-
-    // Continue the horizontal courses downhill only where an entire bay
-    // clears the bank. The exposed basement never uses the entrance row.
-    if (bottom - plinth >= pitch && columns > 1) {
-      let p = a
-      for (let k = 0; k < columns; k++) {
-        const q = k + 1 === columns ? b : a.clone().lerp(b, (k + 1) / columns)
-        const limit = Math.max(plinth, frontage(p, q, surface).high - sillAllowance)
-        const rows = clamp(Math.floor((bottom - limit) / pitch), 0, atlasRows - 1)
-        if (rows > 0) windows(k, k + 1, false, bottom, rows)
-        strip(p, q, plinth, bottom - rows * pitch, color)
-        p = q
-      }
-    } else if (bottom > plinth) strip(a, b, plinth, bottom, color)
+    if (entry) {
+      const { bay, threshold } = entry
+      windows(0, bay)
+      windows(bay + 1, columns)
+      if (threshold > plinth) strip(a, b, plinth, threshold, color)
+      if (threshold < bottom) {
+        // Extend just the door to its threshold. Leave the horizontal
+        // courses over it aligned with the rest of the wall.
+        if (storeys > 1) windows(bay, bay + 1, undefined, eaves, storeys - 1)
+        windows(bay, bay + 1, entry, bottom + pitch, 1)
+        if (bay > 0) strip(a, a.clone().lerp(b, bay / columns), threshold, bottom, color)
+        if (bay + 1 < columns) strip(a.clone().lerp(b, (bay + 1) / columns), b, threshold, bottom, color)
+      } else windows(bay, bay + 1, entry)
+    } else {
+      windows(0, columns)
+      // Continue the horizontal courses downhill only where an entire bay
+      // clears the bank. The exposed basement never uses the entrance row.
+      if (bottom - plinth >= pitch && columns > 1) {
+        let p = a
+        for (let k = 0; k < columns; k++) {
+          const q = k + 1 === columns ? b : a.clone().lerp(b, (k + 1) / columns)
+          const limit = Math.max(plinth, frontage(p, q, surface).high - sillAllowance)
+          const rows = clamp(Math.floor((bottom - limit) / pitch), 0, atlasRows - 1)
+          if (rows > 0) windows(k, k + 1, undefined, bottom, rows)
+          strip(p, q, plinth, bottom - rows * pitch, color)
+          p = q
+        }
+      } else if (bottom > plinth) strip(a, b, plinth, bottom, color)
+    }
 
     function gable(p: Point, q: Point) {
       for (const [v, h] of [
@@ -439,6 +590,7 @@ export async function district(
     side: T.DoubleSide,
   })
   const surface = buildingGround(field)
+  const approach = approaches({ streets, buildings })
   const lots = new Map<number, number[][]>()
   let churchPacked: boolean | undefined
   for (const row of buildings) {
@@ -461,7 +613,15 @@ export async function district(
         roof = empty()
       for (const row of group) {
         // A missing photographic tile must not recolour its neighbours.
-        house(row, field.ground, surface, wall, roof, seeded(Math.imul(row[2], 73856093) ^ row[3]))
+        house(
+          row,
+          field.ground,
+          surface,
+          approach,
+          wall,
+          roof,
+          seeded(Math.imul(row[2], 73856093) ^ row[3]),
+        )
       }
       mesh(root, wall, material, 'Fassaden')
       mesh(root, roof, slate, 'Dächer')
