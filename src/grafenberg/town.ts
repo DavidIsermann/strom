@@ -4,6 +4,7 @@ import type { Twin } from '../twin'
 import type { Checkpoint } from '../world/assembly'
 import { disposeGroup } from '../world/geometry'
 import { clamp, mix, Path, seeded, type Section } from '../world/path'
+import { gardenPaths, gardens, gardenWays } from './allotments'
 import { buildingGround } from './buildingGround'
 import { duesselBridges } from './duesselBridges'
 import { fahneburgWalk } from './fahneburgWalk'
@@ -536,6 +537,7 @@ async function streetNetwork(
     }
   }
   for (const [i, [w, ...points]] of streets.entries()) {
+    if (gardenWays.has(i)) continue
     const measured = survey.get(i)
     const track = hillTracks.get(i)
     if (!track) street(measured?.width ?? w, measured?.lanes ?? 0, points, w === 2)
@@ -554,6 +556,11 @@ async function streetNetwork(
   // Junctions use the identical asphalt and normals. Attach them to the
   // road for single ownership and disposal, but cull with the local network.
   const network = duesselBridges(root, surface, pathGrain)
+  if (streets[1516]) {
+    const update = gardenPaths(road.root, road.junction?.paving ?? road.asphalt, streets, project)
+    if (update) network.push(update)
+    network.push(gardens(root, surface))
+  }
   if (road.junction) network.push(...knittkuhl(field, road.root, road.asphalt, road.junction))
   for (const { roads, paths, dividers } of patches.values()) {
     for (const update of [
