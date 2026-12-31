@@ -218,6 +218,33 @@ function foldedWall(points: number[][], indices: number[]) {
   return g
 }
 
+it('reserves the first bay for the annex only on the matching east wall', () => {
+  function eastWall(shift: number) {
+    const g = foldedWall(
+      [
+        [3354.65, 11.39, -2264.88],
+        [3354.18, 11.39, -2272.21 + shift],
+        [3354.18, 15.83, -2272.21 + shift],
+        [3354.65, 15.82, -2264.88],
+      ],
+      [0, 1, 2, 0, 2, 3],
+    )
+    courses(g)
+    g.dispose()
+    return g.attributes.courses
+  }
+  const grid = eastWall(0)
+  const other = eastWall(0.1)
+  for (let i = 0; i < grid.count; i++) {
+    expect(grid.getZ(i)).toBe(32751)
+    expect(other.getZ(i)).toBe(1)
+    expect(grid.getX(i)).toBe(other.getX(i))
+    expect(grid.getY(i)).toBe(other.getY(i))
+  }
+  expect(grid.getX(0)).toBe(0)
+  expect(grid.getX(1)).toBe(256)
+})
+
 // Hansaplatz, in local wall coordinates. A 19 cm setback at one foot
 // tilts the narrow middle triangle by 17.5° along an eight-metre diagonal.
 function steppedFoot(depth: number) {

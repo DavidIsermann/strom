@@ -150,6 +150,17 @@ it('keeps the gate on the street at Benderstraße and off the shared wall at Wol
   expect(entries.length).toBeLessThanOrEqual(rows.length)
 })
 
+it('leaves both storeys blind at the annex and retains the street-side bay without the pack', async () => {
+  const walls = await houses([buildings[2986], buildings[2990]], field.ground, streets)
+  const east = walls.filter((w) => w.dz < -3 && Math.abs(w.x - 3354) < 0.3)
+  expect(east).toHaveLength(2)
+  expect(east[0].width).toBe(0)
+  expect(east[0].z + east[0].dz).toBeCloseTo(-2268.5)
+  expect(east[1].width).toBe(0.25)
+  expect(east[1].z).toBeCloseTo(-2268.5)
+  expect(east[1].end - east[1].v).toBeCloseTo(2 / 9)
+})
+
 it('rejects entrances above dips between equal corners and over steep approaches', async () => {
   const walls = await houses([block], (x, z) =>
     Math.min(0, x, 12 - x, z, 6 - z, -(Math.sin((Math.PI * x) / 12) ** 2)),

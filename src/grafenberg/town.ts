@@ -419,6 +419,9 @@ function house(
     }
     strip(a, b, base, plinth, masonry)
 
+    // Mörsenbroicher Weg. The adjoining footprint cuts through the
+    // first bay on both floors. Sample the plain edge of the atlas there.
+    const firstWindow = a.x === 3354 && a.y === -2264.8 && b.x === 3353.5 && b.y === -2272.2 ? 1 : 0
     function windows(from: number, to: number, door?: typeof access, upper = eaves, rows = storeys) {
       if (from === to) return
       const p = from === 0 ? a : a.clone().lerp(b, from / columns)
@@ -426,7 +429,7 @@ function house(
       // Keep a wide gate where the old repeating atlas had one, except
       // at a mapped door. All other ground bays use the window rows.
       const u = door ? (!door.fixed && (origin + from) % 4 === 3 ? 3 : 0) : origin + from
-      const span = length < 1.85 ? 0 : to - from
+      const span = length < 1.85 || to <= firstWindow ? 0 : to - from
       const row = door ? 0 : 1
       const lower = door?.threshold ?? upper - rows * pitch
       for (const [v, h, x, y] of [
@@ -453,7 +456,8 @@ function house(
         if (bay + 1 < columns) strip(a.clone().lerp(b, (bay + 1) / columns), b, threshold, bottom, color)
       } else windows(bay, bay + 1, entry)
     } else {
-      windows(0, columns)
+      if (firstWindow) windows(0, firstWindow)
+      windows(firstWindow, columns)
       // Continue the horizontal courses downhill only where an entire bay
       // clears the bank. The exposed basement never uses the entrance row.
       if (bottom - plinth >= pitch && columns > 1) {

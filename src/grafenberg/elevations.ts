@@ -340,11 +340,22 @@ export function courses(g: BufferGeometry, pixels?: Uint8ClampedArray, ground?: 
           zooCorner(p.getX(start), p.getZ(start), p.getX(end), p.getZ(end)) ??
           timber(p.getX(start), p.getZ(start), p.getX(end), p.getZ(end)))
         : undefined
+    // Mörsenbroicher Weg. The lean-to meets the first 2.70 m of the
+    // east wall. Keep the two-bay grid so the exposed room stays put.
+    const annex =
+      levels === 1 &&
+      count === 2 &&
+      Math.abs(p.getX(start) - 3354.65) < 0.04 &&
+      Math.abs(p.getZ(start) + 2264.88) < 0.04 &&
+      Math.abs(p.getX(end) - 3354.18) < 0.04 &&
+      Math.abs(p.getZ(end) + 2272.21) < 0.04
     const kind = dormer
       ? h >= minDormerGlass
         ? facadeCodes.dormer.glass
         : facadeCodes.dormer.flashing
-      : levels
+      : annex
+        ? facadeCodes.annex.kind
+        : levels
     const rows = dormer ? 1 : floors
     // Group the tint by brightness and warmth, keeping the style separate.
     const tint = colour?.(k)
@@ -491,6 +502,10 @@ const fragment = /* glsl */ `
     ${cornerShader}
     ${zooCornerShader}
     ${zooShader}
+    if(abs(floors-${facadeCodes.annex.kind}.)<.5){
+      floors=1.;
+      if(cell.x<1.)q.x=1.;
+    }
     bool dormer=floors>${facadeCodes.dormer.glass - 0.5};
     if(dormer){
       if(uv.y<0.)return;

@@ -4,6 +4,7 @@ export const facadeCodes = {
   eaves: { front: 32743, side: 32744, longWall: 32745, gable: 32746 },
   zooCorner: { kind: 32747 },
   zooWalls: { gable: 32748, ribbon: 32749, oriel: 32750 },
+  annex: { kind: 32751 },
   cornerDormers: {
     panels: 32752,
     atticPair: 32753,
