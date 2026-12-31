@@ -100,6 +100,19 @@ def build(cache):
                 estimated=sorted(estimated), residential=sorted(residential))
 
 
+def encode(data):
+    # Keep one local point per line so survey changes stay easy to inspect.
+    fields = []
+    for key, value in data.items():
+        if isinstance(value, list) and value:
+            points = ',\n    '.join(map(json.dumps, value))
+            encoded = '[\n    ' + points + '\n  ]'
+        else:
+            encoded = json.dumps(value, ensure_ascii=False)
+        fields.append(f'  "{key}": {encoded}')
+    return '{\n' + ',\n'.join(fields) + '\n}\n'
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('cache', type=Path)
@@ -108,5 +121,4 @@ if __name__ == '__main__':
     data = build(args.cache)
     print(len(data['mapped']), 'mapped,', len(data['estimated']), 'estimated,',
           len(data['residential']), 'residential')
-    encoded = json.dumps(data, ensure_ascii=False, separators=(',', ':'))
-    args.out.write_text(encoded.replace('],[', '],\n[') + '\n')
+    args.out.write_text(encode(data), encoding="utf-8")
