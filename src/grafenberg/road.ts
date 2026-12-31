@@ -698,7 +698,7 @@ export function createHillRoad(
             v.edge,
             u.outer,
             skirt,
-            raabe ? 1 : 0.6,
+            0.6,
           )
         if (!mouth && kind === 'asphalt' && s > 5100 && s < 7880)
           paint.quad(
