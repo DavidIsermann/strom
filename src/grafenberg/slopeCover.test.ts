@@ -77,3 +77,12 @@ it('uses grass on the banks and lawn but leaves adjoining streets and flat pavin
     land.dispose()
   }
 }, 15000)
+
+it('limits the Pillebach bed material to the wet part of the bridge cell', () => {
+  const cover = slopeCover(field)
+  expect(field.ground(6552, -964)).toBeGreaterThan(30)
+  expect(cover(6552, -964)).toBe(6)
+  expect(field.ground(6560, -960)).toBeLessThan(27.2)
+  expect(cover(6560, -960)).toBe(7)
+  expect(cover(6552, -964, 27.2)).toBe(7)
+})
