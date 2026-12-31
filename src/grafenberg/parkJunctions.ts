@@ -1,5 +1,6 @@
 import { circuits } from '../world/course'
 import type { XYZ } from '../world/path'
+import { eastSteps, westSteps } from './stadiumSteps'
 
 // At tight turns the riding line cuts inside the shared OSM node. Keep
 // that node and join only the surveyed branches, never nearby dead ends.
@@ -23,6 +24,8 @@ const starts = new Map<string, XYZ[]>([
   // 145342556 crosses the riding line between the two paths at the exit.
   ['2411.6,-1153.4', [point(2390.1, -1140.7), point(2401.8, -1147.2), point(2409, -1151.7)]],
   ['2375.7,-1106.3', [join(1785), point(2422.3, -1141.9), point(2378.2, -1112.1)]], // Faunastraße
+  // Waldstraße: short footway 695726404 and the steps up to the tracks.
+  ['3835,-3708.4', [point(3821.7, -3708.3), westSteps[0]]],
 ])
 const ends = new Map<string, XYZ[]>([
   ['2541.1,-1763', [join(983)]], // Sybelstraße at Im Rottfeld
@@ -34,6 +37,10 @@ const ends = new Map<string, XYZ[]>([
   // Gerricusstraße continues from the eastern aisle past the western
   // one to the bend by the Pillebach. Both aisle ends are OSM nodes.
   ['6605.6,-871.9', [point(6585.4, -867.8), join(9563)]],
+  // Steps between footways 695726402 and 695726403 at Rather Waldstadion.
+  ['3875.2,-3693.4', eastSteps.slice(1)],
+  // OSM 1445415861: the short track from gate 1736632444 to the Boskampweg.
+  ['3764.8,-3086.7', [point(3768.4, -3087.7)]],
 ])
 
 const key = (p: XYZ) => `${p.x},${p.z}`

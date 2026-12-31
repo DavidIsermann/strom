@@ -18,6 +18,7 @@ import { parkJunctions } from './parkJunctions'
 import { PathSurface, pathProjector, terrainProjector } from './paths'
 import { plotTriangles } from './pathsLawns'
 import { returnSlopes } from './returnSlopes'
+import { stadiumSteps } from './stadiumSteps'
 import { grain } from './terrain'
 import { xaverius } from './xaverius'
 import { widths, links } from './streets.json'
@@ -636,6 +637,7 @@ async function streetNetwork(
     if (update) network.push(update)
     network.push(gardens(root, surface))
   }
+  if (streets[198] && streets[906]) network.push(stadiumSteps(root, surface))
   if (road.junction) network.push(...knittkuhl(field, road.root, road.asphalt, road.junction))
   for (const { roads, paths, dividers } of patches.values()) {
     for (const update of [

@@ -1,4 +1,4 @@
-import { Color, Mesh, Ray, Vector3, Triangle, Group, MeshStandardMaterial } from 'three'
+import { Color, Mesh, Ray, Raycaster, Vector3, Triangle, Group, MeshStandardMaterial } from 'three'
 import { expect, it, vi } from 'vitest'
 import { offset, Path } from '../world/path'
 import { links, plots } from './streets.json'
@@ -134,6 +134,42 @@ it('keeps the Wildpark parking surface on the terrace above the bank', () => {
   expect(area).toBeGreaterThan(1200)
 })
 
+it('keeps the two stair flights at Rather Waldstadion above the projected footways', async () => {
+  const town = await network()
+  const ground = buildingGround(field)
+  const ray = new Raycaster(new Vector3(), new Vector3(0, -1, 0))
+  const steps = town.root.getObjectByName('Rather Waldstadion · Treppen')!
+  try {
+    const near = course.position(18905)
+    town.update(near.x, near.z)
+    expect(steps.parent!.visible).toBe(true)
+    for (const [count, ...coords] of [
+      [35, 3875.2, -3693.4, 3880.2, -3689.2, 3883.3, -3683.8, 3885.2, -3676.4],
+      [20, 3826.8, -3708.4, 3835, -3708.4],
+    ]) {
+      const nodes = []
+      for (let i = 0; i < coords.length; i += 2) nodes.push({ x: coords[i], z: coords[i + 1], y: 0 })
+      const axis = new Path(nodes, false)
+      const levels = new Set<number>()
+      for (const p of axis.sections(0.08, 1).slice(1, -1)) {
+        for (const r of [-0.85, 0, 0.85]) {
+          const { x, z } = offset(p, r)
+          ray.ray.origin.set(x, 100, z)
+          const y = ray.intersectObject(steps)[0]?.point.y
+          expect(y).toBeGreaterThan(ground(x, z) + 0.06)
+          levels.add(Math.round(y * 1000))
+        }
+      }
+      expect(levels.size).toBe(count)
+    }
+    const far = course.position(19559)
+    town.update(far.x, far.z)
+    expect(steps.parent!.visible).toBe(false)
+  } finally {
+    town.dispose()
+  }
+}, 15000)
+
 type Sample = {
   p: Vector3
   base: number
@@ -190,6 +226,12 @@ it('checks the ground, plots, frontages, side streets and riding surface along t
     [1785, 2422.3, -1141.9, 2378.2, -1112.1, 2375.7, -1106.3],
     [1815, 2465.4, -1172.4],
     [9563, 6585.4, -867.8, 6605.6, -871.9],
+    // Rather Waldstadion: two separate junctions and steps on both banks.
+    [18904.7, 3871.8, -3700.9, 3852.6, -3707.7, 3835, -3708.4, 3826.8, -3708.4, 3821.7, -3708.3],
+    [
+      18910.3, 3869.3, -3695.9, 3875.2, -3693.4, 3880.2, -3689.2, 3883.3, -3683.8, 3885.2, -3676.4,
+      3884.8, -3674.5,
+    ],
   ]
   for (const [station, ...points] of approaches) {
     const { x, z } = course.position(station)
@@ -198,6 +240,20 @@ it('checks the ground, plots, frontages, side streets and riding surface along t
     for (const p of new Path(nodes, false).sections(0.1))
       if (p.distance > 1) sample(new Vector3(p.x, 0, p.z))
   }
+
+  // The missing gate link left a wedge against the right shoulder of the Boskampweg.
+  const gate = new Path(
+    [
+      { x: 3764.8, z: -3086.7, y: 0 },
+      { x: 3768.4, z: -3087.7, y: 0 },
+    ],
+    false,
+  )
+  for (const p of gate.sections(0.1))
+    for (const r of [-1.25, 0, 1.25]) {
+      const { x, z } = offset(p, r)
+      sample(new Vector3(x, 0, z))
+    }
 
   // Check the largest body at the centre and all four corners. The
   // mapped aisle crosses some of the rows visible in the orthophoto.

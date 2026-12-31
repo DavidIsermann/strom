@@ -7,6 +7,7 @@ import { bridgeLine, trackWidth } from './hillPaths'
 import { lampSites, racecourseBoards } from './roadsideSites'
 import { water } from './ponds.json'
 import { profile } from './road'
+import { eastSteps } from './stadiumSteps'
 import sites from './sites.json'
 import { parkingSites } from './parkingSites'
 import data from './streets.json'
@@ -155,6 +156,12 @@ export function patches(course: Circuit, { grid }: Field) {
   const widths = new Map(data.widths.map(([i, dm]) => [i, dm / 10]))
   sites.streets.forEach(([w, ...line], i) => path(line, (widths.get(i) ?? w) / 2 + 0.35))
   path(bridgeLine, trackWidth / 2 + 0.35)
+  // Only the eastern flight lies inside the roadside vegetation band.
+  for (let i = 1; i < eastSteps.length; i++) {
+    const a = eastSteps[i - 1],
+      b = eastSteps[i]
+    block(a.x, a.z, 1.35, b.x, b.z)
+  }
   for (const [dm, , ...line] of data.links) path(line, dm / 20 + 0.35)
   for (const line of [...data.hedges, ...sites.walks, ...data.walks]) path(line, 1)
   for (const line of data.rails) path(line, 1.9)
