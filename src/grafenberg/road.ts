@@ -101,7 +101,13 @@ export function profile(station: number) {
     (station >= 1815 && station < 1823)
   )
     return [row[0], row[1], row[2], -1, row[4], row[5]]
-  if ((station >= 762 && station < 770) || (station >= 1776 && station < 1786))
+  // The eastern parking aisle at the tennis courts meets the outside
+  // of the bend about five metres after its projected centreline.
+  if (
+    (station >= 762 && station < 770) ||
+    (station >= 1776 && station < 1786) ||
+    (station >= 9565 && station < 9574)
+  )
     return [row[0], row[1], row[2], row[3], -1, row[5]]
   return row
 }

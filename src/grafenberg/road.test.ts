@@ -92,6 +92,10 @@ it('changes material at the same stations as the tyres and carries crossings to 
       expect(material(s, sign * 2.2), String(s)).toBe('Bankett')
       expect(material(s, sign * 3), String(s)).toBeUndefined()
     }
+  // The tennis car park driveway crosses the right-hand pavement.
+  expect(material(9559, 3.3)).toBe('Pflaster')
+  for (const s of [9566, 9568, 9570, 9572])
+    for (const r of [2.4, 3.3, 3.9]) expect(material(s, r), [s, r].join()).toBe('Asphalt')
   // The Pillebach bridge interrupts a gravel path, including its edges.
   for (const s of [9586, 9601, 9620, 9634, 9640, 9645, 9655, 9740])
     for (const r of [-2.25, 2.25])
