@@ -94,6 +94,7 @@ it('separates the uphill path from the B7 and lowers its kerb at real driveways'
   // No dark corner sticking out in front of the Aprather Straße mouth.
   expect(probe(11450.5, 3).name).toBeUndefined()
   expect(probe(11454, 3.5).name).toBe('Asphalt')
+  expect(probe(11456.5, 5.3).name).toBe('Asphalt')
   expect(probe(11474, 3.5).name).toBe('Pflaster')
   road.dispose()
 }, 15000)

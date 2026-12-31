@@ -272,8 +272,10 @@ export function createHillRoad(
       // Taper within the asphalt mouth. Widening the last gravel
       // panel instead leaves a triangular tongue in the side street.
       const taper = walk < 0 && Math.max(before[col + 2], after[col + 2]) === 0
+      // Across the near corner, continue the flare until it meets
+      // the oblique five-metre OSM arm, then return inside its outline.
       const width = stop
-        ? 3.75
+        ? 3.75 + (s >= 11454 && s < 11459 ? 0.75 * Math.min(s - 11454, 11459 - s) : 0)
         : walk < 0
           ? taper
             ? w + (urban(s) && section[col] === 20 ? 1.75 : 0.5)
