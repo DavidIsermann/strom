@@ -11,7 +11,8 @@ import { tramClock } from './tramMotion'
 import { mapSound } from '../ambience/places'
 import { lamps } from './lights.json'
 import { benches, buildings, shelters, stops } from './sites.json'
-import { cars, furniture, garages, hedges, rails, waiting } from './streets.json'
+import { parkingSites } from './parkingSites'
+import { furniture, garages, hedges, rails, waiting } from './streets.json'
 import { trees } from './wood.json'
 
 function run() {
@@ -111,7 +112,7 @@ it('keeps the swept car including both overhangs clear of the whole loop and str
   }
   // Even the widest modeled trunk base (plane, 64 cm at 15 m height).
   for (const [x, z, h] of trees) check(x / 10, z / 10, Math.max(0.6, ((h / 10) * 1.16 * 0.64) / 15))
-  for (const [x, z] of cars) check(x / 10, z / 10, 2.7)
+  for (const [x, z] of parkingSites) check(x / 10, z / 10, 2.7)
   for (const [, x, z] of furniture) check(x / 10, z / 10, 2)
   for (const [x, z] of [...benches, ...stops, ...waiting]) check(x / 10, z / 10, 1.1)
   for (const [s, r] of [...shelters, ...lamps]) {

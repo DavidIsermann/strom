@@ -4,6 +4,7 @@ import { course, field } from './site.fixture'
 import { streetLife } from './streetLife'
 import { parking } from './parking'
 import { profile } from './road'
+import { parkingSites } from './parkingSites'
 import data from './streets.json'
 import { streets } from './sites.json'
 
@@ -34,7 +35,7 @@ it('keeps the riding strip and respects the direction of the mapped cross sectio
 it('leaves room for the largest vehicle and for other parked cars', () => {
   let nearest = Infinity,
     gap = Infinity
-  const boxes = data.cars.map(([a, b, yaw]) => {
+  const boxes = parkingSites.map(([a, b, yaw]) => {
     const x = a / 10,
       z = b / 10
     const u = [Math.cos(yaw), -Math.sin(yaw)],
@@ -87,7 +88,7 @@ it('bounds active street and car buffers along the loop, also with plain buildin
     (sum, m) => sum + (m instanceof InstancedMesh ? m.count : 0),
     0,
   )
-  expect(initial).toBe(2 * data.cars.length)
+  expect(initial).toBe(2 * parkingSites.length)
   let triangles = 0,
     draws = 0,
     station = 0

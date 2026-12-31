@@ -5,7 +5,7 @@ import { contactShadow, settle, suspension } from '../eichkamp/tyreContact'
 import { disposeGroup } from '../world/geometry'
 import { seeded } from '../world/path'
 import type { Field } from './field'
-import { cars as sites } from './streets.json'
+import { parkingSites } from './parkingSites'
 
 const close = 24,
   distant = 145,
@@ -20,9 +20,9 @@ export function parking(ground: Field['ground']) {
   const random = seeded(407)
   const level = (x: number, z: number) => ground(x, z) + 0.032
   const { m, dusk } = lacquer(false)
-  const shadow = contactShadow(sites.length)
+  const shadow = contactShadow(parkingSites.length)
   root.add(shadow)
-  const places = sites.map(([a, b, yaw]) => {
+  const places = parkingSites.map(([a, b, yaw]) => {
     const x = a / 10,
       z = b / 10
     const u = random(),

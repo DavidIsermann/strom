@@ -3,6 +3,7 @@ import { offset, Path } from '../world/path'
 import { lamps } from './lights.json'
 import { course, field } from './site.fixture'
 import sites from './sites.json'
+import { parkingSites } from './parkingSites'
 import data from './streets.json'
 import { clearOfTracks, shelterClearOfTracks, treeClearOfTracks, walkSections } from './trackClearance'
 import { trees } from './wood.json'
@@ -53,7 +54,7 @@ it('checks posts, signs and complete shelters including the integral seats', () 
 })
 
 it('leaves room for parked cars, fittings and the return turn on every walk', () => {
-  expect(data.cars.every((row) => clearOfTracks(point(row), Math.hypot(2.45, 1.1)))).toBe(true)
+  expect(parkingSites.every((row) => clearOfTracks(point(row), Math.hypot(2.45, 1.1)))).toBe(true)
   // Bollard, bin, post box, bike stands including handlebars, traffic signal.
   const radii = [0.07, 0.26, 0.4, 1.04, 0.47]
   expect(data.furniture.filter(([type, ...row]) => !clearOfTracks(point(row), radii[type]))).toEqual([])

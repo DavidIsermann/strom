@@ -31,6 +31,9 @@ const ends = new Map<string, XYZ[]>([
   ['2534.2,-1326.6', [join(1487)]],
   ['2375.7,-1207.5', [join(1691)]], // Both paths share node 253363730.
   ['2465.4,-1172.4', [join(1815)]], // Faunastraße at Tiergartenstraße
+  // Gerricusstraße continues from the eastern aisle past the western
+  // one to the bend by the Pillebach. Both aisle ends are OSM nodes.
+  ['6605.6,-871.9', [point(6585.4, -867.8), join(9563)]],
 ])
 
 const key = (p: XYZ) => `${p.x},${p.z}`

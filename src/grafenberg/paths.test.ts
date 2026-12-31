@@ -2,6 +2,8 @@ import { Color, Mesh, Ray, Vector3, Triangle, Group, MeshStandardMaterial } from
 import { expect, it, vi } from 'vitest'
 import { offset, Path } from '../world/path'
 import { links } from './streets.json'
+import { buildingGround } from './buildingGround'
+import { pillebach } from './parkingSites'
 import { course, field, cost } from './site.fixture'
 import { kind } from '../paderborn/life/kit'
 import { createHillRoad } from './road'
@@ -115,7 +117,7 @@ type Sample = {
   base: number
   top: number
   road: number
-  probe: 'network' | 'riding' | number
+  probe: 'network' | 'riding' | 'bay' | number
 }
 const bin = (x: number) => Math.floor(x / 4)
 const key = (i: number, j: number) => i + j * 16384
@@ -165,6 +167,7 @@ it('checks the ground, plots, frontages, side streets and riding surface along t
     [1762, 2411.6, -1153.4],
     [1785, 2422.3, -1141.9, 2378.2, -1112.1, 2375.7, -1106.3],
     [1815, 2465.4, -1172.4],
+    [9563, 6585.4, -867.8, 6605.6, -871.9],
   ]
   for (const [station, ...points] of approaches) {
     const { x, z } = course.position(station)
@@ -172,6 +175,19 @@ it('checks the ground, plots, frontages, side streets and riding surface along t
     for (let i = 0; i < points.length; i += 2) nodes.push({ x: points[i], z: points[i + 1], y: 0 })
     for (const p of new Path(nodes, false).sections(0.1))
       if (p.distance > 1) sample(new Vector3(p.x, 0, p.z))
+  }
+
+  // Check the largest body at the centre and all four corners. The
+  // mapped aisle crosses some of the rows visible in the orthophoto.
+  const ground = buildingGround(field)
+  for (const [a, b, yaw] of pillebach) {
+    const p = { x: a / 10, y: 0, z: b / 10, dx: -Math.sin(yaw), dz: -Math.cos(yaw), distance: 0 }
+    sample(new Vector3(p.x, 0, p.z), -Infinity, 'bay')
+    for (const r of [-1.1, 1.1])
+      for (const d of [-2.45, 2.45]) {
+        const { x, z } = offset(p, r, 0, d)
+        sample(new Vector3(x, 0, z), -Infinity, 'bay')
+      }
   }
 
   // Cast vertically through actual indexed faces, independently of the
@@ -282,6 +298,11 @@ it('checks the ground, plots, frontages, side streets and riding surface along t
           f.crossings++
           f.gap = Math.min(f.gap, q.top - q.p.y)
         }
+        continue
+      }
+      if (q.probe === 'bay') {
+        expect(q.base - ground(q.p.x, q.p.z)).toBeCloseTo(0.032, 3)
+        expect(q.top).toBe(-Infinity)
         continue
       }
       if (q.probe === 'riding') {

@@ -4,6 +4,7 @@ import type { Batch, P } from '../messe/geometry'
 import type { Circuit } from '../world/course'
 import { offset, Path, type Section, type XYZ } from '../world/path'
 import type { Field } from './field'
+import { crossingIsland } from './islandCrossings'
 import { terrainProjector } from './paths'
 import { profile } from './road'
 import { greenWave, signal, type SignalHead } from './signals'
@@ -213,7 +214,7 @@ export function streetLife(course: Circuit, field: Field) {
   for (const [type, ...points] of data.plots) {
     const batch = at(points[0] / 10, points[1] / 10)
     if (type === 1) {
-      island(batch, ground, points)
+      if (!crossingIsland(points)) island(batch, ground, points)
       continue
     }
     const color = type === 0 ? 0x787777 : type === 2 ? 0x889352 : 0xb4a693

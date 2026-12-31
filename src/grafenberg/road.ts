@@ -11,6 +11,7 @@ import { createField } from './field'
 import { bergischeLandstrasse, cycleCrossings, pathTint } from './landstrasse'
 import { grain } from './terrain'
 import { cycleColour, cycleDashes, moersenbroich } from './moersenbroich'
+import { crossingGrain, islandPanels } from './islandPanels'
 import { benderDrive, benderExit, paveDrive } from './bender'
 
 const panelLength = 1.75
@@ -427,6 +428,8 @@ export function createHillRoad(
         const drive = benderDrive(section[0], sign)
         const exit = benderExit(s)
         function side(span: typeof first) {
+          // No gravel shoulders across the first paved refuge on Grafenberger Allee.
+          if (s >= 3337 && s < 3347) return materials[span.kind]
           if (sign < 0 && s >= 3741 && s < 3799) return road
           if (
             followLane ||
@@ -447,6 +450,7 @@ export function createHillRoad(
         const sideA = side(first),
           sideB = side(last)
         const continuous = sideA === materials[first.kind] || sideB === materials[last.kind]
+        if (islandPanels(course, a, b, u, v, road, stones)) continue
         if (s >= 21774) moersenbroich(a, b, u, v, first, last, road, stones)
         else if (zone || exit || atCorner) {
           const inside = zone === 'island' || sign < 0 ? stones : road
@@ -730,6 +734,10 @@ export function createHillRoad(
       ),
     )
     const pavingMesh = stones.build(root, paving, 'Pflaster')
+    if (bands[from].distance < 3877 && bands[Math.min(from + 384, bands.length - 1)].distance > 2651) {
+      crossingGrain(street, 4)
+      crossingGrain(pavingMesh, 3)
+    }
     if (from + 384 >= bands.length - 1) {
       cycleColour(street, 'asphalt')
       cycleColour(pavingMesh, 'paving')

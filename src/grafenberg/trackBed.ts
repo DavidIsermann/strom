@@ -4,6 +4,7 @@ import { offset } from '../world/path'
 import type { Field } from './field'
 import { PathSurface, terrainProjector } from './paths'
 import { flachsmarkt } from './flachsmarkt'
+import { islandCrossings } from './islandCrossings'
 import { tramFork } from './tramFork'
 
 // Floated centre lines in streets.json run alongside the cycleway at the
@@ -16,8 +17,8 @@ const shoulders = [
     [3775, 8.5],
     [3790, 8.1],
     [3815, 8.1],
+    // The projected crossing takes over where the two tracks curve away.
     [3825, 7.3],
-    [3832, 5.1],
   ],
   [
     [8375, 3.8],
@@ -75,9 +76,11 @@ export function trackBed(
   }
   const tracks = bed.build(road.root, road.asphalt, 'Gleisbett')
   if (!road.junction) return tracks
+  const crossings = islandCrossings(project, road.root, road.asphalt, road.junction.paving)
   const square = stones.build(road.root, road.junction.paving, 'Neusser Tor')
   return (x: number, z: number) => {
     tracks?.(x, z)
     square?.(x, z)
+    for (const update of crossings) update(x, z)
   }
 }

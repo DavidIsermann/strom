@@ -8,6 +8,7 @@ import { lamps } from './lights.json'
 import { water } from './ponds.json'
 import { profile } from './road'
 import sites from './sites.json'
+import { parkingSites } from './parkingSites'
 import data from './streets.json'
 import { trees } from './wood.json'
 
@@ -166,7 +167,7 @@ export function patches(course: Circuit, { grid }: Field) {
   }
   for (const [x, z] of [...sites.stops, ...sites.benches, ...data.waiting]) block(x / 10, z / 10, 1.3)
   for (const [type, x, z] of data.furniture) block(x / 10, z / 10, type === 3 ? 1.4 : 0.6)
-  for (const [x, z] of data.cars) block(x / 10, z / 10, 3)
+  for (const [x, z] of parkingSites) block(x / 10, z / 10, 3)
   function reserve(s: number, r: number, width: number) {
     const { x, z } = offset(course.at(s), r)
     block(x, z, width)
