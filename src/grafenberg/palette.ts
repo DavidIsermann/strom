@@ -3,7 +3,8 @@ import type { BufferGeometry } from 'three'
 /** TWN1 splits surfaces at every seam in the atlas. Recover adjoining
  * faces from oppositely wound edges in space, never from a shared point.
  * Ignore ambiguous edges (e.g. at party walls) and coincident back faces. */
-function shells({ attributes: { position: p, normal: n } }: BufferGeometry) {
+export function shells({ attributes: { position: p, normal: n } }: BufferGeometry) {
+  const adjacent = new Int32Array(p.count).fill(-1)
   const parent = new Int32Array(p.count / 3)
   function find(i: number): number {
     while (parent[i] !== i) {
@@ -35,29 +36,37 @@ function shells({ attributes: { position: p, normal: n } }: BufferGeometry) {
       const b = vertex(j)
       const key = Math.min(a, b) * p.count + Math.max(a, b)
       const first = edges.get(key)
-      // Signed triangle index, 1-based. Pair only the first two faces.
-      if (first === undefined) edges.set(key, (a < b ? 1 : -1) * (i + 1))
+      // Signed start of the directed edge, 1-based. Pair only the first two faces.
+      const start = j === i ? i + 2 : j - 1
+      if (first === undefined) edges.set(key, (a < b ? 1 : -1) * (start + 1))
       else if (first !== 0) {
         edges.set(key, 0)
         const k = Math.abs(first) - 1
         if (
           first > 0 !== a < b &&
           n.getX(i) * n.getX(k) + n.getY(i) * n.getY(k) + n.getZ(i) * n.getZ(k) > -0.98
-        )
-          parent[find(i / 3)] = find(k / 3)
+        ) {
+          parent[find(i / 3)] = find(Math.floor(k / 3))
+          adjacent[start] = k
+          adjacent[k] = start
+        }
       }
       a = b
     }
   }
-  return (i: number) => find(i / 3)
+  return { adjacent, group: (i: number) => find(i / 3) }
 }
 
 // Use interior samples to avoid picking up the next photograph at a seam.
 // Weight by photographed area and brightness so an occluded return cannot
 // turn a pale plaster house into a brick building. Roofs vote separately.
-export function palette(g: BufferGeometry, pixels: Uint8ClampedArray, size: number) {
+export function palette(
+  g: BufferGeometry,
+  pixels: Uint8ClampedArray,
+  size: number,
+  group = shells(g).group,
+) {
   const { uv, normal: n } = g.attributes
-  const group = shells(g)
   const hues = new Map<number, { r: number; g: number; b: number; weight: number }>()
   const key = (i: number) => group(i) * 2 + Number(Math.abs(n.getY(i)) > 0.015)
   for (let i = 0; i < n.count; i += 3) {

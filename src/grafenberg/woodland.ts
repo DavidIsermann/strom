@@ -3,6 +3,8 @@ import { approachTrees } from '../wolfsaap/pastures'
 import { surface } from './groundContact'
 import { treeClearOfTracks } from './trackClearance'
 import { growTrees } from '../grunewald'
+import { model, species } from '../grunewald/growth'
+import { specimen } from '../grunewald/render'
 import type { Tree } from '../grunewald/plan'
 import { createTrees, placement, type Plant } from '../trees'
 import { grow } from '../trees/forms'
@@ -78,6 +80,15 @@ export function plan(field: Field) {
   const contact = surface(field)
   const terrain = buildingGround(field)
   const feet = { plane: roots(0), poplar: roots(2) }
+  const models = species.map((_, i) => model(i))
+  const buttresses = models.map(({ limbs, height }) =>
+    limbs
+      .filter(({ sides }) => sides === 6)
+      .map(({ path }) => {
+        const tip = path[path.length - 1]
+        return [tip.x / height, tip.z / height]
+      }),
+  )
   const forest: Tree[] = []
   const open: Plant[] = []
   const stems: Site[] = []
@@ -110,7 +121,14 @@ export function plan(field: Field) {
     // for the downhill side of the trunk footprint as well.
     const { y, dx, dz } = contact(x, z)
     const drop = Math.min(0.48, 0.5 * diameter * Math.hypot(dx, dz))
-    forest.push({ x, z, y: Math.min(ground(x, z), y - drop), species: 'L', height, diameter })
+    const tree: Tree = { x, z, y: Math.min(ground(x, z), y - drop), species: 'L', height, diameter }
+    // The six buttresses run well beyond the stem. Keep their open ends
+    // under the actual terrain triangles even when a rib crosses a crease.
+    const { variant, c, s } = specimen(tree, models)
+    // Leave 5 cm of the renderer's 12 cm allowance below each tip.
+    for (const [u, v] of buttresses[variant])
+      tree.y = Math.min(tree.y, terrain(x + u * c + v * s, z - u * s + v * c) + 0.07)
+    forest.push(tree)
   })
   return { forest, open }
 }
@@ -120,7 +138,7 @@ export async function woodland(field: Field, signal?: AbortSignal): Promise<Stag
   const { ground } = field
   const { forest, open } = plan(field)
   for (const [x, z, height] of shrubs) open.push({ x, z, height, y: ground(x, z) - 0.16, kind: 'bush' })
-  const stand = await growTrees(forest, signal)
+  const stand = await growTrees(forest, signal, { solidWood: true })
   stand.root.name = 'Grafenberg · Laubwald'
   open.push(...approachTrees(ground), ...gallberg(ground))
   const avenues = createTrees(open)

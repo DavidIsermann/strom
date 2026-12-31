@@ -2,6 +2,7 @@ import { buildingGround } from '../grafenberg/buildingGround'
 import type { Field } from '../grafenberg/field'
 import { avenue, avenueDetails } from '../grafenberg/avenue'
 import { courses, sampleAtlas, elevations as finishSurface } from '../grafenberg/elevations'
+import { displays, displayShader } from '../grafenberg/displays'
 import { staufen, bender, type Front } from '../grafenberg/facades'
 import { benderGables, hillside } from '../grafenberg/facadeGables'
 import { pitch } from './roof'
@@ -72,7 +73,7 @@ const elevations: Elevation[] = [
 
 function facade(
   w: Wall,
-  [, base, top, color, floors, count, display, ground = base, ridge]: Elevation,
+  [edge, base, top, color, floors, count, display, ground = base, ridge]: Elevation,
   historic: boolean,
 ) {
   if (ridge) pitch(w, top, ...ridge)
@@ -86,12 +87,17 @@ function facade(
   for (let f = 0; f < floors; f++) {
     const y = ground + high * f
     if (!f && display) {
+      const { trim, kind, fascia } = displays.get(edge[0]) ?? {
+        trim: zinc,
+        kind: shop,
+        fascia: stone ? 0x4f645d : shell,
+      }
       const width = w.width / display
       for (let k = 0; k < display; k++) {
         const x = width * (k + 0.5)
-        w.window(x, y + 0.31, width - 0.43, high - 0.88, zinc, shop)
+        w.window(x, y + 0.31, width - 0.43, high - 0.88, trim, kind)
       }
-      w.ledge(0, w.width, y + high - 0.54, y + high - 0.15, 0, 0.39, stone ? 0x4f645d : shell)
+      w.ledge(0, w.width, y + high - 0.54, y + high - 0.15, 0, 0.39, fascia)
       w.ledge(0, w.width, y + high - 0.18, y + high - 0.05, 0, 0.62, zinc)
       continue
     }
@@ -138,6 +144,7 @@ export const oldTown: Street = {
   name: 'Grafenberg · Fassadenrelief',
   reveal: 0.075,
   compactNormals: true,
+  displayShader,
   // Cull each neighbourhood independently, including in the shadow pass.
   walls: [
     [...rowHouses(elevations, true), ...gable],
@@ -154,7 +161,7 @@ export function streetFacades(field: Field): Street {
     finish(meshes, material, dusk) {
       const ground = buildingGround(field)
       const pixels = sampleAtlas(material)
-      for (const m of meshes) courses(m.geometry, pixels, ground)
+      for (const m of meshes) courses(m.geometry, pixels, ground, field.ground)
       finishSurface(material, dusk)
     },
   }

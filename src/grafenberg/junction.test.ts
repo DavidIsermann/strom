@@ -1,9 +1,10 @@
 import { Mesh, Raycaster, Triangle, Vector3 } from 'three'
 import { expect, it, vi } from 'vitest'
-import { offset } from '../world/path'
+import { offset, Path } from '../world/path'
 import { createHillRoad } from './road'
 import { course, field } from './site.fixture'
 import { streets } from './sites.json'
+import { furniture } from './streets.json'
 import { district } from './town'
 
 vi.mock('../pack', () => ({ baseOnly: true }))
@@ -45,10 +46,10 @@ it('joins the four arms and marks the oblique crossings at the top of Bergische 
   ])
     expect(hits(x, z)[0]?.object.name, [x, z].join()).toBe('Knittkuhler Straße · Inseln')
   for (const [x, z] of [
-    [7515.933, -3137.743],
-    [7519.74, -3138.537],
-    [7513.169, -3157.374],
-    [7515.259, -3159.935],
+    [7510.354, -3137.198],
+    [7515.822, -3137.557],
+    [7515.596, -3154.392],
+    [7519.67, -3157.345],
     [7524.129, -3158.358],
     [7523.726, -3155.011],
     [7521.736, -3137.444],
@@ -59,7 +60,23 @@ it('joins the four arms and marks the oblique crossings at the top of Bergische 
     [7543.773, -3162.528],
   ])
     expect(hits(x, z)[0]?.object.name, [x, z].join()).toBe('Knittkuhler Straße · Markierungen')
-  for (let s = 13333; s < 13389; s += 1) {
+  // Both north-arm stop bars remain, with the opposing signal on the
+  // refuge between them. Check the actual site, including the head radius.
+  for (const [x, z] of [
+    [7521.138, -3161.056],
+    [7528.343, -3162.348],
+  ])
+    expect(hits(x, z)[0]?.object.name).toBe('Knittkuhler Straße · Markierungen')
+  const [, east, south] = furniture.find(
+    ([type, x, z]) => type === 4 && Math.hypot(x / 10 - 7526, z / 10 + 3162) < 1,
+  )!
+  for (let i = 0; i < 8; i++) {
+    const angle = (i * Math.PI) / 4
+    const base = hits(east / 10 + 0.47 * Math.cos(angle), south / 10 + 0.47 * Math.sin(angle))
+    expect(base[0]?.object.name).toBe('Knittkuhler Straße · Inseln')
+    expect(base.some((hit) => hit.object.name.endsWith('Markierungen'))).toBe(false)
+  }
+  for (let s = 13333; s < 13416; s++) {
     const a = course.ride(s, 3.8)
     for (const side of [-1.95, 0, 1.95]) {
       const q = offset(a, side)
@@ -68,14 +85,43 @@ it('joins the four arms and marks the oblique crossings at the top of Bergische 
       expect(top.object.name, [s, side].join()).toMatch(/Asphalt|Knittkuhler Straße · Markierungen/)
     }
   }
-  // Project through the actual meshes, including the path ribbons underneath.
-  // Sample every fifth triangle, skipping tiny slivers at grid corners.
+  // No grass slivers between the slip lane and the continuing road.
+  // On the left the gravel verge starts cleanly at the end of the bend.
+  for (let s = 13389; s <= 13408; s++) {
+    const a = course.ride(s, 3.8)
+    const left = offset(a, -2.25)
+    expect(hits(left.x, left.z)[0]?.object.name, String(s)).toBe('Bankett')
+    for (const side of [3, 4, 5, 6]) {
+      const q = offset(a, side)
+      expect(hits(q.x, q.z)[0]?.object.name, [s, side].join()).toMatch(/Asphalt|Markierungen|Inseln/)
+    }
+  }
+  // The footway ends before the narrow grass median opens up.
+  const link = offset(course.ride(13410, 3.8), 3.5)
+  const grass = offset(course.ride(13417, 3.8), 3.5)
+  expect(hits(link.x, link.z)[0]?.object.name).toBe('Knittkuhler Straße · Inseln')
+  expect(hits(grass.x, grass.z)).toHaveLength(0)
+
   const parts = meshes.filter((m) => m.name.startsWith('Knittkuhler Straße'))
   const paint = parts.find((m) => m.name.endsWith('Markierungen'))!
   const {
     index,
     attributes: { position },
   } = paint.geometry
+  // Check every paint vertex against the actual wheel curve. A single
+  // metre between rays can otherwise miss a dash or a diagonal stop bar.
+  const turn = new Path(
+    Array.from({ length: 101 }, (_, i) => course.ride(13330 + i / 2, 3.8)),
+    false,
+  )
+  let clearance = Infinity
+  for (let i = 0; i < position.count; i++) {
+    const p = { x: position.getX(i), z: position.getZ(i) }
+    clearance = Math.min(clearance, turn.project(p).separation)
+  }
+  expect(clearance).toBeGreaterThan(1.75)
+  // Project through the actual meshes, including the path ribbons underneath.
+  // Sample every fifth triangle, skipping tiny slivers at grid corners.
   const tri = new Triangle(),
     q = new Vector3()
   const layers = meshes.filter((m) => m !== paint)

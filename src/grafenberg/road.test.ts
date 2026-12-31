@@ -85,10 +85,88 @@ it('changes material at the same stations as the tyres and carries crossings to 
     for (const side of [-3, 3]) expect(material(s, side), [s, side].join()).toBe('Pflaster')
   for (const s of [3368, 7924, 8004, 9205, 9217, 21999])
     for (const side of [-3, 3]) expect(material(s, side), [s, side].join()).toBe('Asphalt')
+  // No pavement across the six carriageways rejoined near Zoopark.
+  for (const [station, side] of [
+    [639, -3.6],
+    [765, 3],
+    [985, -3.6],
+    [1293, -3.4],
+    [1781, 3],
+    [1819, -3.6],
+  ])
+    expect(material(station, side), String(station)).toBe('Asphalt')
+  // The crossing widens towards the right as the rider leaves the path.
+  // The paved island beyond it has asphalt on both sides, down to the
+  // near rail (OSM track axis about 2.9 m left of the riding line).
+  expect(material(3756.5, -1.5)).toBe('Asphalt')
+  expect(material(3756.5, 1.5)).toBe('Pflaster')
+  expect(material(3759, 2.8)).toBe('Pflaster')
+  expect(material(3763, 2.8)).toBe('Asphalt')
+  for (const side of [-1, 1]) {
+    expect(material(3766, side * 0.25)).toBe('Pflaster')
+    expect(material(3766, side * 1.5)).toBe('Asphalt')
+    for (const s of [3768, 3773, 3780, 3790, 3798]) {
+      expect(material(s, side * 0.8)).toBe('Pflaster')
+      expect(material(s, side * 2.1), [s, side].join()).toBe('Asphalt')
+      expect(material(s, side * 3.4), [s, side].join()).toBe('Asphalt')
+    }
+  }
+  // Crossing the end of the platform is diagonal. The right edge is
+  // still paved when the centre has already returned to the rails.
+  expect(material(8463, 0.2)).toBe('Asphalt')
+  expect(material(8463, 1.5)).toBe('Pflaster')
+  expect(material(8465, 3)).toBe('Pflaster')
+  expect(material(8467, 3)).toBe('Asphalt')
+  // A diagonal crossing the seam between the level lane and the
+  // shoulder must not leave a second sliver of asphalt beyond paving.
+  for (const s of [3757.9, 3760, 8461.55, 8465]) {
+    const row = [-1, -0.2, 0, 0.5, 1.25, 1.8, 1.95, 2.12, 2.25, 2.6, 3.5].map((r) => material(s, r))
+    expect(row.lastIndexOf('Asphalt')).toBe(row.indexOf('Pflaster') - 1)
+  }
+  expect(material(8450, -1)).toBe('Asphalt')
   // Adjacent carriageways at the two tram stops stay separate.
   for (const s of [8420, 8665, 8700, 11478]) {
     expect(material(s, -3)).toBe('Asphalt')
     expect(material(s, 3)).toBe('Pflaster')
+  }
+  road.dispose()
+})
+
+it('separates the path along Knittkuhler Straße and opens the strip at mapped crossings', () => {
+  const road = createHillRoad(course, undefined, field.ground)
+  const ray = new Raycaster()
+  ray.ray.direction.set(0, -1, 0)
+  const grass = road.root.children.filter((m) => m.name === 'Trennstreifen')
+  function divider(station: number, side: number) {
+    const p = offset(course.at(station, 3.8), side)
+    ray.ray.origin.set(p.x, p.y + 1, p.z)
+    return ray.intersectObjects(grass).length > 0
+  }
+  for (const s of [13480, 13620, 13800, 14100, 14220, 14600, 14850]) {
+    expect(divider(s, 2.32)).toBe(true)
+    expect(divider(s, 1.98)).toBe(false)
+  }
+  for (const s of [13530, 13765, 14150, 14476, 14700]) expect(divider(s, 2.32)).toBe(false)
+  road.dispose()
+})
+
+it('keeps the cycle path straight and marks both longitudinal edges across the five driveways', () => {
+  const road = createHillRoad(course, undefined, field.ground)
+  const ray = new Raycaster()
+  ray.ray.direction.set(0, -1, 0)
+  function top(s: number, side: number) {
+    const p = offset(course.at(s, 3.8), side)
+    ray.ray.origin.set(p.x, p.y + 1, p.z)
+    return ray.intersectObject(road.root)[0]?.object.name
+  }
+  for (const s of [3593, 3607, 3629, 3638, 3647]) {
+    for (const side of [-4.25, 4.25]) expect(top(s, side)).toBeUndefined()
+    for (const side of [-3.6, -0.7, 1.5, 3.6]) expect(top(s, side)).toBe('Pflaster')
+    for (const side of [-1.45, 0.05]) {
+      expect(top(s + 0.12, side)).toBe('Markierungen')
+      expect(top(s + 0.38, side)).toBe('Pflaster')
+    }
+    expect(top(s + 1.52, -0.7)).toBe('Pflaster')
   }
   road.dispose()
 })

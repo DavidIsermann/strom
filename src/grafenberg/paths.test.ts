@@ -70,12 +70,12 @@ type Sample = {
   base: number
   top: number
   road: number
-  probe: 'network' | 'riding' | 'frontage'
+  probe: 'network' | 'riding' | number
 }
 const bin = (x: number) => Math.floor(x / 4)
 const key = (i: number, j: number) => i + j * 16384
 
-it('checks every projected triangle against the assembled ground, lawns, paved frontages and asphalt', async () => {
+it('checks the ground, plots, frontages, side streets and riding surface along the loop', async () => {
   const town = await network()
   const cells = new Map<number, Sample[]>()
   function sample(p: Vector3, top = -Infinity, probe: Sample['probe'] = 'network') {
@@ -102,29 +102,81 @@ it('checks every projected triangle against the assembled ground, lawns, paved f
     }
   }
 
+  // Follow the mapped branches from the original node to the riding
+  // strip, including the legs omitted when only part of a way was ridden.
+  const approaches = [
+    [636, 2313.8, -1892.6],
+    [765, 2308.7, -1755.1, 2270.4, -1750.6],
+    [983, 2541.1, -1763],
+    [1292, 2658.9, -1470.9],
+    [1364, 2612.2, -1420.1],
+    [1375, 2610.3, -1401.1, 2612.3, -1396.2, 2612.6, -1392.2],
+    [1437, 2549.3, -1381.9],
+    [1487, 2534.2, -1326.6],
+    [1619, 2439.4, -1251.6],
+    [1691, 2375.7, -1207.5],
+    [1738, 2385.5, -1158.2, 2390.1, -1140.7],
+    [1762, 2401.8, -1147.2, 2390.1, -1140.7],
+    [1762, 2411.6, -1153.4],
+    [1785, 2422.3, -1141.9, 2378.2, -1112.1, 2375.7, -1106.3],
+    [1815, 2465.4, -1172.4],
+  ]
+  for (const [station, ...points] of approaches) {
+    const { x, z } = course.position(station)
+    const nodes = [{ x, z, y: 0 }]
+    for (let i = 0; i < points.length; i += 2) nodes.push({ x: points[i], z: points[i + 1], y: 0 })
+    for (const p of new Path(nodes, false).sections(0.1))
+      if (p.distance > 1) sample(new Vector3(p.x, 0, p.z))
+  }
+
   // Cast vertically through actual indexed faces, independently of the
   // projection algorithm. Only compare faces and probes sharing a 4 m cell.
   const ray = new Ray(new Vector3(), new Vector3(0, -1, 0)),
     hit = new Vector3()
 
-  // The slabs on raised islands and squares have their own colours.
-  const paving = Math.round(new Color(0xb1a696).r * 255)
+  // Identify each finish independently. Raised traffic islands intentionally
+  // sit above the asphalt and are not part of this stack.
+  const finishes = [
+    [kind.lawn, 0x889352, 0.024],
+    [kind.lawn, 0x87964e, 0.029],
+    [kind.slabs, 0xb1a696, 0.029],
+    [kind.matt, 0x787777, 0.032],
+    [kind.slabs, 0xb4a693, 0.036],
+  ].map(([material, hex, lift]) => ({
+    material,
+    color: new Color(hex).toArray().map((v) => Math.round(v * 255)),
+    lift,
+    count: 0,
+    crossings: 0,
+    low: Infinity,
+    high: -Infinity,
+    gap: Infinity,
+  }))
   function scan(root: Group, layer: 'base' | 'road' | 'top') {
     for (const mesh of root.children) {
       if (!(mesh instanceof Mesh)) continue
       const surface = mesh.geometry.attributes.surface
       if (layer === 'base' && !surface && mesh.name !== 'Grafenberger Wald und Düsseltal') continue
-      if (layer === 'road' && mesh.name !== 'Asphalt') continue
+      if (layer === 'road' && !['Asphalt', 'Pflaster', 'Bankett'].includes(mesh.name)) continue
       const color = mesh.geometry.attributes.color
       faces(mesh, (face, vertex) => {
         const { a, b, c } = face
-        if (surface && surface.getZ(vertex) !== kind.lawn) {
-          if (surface.getZ(vertex) !== kind.slabs || color.array[vertex * 3] !== paving) return
+        // Skirts close the pavement and gravel shoulders down into the
+        // terrain. Only their top panels have to clear the network.
+        if (layer === 'road' && color.getX(vertex) < 0.7) return
+        if (surface) {
+          const index = finishes.findIndex(
+            (f) =>
+              f.material === surface.getZ(vertex) &&
+              f.color.every((v, i) => color.array[vertex * 3 + i] === v),
+          )
+          if (index < 0) return
           // Sample the actual paving in the opposite direction too. Road
           // centroids alone can miss a partially covered driveway.
           const p = face.getMidpoint(new Vector3())
-          sample(p, -Infinity, 'frontage')
-          for (const corner of [a, b, c]) sample(p.clone().lerp(corner, 0.4), -Infinity, 'frontage')
+          sample(p, -Infinity, index)
+          if (surface.getZ(vertex) !== kind.lawn)
+            for (const corner of [a, b, c]) sample(p.clone().lerp(corner, 0.4), -Infinity, index)
         }
         const x1 = bin(Math.max(a.x, b.x, c.x)),
           z1 = bin(Math.max(a.z, b.z, c.z))
@@ -133,7 +185,11 @@ it('checks every projected triangle against the assembled ground, lawns, paved f
             const probes = cells.get(key(i, j))
             if (!probes) continue
             for (const q of probes) {
-              if (q.probe === 'frontage' && mesh.name !== 'Nebenstraßen') continue
+              if (
+                typeof q.probe === 'number' &&
+                (surface || layer === 'road' || (layer === 'top' && mesh.name !== 'Nebenstraßen'))
+              )
+                continue
               ray.origin.set(q.p.x, 200, q.p.z)
               if (ray.intersectTriangle(a, b, c, false, hit))
                 q[layer] = layer === 'road' ? Math.min(q.road, hit.y) : Math.max(q[layer], hit.y)
@@ -142,12 +198,12 @@ it('checks every projected triangle against the assembled ground, lawns, paved f
       })
     }
   }
-  const land = await landscape(field, step)
-  scan(land.root, 'base')
-  land.dispose()
   const life = streetLife(course, field)
   scan(life.root, 'base')
   life.dispose()
+  const land = await landscape(field, step)
+  scan(land.root, 'base')
+  land.dispose()
   const road = createHillRoad(course, undefined, field.ground)
   scan(road.root, 'road')
   road.dispose()
@@ -166,17 +222,20 @@ it('checks every projected triangle against the assembled ground, lawns, paved f
     margin = Infinity,
     clearance = Infinity,
     crossings = 0,
-    paved = 0,
-    pavingGap = Infinity,
     covered = 0,
     missing = 0,
     samples = 0
   for (const probes of cells.values())
     for (const q of probes) {
-      if (q.probe === 'frontage') {
+      if (typeof q.probe === 'number') {
+        const f = finishes[q.probe]
+        f.count++
+        const h = q.p.y - q.base
+        f.low = Math.min(f.low, h)
+        f.high = Math.max(f.high, h)
         if (Number.isFinite(q.top)) {
-          paved++
-          pavingGap = Math.min(pavingGap, q.top - q.p.y)
+          f.crossings++
+          f.gap = Math.min(f.gap, q.top - q.p.y)
         }
         continue
       }
@@ -198,9 +257,18 @@ it('checks every projected triangle against the assembled ground, lawns, paved f
       if (Number.isFinite(q.road)) covered++
       margin = Math.min(margin, q.road - q.top)
     }
-  console.info({ low, high, margin, covered, missing, samples, clearance, crossings, paved, pavingGap })
-  expect(paved).toBeGreaterThan(2000)
-  expect(pavingGap).toBeGreaterThan(0.005)
+  console.info({ low, high, margin, covered, missing, samples, clearance, crossings, finishes })
+  for (const f of finishes) {
+    expect(f.count).toBeGreaterThan(1000)
+    expect(f.crossings).toBeGreaterThan(0)
+    expect(f.low).toBeGreaterThan(f.lift - 0.001)
+    expect(f.high).toBeLessThan(f.lift + 0.001)
+    expect(f.gap).toBeGreaterThan(0.005)
+  }
+  // The mapped squares, parking and paved yards must all intersect
+  // enough actual asphalt to exercise the reverse coverage check.
+  for (const f of finishes.filter((f) => f.material !== kind.lawn))
+    expect(f.crossings).toBeGreaterThan(2000)
   expect(crossings).toBeGreaterThan(1000)
   expect(clearance).toBeGreaterThan(0.025)
   expect(missing).toBe(0)

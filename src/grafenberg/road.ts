@@ -4,11 +4,13 @@ import { lamps as lights } from './lights.json'
 import { surfaceAt } from '../grafenberg-course'
 import { surfaces } from '../grafenberg-course/route.json'
 import type { Circuit } from '../world/course'
-import { bakedSurface, disposeGroup, StreetObjects, Surface } from '../world/geometry'
+import { bakedSurface, bakedVariants, disposeGroup, StreetObjects, Surface } from '../world/geometry'
 import { clamp, mix, offset, type XYZ } from '../world/path'
 import { sections, crossings } from './streets.json'
 import { createField } from './field'
+import { bergischeLandstrasse } from './landstrasse'
 import { grain } from './terrain'
+import { benderDrive, benderExit, paveDrive } from './bender'
 
 const panelLength = 1.75
 // Same single-carriageway limit as tools/grafenberg/streets.py. Longer
@@ -21,9 +23,30 @@ function parallelLane(s: number) {
   return Math.max(0, Math.min(1, (s - 11424) / 10, (11507 - s) / 10))
 }
 
+// Five driveway crossings before Irmgardstraße. The paved path
+// keeps its width through them (DOP 348/5678, OSM way 1274371778).
+const atDriveways = (s: number) => s >= 3591 && s < 3650
+
 // Flush right edge alongside the Benderstraße tram stops.
 const atStop = (s: number, sign: number) =>
-  sign > 0 && ((s >= 8383 && s < 8468) || (s >= 8651 && s < 8728))
+  sign > 0 && ((s >= 8383 && s < 8468) || (s >= 8651 && s < 8728) || benderExit(s))
+
+// Grass between the shared path and Knittkuhler Straße. Breaks and
+// changes in width from the NRW orthophoto, in metres along the course.
+// A four-metre clear path displaces the strip outwards from its true axis.
+const dividers = [
+  [13431, 13525, 0.94],
+  [13534, 13758, 1.06],
+  [13773, 14128, 1.03],
+  [14160, 14331, 0.86],
+  [14572, 14687, 0.76],
+  [14712, 15020, 0.64],
+]
+function dividerWidth(s: number) {
+  for (const [from, to, width] of dividers)
+    if (s >= from && s <= to) return width * clamp(Math.min(s - from, to - s) / 3, 0, 1)
+  return 0
+}
 
 function urban(s: number) {
   return (
@@ -45,11 +68,30 @@ export function profile(station: number) {
     if (sections[mid][0] <= station) lo = mid
     else hi = mid
   }
+  if (atDriveways(station)) return [3591, 20, 20, 0, 0, 0]
   // DOP 349/5678: the two narrow driveways do not interrupt the
   // pavement on the opposite side. Keep the kerb clear of both tracks.
+  // The mapped kerb is straight through the approach, with room for
+  // parked cars. Ease into its full width over the preceding block.
+  if (station >= 8316 && station < 8339) {
+    const t = (station - 8316) / 23
+    return [8316, 39, mix(24, 36, t * t * (3 - 2 * t)), 17, 17, 0]
+  }
   if (station >= 8339 && station < 8374)
     return [8339, 39, 36, 17, station >= 8346 && station < 8355 ? -1 : 17, 0]
-  return sections[lo]
+  // The rounded corners cut inside the mapped junctions in parkJunctions.
+  // Lower just the entering side across the projected carriageway.
+  const row = sections[lo]
+  if (
+    (station >= 635 && station < 643) ||
+    (station >= 982 && station < 990) ||
+    (station >= 1289 && station < 1297) ||
+    (station >= 1815 && station < 1823)
+  )
+    return [row[0], row[1], row[2], -1, row[4], row[5]]
+  if ((station >= 762 && station < 770) || (station >= 1776 && station < 1786))
+    return [row[0], row[1], row[2], row[3], -1, row[5]]
+  return row
 }
 
 // The opposite edge may change several times beside a single entrance.
@@ -82,6 +124,25 @@ function surfaceRuns(course: Circuit) {
       kinds[i + 1] === 'paving'
     return { from, to, kind, join: island || crossing }
   })
+}
+
+// On the light paths in the park and at the edge of the forest the
+// orthophoto shows little contrast at changes of surface. Approximate
+// fine gravel carried across the seam with vertex colour. This keeps the
+// grain, normals and tyre sound, with no second layer over the road.
+function pathDust(mesh: T.Mesh | undefined, seams: number[]) {
+  if (!mesh || !seams.length) return
+  const uv = mesh.geometry.getAttribute('uv')
+  const color = mesh.geometry.getAttribute('color')
+  for (let i = 0; i < uv.count; i++) {
+    const s = uv.getY(i) * 4
+    let amount = 0
+    for (const seam of seams) amount = Math.max(amount, 1 - Math.abs(s - seam) / 9)
+    if (!amount) continue
+    const base = color.getX(i)
+    const dust = base * amount
+    color.setXYZ(i, base + 4.9 * dust, base + 4.1 * dust, base + 2.5 * dust)
+  }
 }
 
 function between(a: XYZ, b: XYZ, t: number) {
@@ -130,7 +191,7 @@ export function createHillRoad(
 ) {
   const root = new T.Group()
   root.name = 'Grafenberg · Fahrbahn'
-  const asphalt = bakedSurface('asphalt', 0.23, manager, 0xc3c5c6)
+  const [asphalt, oxide] = bakedVariants('asphalt', manager, [0.23, 0xc3c5c6], [0.23, 0xff9184])
   const paving = bakedSurface('setts', 0.25, manager, 0xddd5ce)
   const gravel = new T.MeshStandardMaterial({
     color: 0xb1a68b,
@@ -138,11 +199,22 @@ export function createHillRoad(
     side: T.DoubleSide,
     vertexColors: true,
   })
+  const grass = new T.MeshStandardMaterial({
+    color: 0x798249,
+    map: grain(351, 0.78),
+    side: T.DoubleSide,
+    vertexColors: true,
+    roughness: 1,
+  })
   const edge = new T.MeshStandardMaterial({ color: 0xeee9d9, side: T.DoubleSide, roughness: 0.9 })
-  for (const mat of [asphalt, paving, gravel, edge]) mat.userData.roadLight = true
-  // The posts start exactly at each surveyed end. Split the strip there too,
-  // so even the first and last post of a bridge stand on its deck.
+  for (const mat of [asphalt, oxide, paving, gravel, edge]) mat.userData.roadLight = true
   const bands = course.sections(panelLength, 3.8)
+  const runs = surfaceRuns(course)
+  const corner = runs.find(({ from, kind }) => from >= 9174 && from < 9203 && kind === 'paving')!
+  // Put a full cross section at each end of the oblique kerb. Otherwise
+  // a panel straddling the tyre seam leaves a point on the opposite side.
+  for (const s of [corner.from, corner.to])
+    bands[Math.round((s * (bands.length - 1)) / course.length)] = course.at(s, 3.8)
   const kerb = new T.MeshStandardMaterial({
     color: 0xbeb9ac,
     roughness: 0.94,
@@ -150,6 +222,7 @@ export function createHillRoad(
     vertexColors: true,
   })
   kerb.userData.roadLight = true
+  // Split at the bridge ends so the first and last posts stand on the deck.
   for (const { from, to } of course.geography.spans) bands.push(course.at(from, 3.8), course.at(to, 3.8))
   bands.sort((a, b) => a.distance - b.distance)
   // One shared cross section per seam, including seams between draw calls.
@@ -195,7 +268,9 @@ export function createHillRoad(
             : Math.max(4.65, w + 0.5)
           : w + (walk || (urban(s) && section[col] === 20 ? 1.75 : 0.5))
       const along = sign < 0 ? parallelLane(s) : 0
-      const outer = sign * mix(mix(width, 6.1, along), 3.8, deck)
+      // Lower the paving through the entrance without pinching its edges.
+      const drive = benderDrive(before[0], sign) || benderDrive(after[0], sign)
+      const outer = sign * (drive ? w + 1.7 : mix(mix(width, 6.1, along), 3.8, deck))
       const edge = offset(p, outer)
       // Keep flush crossings above the 54 mm footpath layer, even
       // along the low side of a cambered road.
@@ -204,19 +279,40 @@ export function createHillRoad(
           ? ground(edge.x, edge.z) + 0.061
           : raised
             ? Math.max(p.y, ground(edge.x, edge.z) + 0.12)
-            : p.y - 0.065
+            : p.y - 0.059
       edge.y = mix(mix(y, ground(edge.x, edge.z) + 0.058, along), p.y, deck)
-      return { r, h, top, outer, edge, deck }
+      return { r, h, top, outer, edge, deck, driveEnd: !!drive && before !== after }
     })
   })
   const crossing = new Surface(4)
   const drives = [entrances(3), entrances(4)]
-  const runs = surfaceRuns(course)
+  const platform = runs.find(({ from, kind }) => from >= 8383 && from < 8468 && kind === 'paving')!
+  const approach = runs.find(({ from, kind }) => from >= 3755 && from < 3760 && kind === 'asphalt')!
+  // Signed distance to the material boundary, measured outwards on
+  // either half of the road. At Staufenplatz we cross the carriageway
+  // obliquely, then enter an island between the tracks and the street.
+  function boundary(s: number, sign: number, zone: 'crossing' | 'island' | 'platform') {
+    if (zone === 'crossing') return sign * (s - approach.from) * 0.75
+    if (zone === 'island') return Math.min(2, (s - approach.to) * 0.48)
+    // At Benderstraße the path merges back into the street. Carry the
+    // diagonal through the shoulder before the mouth of Ikenstraße.
+    const gap = Math.max(platform.from - s, s - platform.to)
+    return sign * Math.max(-0.65, gap * 0.3, (gap - 2) * 1.05)
+  }
+  const seams = runs
+    .filter(
+      ({ from, kind }, i) =>
+        i > 0 &&
+        ((from > 1280 && from < 1780) || (from > 18280 && from < 18510)) &&
+        (kind === 'gravel' || runs[i - 1].kind === 'gravel'),
+    )
+    .map((run) => run.from)
   let run = 0
   for (let from = 0; from < bands.length - 1; from += 384) {
     const road = new Surface(4),
       stones = new Surface(3),
       verge = new Surface(4),
+      divider = new Surface(2),
       curbs = new Surface(),
       paint = new Surface()
     const materials = { asphalt: road, paving: stones, gravel: verge }
@@ -233,7 +329,18 @@ export function createHillRoad(
       const kind = s < first.to ? first.kind : last.kind
       const strip = panel(a.distance, b.distance, first.to)
       const section = panels[i]
+      const cycleway = bergischeLandstrasse(a, b, road, curbs)
+      const atCorner = s >= 9174 && s < 9203
+      const zone =
+        s >= 3753 && s < 3771
+          ? s < 3764
+            ? 'crossing'
+            : 'island'
+          : s >= 8383 && s < 8468
+            ? 'platform'
+            : undefined
       for (const sign of [-1, 1]) {
+        if (cycleway && sign < 0) continue
         const col = sign < 0 ? 1 : 2
         const u = edges[i][col - 1],
           v = edges[i + 1][col - 1]
@@ -271,9 +378,16 @@ export function createHillRoad(
         const stop = atStop(s, sign) || (sign > 0 && s >= 11450 && s < 11505)
         const flush = urban(s) && !apron && !bridge && (mouth || section[col] === 20)
         const entrance = drives[col - 1].has(section)
+        const drive = benderDrive(section[0], sign)
+        const exit = benderExit(s)
         function side(span: typeof first) {
-          if (sign < 0 && (parallelLane(s) > 0 || (s >= 8651 && s < 8728))) return road
+          if (sign < 0 && s >= 3741 && s < 3799) return road
+          if (drive) return stones
+          if (exit) return sign < 0 ? road : stones
+          if (sign < 0 && (parallelLane(s) > 0 || (s >= 8651 && s < 8736))) return road
           if (sign > 0 && s > 11459 && s < 11505) return materials[span.kind]
+          if (sign > 0 && s >= 8383 && s < 8468) return stones
+          if (bridge && s < 1400) return materials[span.kind]
           if (stop || (flush && (span.join || (span.kind === 'paving' && entrance))))
             return materials[span.kind]
           if (mouth) return road
@@ -282,20 +396,138 @@ export function createHillRoad(
         const sideA = side(first),
           sideB = side(last)
         const continuous = sideA === materials[first.kind] || sideB === materials[last.kind]
-        strip(materials[first.kind], materials[last.kind], a, offset(a, r), offset(b, t), b, 0, r)
-        // The surveyed junction replaces the shoulders here.
-        if (s >= 13333 && s < 13389) continue
-        strip(
-          sideA,
-          sideB,
-          innerA,
-          u.edge,
-          v.edge,
-          innerB,
-          r + u.top,
-          u.outer - r - u.top,
-          mouth || stop || (flush && continuous) ? 1 : 0.87,
-        )
+        if (zone || exit || atCorner) {
+          const inside = zone === 'island' || sign < 0 ? stones : road
+          const outside = inside === road ? stones : road
+          // Keep the wheel strip continuous over the survey chord even
+          // when the camera and wheel follow the smoother riding line.
+          const halfWheel = 0.12
+          const wheel = sign * halfWheel
+          const start = offset(a, wheel),
+            end = offset(b, wheel)
+          strip(materials[first.kind], materials[last.kind], a, start, end, b, 0, wheel)
+          const cutAt = (station: number) => {
+            if (zone) return boundary(station, sign, zone)
+            if (atCorner)
+              return sign * Math.max((corner.from - station) * 0.45, (station - corner.to) * 1.4)
+            return sign * (station - (first.kind === 'paving' ? first.to : first.from)) * 0.3
+          }
+          const cutA = cutAt(a.distance)
+          const cutB = cutAt(b.distance)
+          function row(f: number) {
+            const tyre = between(start, end, f)
+            const lane = between(innerA, innerB, f)
+            const edge = between(u.edge, v.edge, f)
+            const width = sign * mix(r, t, f)
+            const outer = sign * mix(u.outer, v.outer, f)
+            const cut = mix(cutA, cutB, f)
+            const innerCut = clamp(cut, halfWheel, width)
+            const outerCut = clamp(cut, width, outer)
+            return {
+              station: mix(a.distance, b.distance, f),
+              points: [
+                tyre,
+                between(tyre, lane, (innerCut - halfWheel) / (width - halfWheel)),
+                lane,
+                between(lane, edge, (outerCut - width) / (outer - width)),
+                edge,
+              ],
+              offsets: [halfWheel, innerCut, width, outerCut, outer],
+            }
+          }
+          // Split both strips where the diagonal meets the wheel strip
+          // or the lane edge. Clamping the two ends independently
+          // would leave alternating slivers of paving and asphalt.
+          let prev = row(0)
+          function draw(f: number) {
+            const next = row(f)
+            for (let j = 0; j < (atCorner ? 2 : 4); j++) {
+              const widthA = prev.offsets[j + 1] - prev.offsets[j]
+              const widthB = next.offsets[j + 1] - next.offsets[j]
+              if (widthA + widthB < 1e-6) continue
+              const material = j % 2 === 0 ? inside : outside
+              material.quad(
+                prev.points[j],
+                prev.points[j + 1],
+                next.points[j + 1],
+                next.points[j],
+                sign * prev.offsets[j],
+                prev.station,
+                (sign * (widthA + widthB)) / 2,
+                next.station - prev.station,
+              )
+            }
+            prev = next
+          }
+          const gapA = cutA - sign * r,
+            gapB = cutB - sign * t
+          if (first !== last) draw((first.to - a.distance) / (b.distance - a.distance))
+          else if (gapA * gapB < 0) draw(gapA / (gapA - gapB))
+          draw(1)
+          if (atCorner) continue
+        } else {
+          if (s >= 13431 && s < 15028 && first.kind === 'asphalt' && first === last) {
+            const tint = (station: number) =>
+              1 +
+              0.69 *
+                clamp(
+                  Math.min(station - 13431, 15028 - station, Math.abs(station - 14472) - 22) / 9,
+                  0,
+                  1,
+                )
+            road.quad(
+              a,
+              offset(a, r),
+              offset(b, t),
+              b,
+              0,
+              a.distance,
+              r,
+              b.distance - a.distance,
+              tint(a.distance),
+              tint(b.distance),
+            )
+          } else if (!cycleway)
+            strip(materials[first.kind], materials[last.kind], a, offset(a, r), offset(b, t), b, 0, r)
+          // The surveyed junction replaces the shoulders here.
+          if ((sign < 0 && s >= 9160 && s < 9174) || (s >= 13333 && s < 13389)) continue
+          const medianA = sign > 0 ? dividerWidth(a.distance) : 0
+          const medianB = sign > 0 ? dividerWidth(b.distance) : 0
+          if (medianA || medianB) {
+            const section = (p: typeof a, width: number) => {
+              const h = Math.min(width, 0.055)
+              const rim = Math.min(width / 3, 0.1)
+              return [
+                offset(p, 2, h),
+                offset(p, 2 + rim, h),
+                offset(p, 2 + width - rim, h),
+                offset(p, 2 + width, h),
+                offset(p, 2 + width),
+              ]
+            }
+            const q = section(a, medianA),
+              k = section(b, medianB)
+            const length = b.distance - a.distance
+            curbs.vertical(innerA, q[0], k[0], innerB, a.distance, b.distance, 0.66)
+            curbs.quad(q[0], q[1], k[1], k[0], 0, a.distance, 0.1, length)
+            divider.quad(q[1], q[2], k[2], k[1], 0, a.distance, 0.84, length)
+            curbs.quad(q[2], q[3], k[3], k[2], 0, a.distance, 0.1, length)
+            curbs.vertical(q[3], q[4], k[4], k[3], a.distance, b.distance, 0.66)
+            road.quad(q[4], u.edge, v.edge, k[4], 2 + medianA, a.distance, u.outer - 2 - medianA, length)
+          } else
+            strip(
+              sideA,
+              sideB,
+              innerA,
+              u.edge,
+              v.edge,
+              innerB,
+              r + u.top,
+              u.outer - r - u.top,
+              !drive && (mouth || stop || (flush && continuous)) ? 1 : 0.87,
+            )
+        }
+        if (drive) paveDrive(stones, ground, a, b, u, v, drive)
         // The narrow skirt closes the outside vertically into the ground.
         // Asphalt is reserved for the top surface, also at flush driveways.
         if (!mouth && !bridge)
@@ -369,6 +601,14 @@ export function createHillRoad(
       if (s === 11455 || s === 13364) continue
       if (s < bands[from].distance || s >= bands[Math.min(from + 384, bands.length - 1)].distance)
         continue
+      // OSM crossing:markings=dashes follows the cycleway across each
+      // driveway. Its centre lies 0.7 m to the left of the riding line.
+      if (atDriveways(s)) {
+        for (let d = s - 1.5; d < s + 1.5; d += 0.5)
+          for (const r of [-1.45, 0.05])
+            paint.strip(course.at(d, 3.8), course.at(d + 0.25, 3.8), r - 0.05, r + 0.05, 0.014)
+        continue
+      }
       const [, left, right] = profile(s)
       const width = (left + right) / 10
       const count = Math.floor(width / (zebra ? 1 : 0.7))
@@ -393,14 +633,20 @@ export function createHillRoad(
           )
       }
     }
+    divider.build(root, grass, 'Trennstreifen')
     curbs.build(root, kerb, 'Bordsteine')
-    road.build(root, asphalt, 'Asphalt')
+    pathDust(
+      road.build(root, asphalt, 'Asphalt'),
+      seams.filter(
+        (s) =>
+          s >= bands[from].distance - 9 &&
+          s <= bands[Math.min(from + 384, bands.length - 1)].distance + 9,
+      ),
+    )
     stones.build(root, paving, 'Pflaster')
     verge.build(root, gravel, 'Bankett')
     paint.build(root, edge, 'Markierungen')
   }
-  const oxide = asphalt.clone()
-  oxide.color.setHex(0xb65a52)
   crossing.build(root, oxide, 'Radfurt')
   return {
     root,

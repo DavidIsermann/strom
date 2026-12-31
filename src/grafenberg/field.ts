@@ -3,6 +3,7 @@ import { stadiumGround } from '../rather-waldstadion/footprint'
 import type { Circuit } from '../world/course'
 import { clamp, mix } from '../world/path'
 import { fahneburgBanks } from './fahneburgBanks'
+import { hillPathGround } from './hillPaths'
 import grid from './relief.json'
 import { detail } from './shoulders.json'
 import { water } from './ponds.json'
@@ -127,6 +128,12 @@ export function createField(course: Circuit) {
       }
   }
   const subdivisions = (i: number, j: number) => density[key(i, j)] ?? 1
-  return { grid, width, depth, ground: fahneburgBanks(course, ground), subdivisions }
+  return {
+    grid,
+    width,
+    depth,
+    ground: hillPathGround(course, fahneburgBanks(course, ground)),
+    subdivisions,
+  }
 }
 export type Field = ReturnType<typeof createField>

@@ -79,7 +79,8 @@ export const netting = -2,
 export const shop = 5,
   sash = 6,
   transom = 7,
-  attic = 8
+  attic = 8,
+  showcase = 9 // First street-specific display. Higher kinds select different interiors.
 
 export class Masonry {
   constructor(readonly reveal = 0.224) {}
@@ -247,7 +248,7 @@ export class Wall {
       x,
       y,
       room,
-      type === shop,
+      type === shop || type >= showcase,
       type === attic,
     )
     if (level && depth >= 0) this.openings.push({ x, y, width, height: height - 0.35 * rise, level })
@@ -256,11 +257,13 @@ export class Wall {
       [r, y, back],
       [r, t, back],
       [l, t, back],
-      0xe1dfd5,
+      type >= showcase ? trim : 0xe1dfd5,
       type + room,
       1,
       level,
-      tone,
+      // Keep the light level for the distant photograph. Close displays use
+      // the second normalised channel for aspect ratio instead of bulb tone.
+      type >= showcase ? width / (width + height) : tone,
     )
     const spring = t - rise
     this.quad([l, y, front], [l, y, back], [l, spring, back], [l, spring, front], trim, 0, 0.4, level)

@@ -37,6 +37,7 @@ const rathaus: Edge[] = [
 export type Street = {
   reveal?: number
   compactNormals?: boolean
+  displayShader?: string
   finish?: (meshes: TwinMesh[], material: MeshLambertMaterial, dusk: Uniform<boolean>) => void
   name: string
   walls: readonly { edge: Edge; tile?: number; decorate: (wall: Wall) => void }[]
@@ -99,7 +100,7 @@ export function facades(
     return []
   }
   lights.push(...lit)
-  const material = facadeMaterial(atlas, dusk)
+  const material = facadeMaterial(atlas, dusk, street?.displayShader)
   return parts.map(({ id, geometry }) => {
     const mesh = new Mesh(geometry, material)
     mesh.name = street?.name ?? 'Rathausufer · ' + id

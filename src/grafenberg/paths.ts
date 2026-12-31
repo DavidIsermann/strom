@@ -9,7 +9,7 @@ const streetRange = 545
 // Fifteen bins along a 720 m street block, still one draw per material.
 const binSize = 48
 const asphaltLift = 0.042
-const layerLift = 0.007
+const minimumGap = 0.006
 
 // Match to half a millimetre, about one Float32 step here.
 const key = (p: XYZ) => Math.round(p.x * 2048) * 2 ** 26 + Math.round(p.z * 2048)
@@ -20,10 +20,12 @@ const key = (p: XYZ) => Math.round(p.x * 2048) * 2 ** 26 + Math.round(p.z * 2048
 // inherit the same slope as the street underneath.
 const drop = 0.034
 const gridKey = (x: number, z: number) => x + z * 16384
-function approaches() {
+function approaches(field: Field) {
   const lowering = new Map<number, number>()
+  const bridge = circuits.grafenberg.geography.spans[0]
   for (const p of circuits.grafenberg.sections(1, 3.8)) {
     const section = profile(p.distance)
+    const nearDeck = Math.abs(p.distance - bridge.to) < 8
     for (let z = Math.ceil((p.z - 7) / 2) * 2; z <= p.z + 7; z += 2)
       for (let x = Math.ceil((p.x - 7) / 2) * 2; x <= p.x + 7; x += 2) {
         const dx = x - p.x,
@@ -41,13 +43,43 @@ function approaches() {
             : walk
               ? width
               : Math.max(3.75 + Math.SQRT2, width + 0.5)
-        const amount = (walk < 0 ? 0.022 : drop) * clamp(1 + r - Math.sqrt(d2), 0, 1)
+        // The eastern lawn at the Zoopark bridge follows the same grid
+        // with 24 mm of lift. Lower the path only across the flared deck.
+        const reach = nearDeck && col === 1 ? 3.8 : r
+        const amount = (walk < 0 ? 0.022 : drop) * clamp(1 + reach - Math.sqrt(d2), 0, 1)
         if (amount <= 0) continue
         const k = gridKey(x, z)
         if (amount > (lowering.get(k) ?? 0)) lowering.set(k, amount)
       }
   }
-  return lowering
+  // The mapped finishes share the terrain planes. Limit the drop at
+  // all three nodes of every touched triangle, so the entire intersection
+  // clears the highest finish without a second, overlapping road mesh.
+  const limits = new Map<number, number>()
+  const layers = lawns()
+  const {
+    grid: { x, z, step },
+    width,
+    depth,
+  } = field
+  const project = terrainProjector({ ...field, ground: () => 0 })
+  layers(x, x + width * step, z, z + depth * step, (outline, lift) => {
+    const limit = asphaltLift - minimumGap - lift
+    project(outline, {
+      add(_, nodes) {
+        for (const p of nodes) {
+          const k = gridKey(p.x, p.z)
+          if ((limits.get(k) ?? lowering.get(k) ?? 0) > limit) limits.set(k, limit)
+        }
+      },
+    })
+  })
+  // Compress the paint and path offsets from 9/12 to 3/4 mm at
+  // the lowest verge. Interpolate on the same nodes as the asphalt.
+  return (key: number, lift: number) => {
+    const amount = lowering.get(key) ?? 0
+    return (limits.get(key) ?? amount) + (lift - asphaltLift) * (2 / 3) * (amount / drop)
+  }
 }
 
 /** One indexed mesh per material and street block. World-space grain and
@@ -61,25 +93,21 @@ export class PathSurface {
 
   constructor(
     private repeat: number,
-    private lift: number,
+    readonly lift: number,
   ) {}
 
-  private vertex(p: XYZ, layer: boolean) {
-    // Keep the draped surface distinct from the terrain at the same x,z.
-    const k = layer ? -key(p) : key(p)
+  private vertex(p: XYZ) {
+    const k = key(p)
     const found = this.vertices.get(k)
     if (found !== undefined) return found
     const index = this.positions.length / 3
     this.vertices.set(k, index)
-    // Over a raised frontage only 17 mm remain below a flush junction.
-    // Preserve the order of asphalt, paint and paths with 7, 10 and 11 mm.
-    const h = layer ? layerLift + (this.lift - asphaltLift) / 3 : this.lift
-    this.positions.push(p.x, p.y + h, p.z)
+    this.positions.push(p.x, p.y + this.lift, p.z)
     this.uv.push(p.x / this.repeat, p.z / this.repeat)
     return index
   }
 
-  add(face: XYZ[], layer: boolean) {
+  add(face: XYZ[]) {
     const i = Math.floor(face[0].x / binSize),
       j = Math.floor(face[0].z / binSize)
     const k = gridKey(i, j)
@@ -88,10 +116,10 @@ export class PathSurface {
       bin = { i, j, box: new T.Box3(), indices: [] }
       this.bins.set(k, bin)
     }
-    const a = this.vertex(face[0], layer)
-    let b = this.vertex(face[1], layer)
+    const a = this.vertex(face[0])
+    let b = this.vertex(face[1])
     for (let n = 2; n < face.length; n++) {
-      const c = this.vertex(face[n], layer)
+      const c = this.vertex(face[n])
       if (a !== b && b !== c && c !== a) bin.indices.push(a, b, c)
       b = c
     }
@@ -179,7 +207,7 @@ function clip(face: XYZ[], outline: XYZ[]) {
 
 /** Mirror terrain.ts's near index only at touched cells, including the
  * transition fan where a neighbour supplies an extra edge vertex. */
-export function terrainProjector(field: Field, lowering?: Map<number, number>) {
+export function terrainProjector(field: Field, lowering?: (key: number) => number) {
   const {
     grid: { x: west, z: north, step },
     subdivisions,
@@ -189,13 +217,13 @@ export function terrainProjector(field: Field, lowering?: Map<number, number>) {
     const key = gridKey(x, z)
     let p = samples.get(key)
     if (!p) {
-      p = { x, z, y: field.ground(x, z) - (lowering?.get(key) ?? 0) }
+      p = { x, z, y: field.ground(x, z) - (lowering?.(key) ?? 0) }
       samples.set(key, p)
     }
     return p
   }
 
-  return (outline: XYZ[], surface: Pick<PathSurface, 'add'>) => {
+  return (outline: XYZ[], surface: { add(face: XYZ[], nodes: XYZ[]): void }) => {
     const xs = outline.map((p) => p.x),
       zs = outline.map((p) => p.z)
     const x0 = Math.min(...xs),
@@ -204,8 +232,9 @@ export function terrainProjector(field: Field, lowering?: Map<number, number>) {
       z1 = Math.max(...zs)
 
     function triangle(a: XYZ, b: XYZ, c: XYZ) {
-      const cut = clip([a, b, c], outline)
-      if (cut) surface.add(cut, false)
+      const nodes = [a, b, c]
+      const cut = clip(nodes, outline)
+      if (cut) surface.add(cut, nodes)
     }
     for (let j = Math.floor((z0 - north) / step); north + j * step < z1; j++)
       for (let i = Math.floor((x0 - west) / step); west + i * step < x1; i++) {
@@ -243,45 +272,19 @@ export function terrainProjector(field: Field, lowering?: Map<number, number>) {
           }
         }
       }
-    return { x0, x1, z0, z1 }
   }
 }
 
 export function pathProjector(field: Field) {
-  const terrain = terrainProjector(field, approaches())
-  const layers = lawns(field.ground)
-  function project(outline: XYZ[], surface: PathSurface) {
-    const { x0, x1, z0, z1 } = terrain(outline, surface)
-    layers(x0, x1, z0, z1, (face) => {
-      const [a, b, c] = face
-      if (
-        Math.max(a.x, b.x, c.x) < x0 ||
-        Math.min(a.x, b.x, c.x) > x1 ||
-        Math.max(a.z, b.z, c.z) < z0 ||
-        Math.min(a.z, b.z, c.z) > z1
-      )
-        return
-      const cut = clip(face, outline)
-      if (!cut) return
-      // Only add a second patch where the terrain projection cannot clear
-      // the lawn or paving. The two planes differ linearly on each clipped
-      // terrain triangle, so the extreme is at one of its corners.
-      const area = side(a, b, c)
-      if (!area) return
-      if (area < 0) cut.reverse()
-      let exposed = false
-      terrain(cut, {
-        add(piece) {
-          for (const p of piece) {
-            const y = a.y + (side(c, a, p) * (b.y - a.y) + side(a, b, p) * (c.y - a.y)) / area
-            if (y + layerLift > p.y + asphaltLift) exposed = true
-          }
-        },
-      })
-      if (exposed) surface.add(cut, true)
-    })
-  }
+  const lower = approaches(field)
+  const projectors = new Map<number, ReturnType<typeof terrainProjector>>()
   return (surface: PathSurface, from: Section, to: Section, left: number, right: number) => {
+    const lift = surface.lift
+    let project = projectors.get(lift)
+    if (!project) {
+      project = terrainProjector(field, (k) => lower(k, lift))
+      projectors.set(lift, project)
+    }
     const a = offset(from, left),
       b = offset(from, right),
       c = offset(to, right),

@@ -19,9 +19,11 @@ Alle 0,5 m von 5.150 bis 5.350 m, je Seite 6 bis 20 m Querabstand in 0,5-m-Schri
 
 | Seite  | Höhenabfrage vorher | Höhenabfrage nachher | Nahnetz vorher | Nahnetz nachher |
 | ------ | ------------------: | -------------------: | -------------: | --------------: |
-| Links  |               0,312 |                0,100 |          0,307 |           0,100 |
+| Links  |               0,312 |                0,133 |          0,307 |           0,133 |
 | Rechts |               0,146 |                0,065 |          0,144 |           0,065 |
 
-Rechts zwischen 5.215 und 5.235 m, 12 bis 20 m neben der Linie, sinkt der mittlere Netzfehler von 32,5 auf 13,5 cm. Der Knoten (3908, −2412) lag 66 cm über dem Mittel der vier direkten Nachbarn. Im DGM1 und im neuen Netz sind es rund 8 cm. Das Plateau selbst liegt bei 5.220 m und 18 m Abstand laut DGM1 etwa 3 m über der Fahrbahn. Die größten Restfehler im gesamten Prüffeld liegen links bei 5.240,5 m und 7 m Abstand (−0,90 m), rechts bei 5.230 m und 16 m Abstand (+1,11 m). Das 2-m-Netz kann steile Kanten nur annähern.
+Die linke Seite schließt die [Wegterrasse](../../src/grafenberg/hillPaths.ts) ein. Ohne ihre Querneigung beträgt der mittlere absolute Netzfehler 10,0 cm.
 
-An den neun linken Gehölzpositionen aus `wood.json` im Prüffeld sinkt die mittlere Abweichung des Bodens von 8,7 auf 2,0 cm. Kronenüberhang im DOM1 erlaubt keine genaue Bestimmung der Stammfüße. Standorte und Baumformen bleiben unverändert.
+Rechts zwischen 5.215 und 5.235 m, 12 bis 20 m neben der Linie, sinkt der mittlere Netzfehler von 32,5 auf 13,5 cm. Der Knoten (3908, −2412) lag 66 cm über dem Mittel der vier direkten Nachbarn. Im DGM1 und im neuen Netz sind es rund 8 cm. Das Plateau selbst liegt bei 5.220 m und 18 m Abstand laut DGM1 etwa 3 m über der Fahrbahn. Die größten Restfehler im gesamten Prüffeld liegen links bei 5.205,5 m und 13,5 m Abstand (−0,94 m), rechts bei 5.230 m und 16 m Abstand (+1,11 m). Das 2-m-Netz kann steile Kanten nur annähern.
+
+Vor der Ergänzung der Wegterrasse sank an den neun linken Gehölzpositionen aus `wood.json` im Prüffeld die mittlere Abweichung des Bodens von 8,7 auf 2,0 cm. Kronenüberhang im DOM1 erlaubt keine genaue Bestimmung der Stammfüße. Standorte und Baumformen bleiben unverändert.

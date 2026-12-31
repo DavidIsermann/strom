@@ -16,6 +16,7 @@ uv run tools/grafenberg/landscape.py "$cache" --check
 uv run tools/grafenberg/streets.py "$cache" --check
 uv run tools/grafenberg/fahneburg.py "$cache" --check
 uv run tools/grafenberg/fronts.py "$cache"
+uv run tools/grafenberg/entrances.py "$cache"
 ```
 
 `generate.py` und `landscape.py` schreiben ohne `--check` die eingebundenen JSON-Dateien neu. Die Kartenkonturen lassen sich auch mit `--output` in eine separate Datei schreiben. Nach einer Änderung der Linie zuerst die Abschnittsanfänge, Brücken und Bergwertungen abgleichen, dann die Ortsdaten und die Tabellen für Tor und Publikum neu erzeugen.
@@ -25,6 +26,7 @@ uv run tools/grafenberg/fronts.py "$cache"
 - [landscape.py](landscape.py) liest die fertige Fahrlinie. Gelände, Ufer, Bäume, Nebenstraßen, Leuchten und die einfache Stadt liegen gemeinsam mit der App vor. Die ausführliche Beschreibung der [Fahrstrecke](../../src/grafenberg-course/README.md) und der [Szenerie](../../src/grafenberg/README.md) enthält Messwerte und Grenzen.
 - [streets.py](streets.py) erzeugt aus demselben Cache und dem Ergebnis von `landscape.py` die [Straßendaten](../../src/grafenberg/streets.json). Ohne `--check` wird nur diese Datei geschrieben. Nach einer Änderung der Fahrlinie oder der Reihenfolge von `sites.streets` erneut ausführen und die Abstände prüfen. Die Indizes der Nebenstraßen beziehen sich auf die quantisierten Stützpunkte in `sites.json`. Die Tabelle enthält keine Adressen.
 - [fahneburg.py](Fahneburg.md) prüft das feinere Höhenprofil der beidseitigen Böschungen mit dem DGM1.
+- [entrances.py](entrances.py) trennt kartierte Eingänge von geschätzten Wohnhauszugängen. Das Skript liest auch den unveränderten Geofabrik-Auszug, da im kleinen Stadtausschnitt einzelne Ladenpunkte fehlen. Die [Auswahl](../../src/grafenberg/entrances.json) enthält lokale Koordinaten in Dezimetern und die Richtung der Außennormalen in Grad von Ost nach Süd. [Kriterien und Prüfung](../../src/grafenberg/README.md#eingänge-der-wohnhäuser).
 - [fronts.py](fronts.py) nutzt den [TWN1-Exporter](../twin/README.md). Der zusätzliche [Prüfsummensatz](twin.sha256) enthält 18 Indexdateien und 118 GLB-Kacheln einschließlich der Messstellen an den markanten Gebäuden. Für die straßennahen Fassaden werden 112 Kacheln ausgewertet. Das Skript ersetzt ausschließlich eindeutig zugeordnete Grundrisse. Es exportiert keine Adressen, Fotos als Einzeldateien oder sonstigen Sachattribute.
 
 ## Datengrundlage

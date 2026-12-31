@@ -4,10 +4,15 @@ import type { Checkpoint } from '../world/assembly'
 import { disposeGroup } from '../world/geometry'
 import { clamp, mix, Path, seeded, type Section } from '../world/path'
 import { buildingGround } from './buildingGround'
+import { duesselBridges } from './duesselBridges'
+import { fahneburgWalk } from './fahneburgWalk'
 import type { Field } from './field'
+import { hillTracks, trackWidth } from './hillPaths'
 import { knittkuhl } from './junction'
+import { parkJunctions } from './parkJunctions'
 import { PathSurface, pathProjector } from './paths'
 import { grain } from './terrain'
+import { xaverius } from './xaverius'
 import { widths, links } from './streets.json'
 
 const blockMetres = 360
@@ -329,6 +334,7 @@ async function streetNetwork(
   step: Checkpoint,
   streets: number[][],
   road: Road,
+  surface: Field['ground'],
 ) {
   // Bound the visible road network independently of the more distant skyline.
   const project = pathProjector(field)
@@ -338,7 +344,9 @@ async function streetNetwork(
     const nodes = []
     for (let i = 0; i < coords.length; i += 2)
       nodes.push({ x: coords[i] / 10, z: coords[i + 1] / 10, y: 0 })
+    parkJunctions(nodes)
     const axis = new Path(nodes, false)
+    const walk = foot && fahneburgWalk(axis, field, surface)
     const sections = axis.sections(w > 7 ? 1.8 : 2.5)
     let start = sections[0]
     for (let i = 1; i < sections.length; i++) {
@@ -365,7 +373,7 @@ async function streetNetwork(
         !parallel(start, b) ||
         !parallel(b, next)
       ) {
-        project(paint, start, b, -w / 2, w / 2)
+        if (!walk || !walk(paint, start, b)) project(paint, start, b, -w / 2, w / 2)
         start = b
       }
       if (i % 5 < 2 && a.distance > 2 && b.distance < axis.length - 2)
@@ -377,7 +385,9 @@ async function streetNetwork(
   }
   for (const [i, [w, ...points]] of streets.entries()) {
     const measured = survey.get(i)
-    street(measured?.width ?? w, measured?.lanes ?? 0, points, w === 2)
+    const track = hillTracks.get(i)
+    if (!track) street(measured?.width ?? w, measured?.lanes ?? 0, points, w === 2)
+    else if (track.length) street(trackWidth, 0, track, true)
     if ((i + 1) % 200 === 0) await step()
   }
   for (const [dm, lanes, ...points] of links) street(dm / 10, lanes, points)
@@ -390,7 +400,7 @@ async function streetNetwork(
   })
   // Junctions use the identical asphalt and normals. Attach them to the
   // road for single ownership and disposal, but cull with the local network.
-  const network: ((x: number, z: number) => void)[] = []
+  const network = duesselBridges(root, surface)
   if (road.junction) network.push(...knittkuhl(field, road.root, road.asphalt, road.junction))
   for (const { roads, paths, dividers } of patches.values()) {
     for (const update of [
@@ -430,8 +440,15 @@ export async function district(
   })
   const surface = buildingGround(field)
   const lots = new Map<number, number[][]>()
+  let churchPacked: boolean | undefined
   for (const row of buildings) {
-    if (twin?.covers(Math.round(row[2] / 10), Math.round(row[3] / 10))) continue
+    const packed = twin?.covers(Math.round(row[2] / 10), Math.round(row[3] / 10))
+    // The tower, nave and side chapel share this one OSM outline.
+    if (row[2] === 23010 && row[3] === -23269) {
+      churchPacked = packed ?? false
+      continue
+    }
+    if (packed) continue
     const cell = Math.floor(row[2] / (blockMetres * 10)) * 100 + Math.floor(row[3] / (blockMetres * 10))
     const group = lots.get(cell)
     if (group) group.push(row)
@@ -458,10 +475,13 @@ export async function district(
       const sphere = (mesh as T.Mesh).geometry.boundingSphere!
       return { mesh, x: sphere.center.x, z: sphere.center.z, radius: sphere.radius }
     })
-    const network = await streetNetwork(root, field, step, streets, road)
+    const church = churchPacked === undefined ? undefined : xaverius(churchPacked)
+    if (church) root.add(church.root)
+    const network = await streetNetwork(root, field, step, streets, road, surface)
     return {
       root,
       update(x: number, z: number) {
+        church?.update(x, z)
         for (const update of network) update(x, z)
         for (const b of blocks) {
           const d2 = (b.x - x) ** 2 + (b.z - z) ** 2

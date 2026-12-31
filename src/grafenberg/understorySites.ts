@@ -3,6 +3,7 @@ import { strips } from '../wolfsaap'
 import type { Circuit } from '../world/course'
 import { clamp, offset } from '../world/path'
 import type { Field } from './field'
+import { bridgeLine, trackWidth } from './hillPaths'
 import { lamps } from './lights.json'
 import { water } from './ponds.json'
 import { profile } from './road'
@@ -152,6 +153,7 @@ export function patches(course: Circuit, { grid }: Field) {
   for (const { rings } of water) lot(rings[0])
   const widths = new Map(data.widths.map(([i, dm]) => [i, dm / 10]))
   sites.streets.forEach(([w, ...line], i) => path(line, (widths.get(i) ?? w) / 2 + 0.35))
+  path(bridgeLine, trackWidth / 2 + 0.35)
   for (const [dm, , ...line] of data.links) path(line, dm / 20 + 0.35)
   for (const line of [...data.hedges, ...sites.walks, ...data.walks]) path(line, 1)
   for (const line of data.rails) path(line, 1.9)

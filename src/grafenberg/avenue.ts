@@ -40,6 +40,19 @@ function corner(w: Wall, left: number, right: number, foot: number, head: number
   }
 }
 
+// The tree masks most of the opening below the white lintel. Its dark
+// recess and warm finish are visible, the joinery is approximate. The
+// terrain here is at 11.40, above the 11.24 base of the municipal wall.
+function entrance(w: Wall) {
+  w.ledge(8.57, 11.51, 15.1, 15.58, 0, 0.46, pale)
+  for (const x of [9.02, 10.88]) w.ledge(x, x + 0.18, 11.32, 15.1, 0, 0.34, 0xc3ac91)
+  w.ledge(9.2, 10.88, 11.32, 11.53, 0, 0.31, 0xa99988)
+  w.face(9.2, 10.88, 11.53, 15.1, 0.17, 0x784c35, 0, 0.43)
+  w.face(9.31, 10.77, 14.13, 14.99, 0.19, 0x394046, 0, 0.5)
+  w.face(9.36, 10.72, 12.22, 13.87, 0.19, 0x43494b, 0, 0.67)
+  w.ledge(10.73, 10.79, 12.36, 12.96, 0.17, 0.26, 0xc2b39e)
+}
+
 // The oblique shows two staggered stacks with grey parapets on pale slabs.
 // Only the footprint can be checked in the orthophoto.
 function balcony(w: Wall, x: number, y: number) {
@@ -50,28 +63,34 @@ function balcony(w: Wall, x: number, y: number) {
   for (const side of [l, r - 0.08]) w.ledge(side, side + 0.08, y, y + 0.83, 0, 1.16, 0x858d90)
 }
 
-// The scaffold netting hides all openings. Its adjoining coplanar faces
-// share corners but have separate UV islands. Use the observed grey directly
-// so survey() cannot project a neighbouring photograph across the net.
-function net(w: Wall, top: number, levels: number[]) {
-  // Fold each drop out to the rail, then back to the next tie. A continuous
-  // surface avoids a second, nearly coplanar layer on the long approach.
+// The obliques show lighter decks and braces through the fabric, but no
+// identifiable windows. Tint the cloth itself: adjacent coplanar faces
+// share corners across separate UV islands in the atlas.
+type LightBays = [left: number, right: number, fromRail: number, toRail: number]
+function net(w: Wall, top: number, levels: number[], bays?: LightBays) {
   let bottom = 10.9
   for (const y of levels) {
-    w.quad(
-      [0, bottom, 0.08],
-      [w.width, bottom, 0.08],
-      [w.width, y, 0.17],
-      [0, y, 0.17],
-      0x9e9c99,
-      netting,
-      0.6,
-    )
+    // Fold each drop out to the rail, then back to the next tie.
+    function drop(l: number, r: number, tint: number) {
+      if (r > l)
+        w.quad([l, bottom, 0.08], [r, bottom, 0.08], [r, y, 0.17], [l, y, 0.17], tint, netting, 0.68)
+    }
+    const shade = y < 14 ? 0x777676 : 0x919093
+    if (bays && y >= bays[2] && y <= bays[3]) {
+      drop(0, bays[0], shade)
+      drop(bays[0], bays[1], 0xaba9a6)
+      drop(bays[1], w.width, shade)
+    } else drop(0, w.width, shade)
     bottom = y + 0.09
-    w.quad([0, y, 0.17], [w.width, y, 0.17], [w.width, bottom, 0.08], [0, bottom, 0.08], 0xafaba5)
-    w.face(0, w.width, y - 0.08, y, 0.184, 0xb7b2aa)
+    w.quad([0, y, 0.17], [w.width, y, 0.17], [w.width, bottom, 0.08], [0, bottom, 0.08], 0x666569)
+    w.face(0, w.width, y - 0.08, y, 0.184, 0xa3a1a0)
   }
   w.face(0, w.width, bottom, top, 0.08, screen, netting)
+}
+
+// Keep the weave across the faint diagonals. Outer uprights pass in front.
+function veiledBrace(w: Wall, l: number, y0: number, r: number, y1: number) {
+  w.quad([l, y0, 0.205], [r, y1, 0.205], [r, y1 + 0.13, 0.205], [l, y0 + 0.13, 0.205], 0xbab9b6, netting)
 }
 
 function screened(edge: Edge, top: number, levels: number[], cap?: number): Street['walls'][number] {
@@ -94,8 +113,7 @@ export const avenueDetails: Street['walls'] = [
         w.window(x, 24.72, 0.57, 1.84, pale, sash, 0.22)
       }
       w.window(6.23, 17.55, 1.4, 1.68, pale)
-      // Only the broad lintel is clear behind the tree at x ≈ 10 m.
-      w.ledge(8.57, 11.51, 15.1, 15.58, 0, 0.23, pale)
+      entrance(w)
       for (const x of [2.4, 6.11, 13.8, 17.62]) w.window(x, 13.36, 1.58, 1.98, pale)
     },
   },
@@ -142,19 +160,23 @@ export const avenueDetails: Street['walls'] = [
     [13.56, 15.6, 17.6, 19.63, 21.63, 23.62],
     25.88,
   ),
-  screened(
-    [2040, -1992.24, 2032.92, -1998.92],
-    25.28,
-    [13.73, 15.59, 17.44, 19.27, 21.21, 23.12],
-    23.88,
-  ),
+  {
+    edge: [2040, -1992.24, 2032.92, -1998.92],
+    decorate(w) {
+      net(w, 25.28, [13.73, 15.59, 17.44, 19.27, 21.21, 23.12], [0, 7.55, 15.59, 21.21])
+      w.ledge(0, w.width, 23.88, 24.17, 0, 0.22, 0xb9b9b8)
+      veiledBrace(w, 0.12, 23.61, 5.19, 19.27)
+      veiledBrace(w, 2.98, 13.55, 5.19, 15.36)
+    },
+  },
   screened([2041.08, -1987.96, 2040, -1992.24], 25.28, [11.91, 13.62, 15.39, 17.09, 19.16, 20.48, 22.6]),
   {
     // The last face starts at station 346 m and continues past the bend.
     edge: [2046.47, -1966.61, 2041.08, -1987.96],
     decorate(w) {
       const rails = [11.52, 13.57, 15.59, 17.61, 19.65, 21.68, 23.72, 25.77]
-      net(w, 28.08, rails)
+      net(w, 28.08, rails, [9.67, 17.19, 17.61, 25.77])
+      for (const y of [13.57, 17.61, 19.65, 21.68]) veiledBrace(w, 14.65, y, 17.19, y + 1.77)
       w.face(0, w.width, 10.6, 10.9, 0.08, screen)
       w.ledge(0, 19.87, 26.14, 26.94, 0, 0.29, 0xd4d3ce)
       for (const x of [2.15, 4.65, 7.13, 9.67, 12.16, 14.65, 17.19, 19.71]) {

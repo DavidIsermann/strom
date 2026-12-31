@@ -1,3 +1,4 @@
+import { fadeShadowEdge } from '../grafenberg/shadowEdge'
 import { understory } from '../grafenberg/understory'
 import { trackBed } from '../grafenberg/trackBed'
 import { tram } from '../grafenberg/tram'
@@ -37,9 +38,9 @@ export async function grafenberg(
   try {
     await step('terrain')
     const field = createField(course)
-    stages.push(await landscape(field, step))
+    stages.push(fadeShadowEdge(await landscape(field, step)))
     await step('route')
-    const road = createHillRoad(course, manager, field.ground)
+    const road = fadeShadowEdge(createHillRoad(course, manager, field.ground))
     stages.push({ ...road, update: trackBed(course, field, road) ?? road.update })
     await step('buildings')
     // The Rhine's surveyed openings have no connection to this atlas.
@@ -55,7 +56,7 @@ export async function grafenberg(
       stages.push(twin)
       await step()
     }
-    stages.push(await district(field, step, sites, road, twin))
+    stages.push(fadeShadowEdge(await district(field, step, sites, road, twin)))
     await step('places')
     stages.push(aragTower())
     stages.push(junction(field))
@@ -74,8 +75,8 @@ export async function grafenberg(
     stages.push(parking(field.ground))
     stages.push(tram(course, field))
     await step()
-    stages.push(...(await woodland(field, signal)))
-    stages.push(understory(course, field))
+    stages.push(...(await woodland(field, signal)).map(fadeShadowEdge))
+    stages.push(fadeShadowEdge(understory(course, field)))
     await step('people')
     stages.push(townspeople(field.ground))
     stages.push(createCyclingLife(course, field.ground))

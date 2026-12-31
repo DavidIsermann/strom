@@ -1,8 +1,19 @@
 import { treeClearOfTracks } from './trackClearance'
-import { InstancedMesh, Matrix4, Texture, Vector3, type Group } from 'three'
+import {
+  InstancedMesh,
+  Matrix4,
+  ShaderLib,
+  Texture,
+  Vector3,
+  type Group,
+  type Material,
+  type WebGLRenderer,
+} from 'three'
 import { expect, it, vi } from 'vitest'
 import { geometry } from '../grunewald/geometry'
-import { model } from '../grunewald/growth'
+import { model, species } from '../grunewald/growth'
+import { specimen } from '../grunewald/render'
+import { TreeLayout } from '../trees/progression'
 import { distance } from '../paderborn/vegetation/plan'
 import { createTrees } from '../trees'
 import { buildingGround } from './buildingGround'
@@ -72,6 +83,39 @@ it('buries the downhill side of trunks beside the route in the visible mesh', ()
     }
   }
   expect(closest).toBeLessThan(0)
+})
+
+it('buries the open ends of all six forest roots, including the steep bank at 4902 m', () => {
+  const terrain = buildingGround(field)
+  const models = species.map((_, i) => model(i))
+  const rims = models.map((form, variant) => {
+    if (form.species !== 'L') return []
+    const layout = new TreeLayout()
+    const mesh = geometry(form, variant, 'near', layout)
+    const points = []
+    for (const { start, sides, count } of layout.wood.values()) {
+      if (sides !== 6) continue
+      for (let j = 0; j < sides; j++)
+        points.push(new Vector3().fromBufferAttribute(mesh.attributes.position, start + count - 1 - j))
+    }
+    mesh.dispose()
+    expect(points).toHaveLength(6 * 6)
+    return points
+  })
+  let exposed = -Infinity
+  for (const tree of forest) {
+    const { x, y, z, height } = tree
+    const { c, s, variant } = specimen(tree, models)
+    const seed = x * 0.271 + z * 0.592
+    for (const point of rims[variant]) {
+      const bend = 0.032 * point.y * Math.sin(6.28 * (point.y + seed - Math.floor(seed)))
+      const u = point.x + bend,
+        v = point.z
+      const soil = terrain(x + c * u + s * v, z - s * u + c * v)
+      exposed = Math.max(exposed, y - 0.12 + point.y * height - soil)
+    }
+  }
+  expect(exposed).toBeLessThan(-0.05)
 })
 
 it('beds both flared root rings of open trees into the roadside mesh through the LOD change', () => {
@@ -160,12 +204,44 @@ it('keeps stems, branches and leaves of the forest out of the riding corridor', 
     const level = course.at(road.distance).y
     const width = span.broad * height * 1.17
     for (const [r, h] of outline) {
-      if (y + h * height > level + 3.5) continue
+      if (y - 0.12 + h * height > level + 3.5) continue
       nearest = Math.min(nearest, road.separation - r * width)
     }
   }
   expect(nearest).toBeGreaterThan(3)
 }, 30_000)
+
+it('reveals one connected painted stem before the solid mesh contracts', async () => {
+  const stages = await woodland(field)
+  const mesh = stages[0].root.children.find((m) => m.name.endsWith(' middle')) as InstancedMesh
+  const material = mesh.material as Material
+  expect(material.defines?.SOLID_WOOD).toBe(1)
+  const shader = { ...ShaderLib.lambert, uniforms: {} } as Parameters<typeof material.onBeforeCompile>[0]
+  material.onBeforeCompile(shader, {
+    getRenderTarget: () => ({ samples: 4 }),
+  } as unknown as WebGLRenderer)
+  for (const stage of stages) stage.dispose()
+
+  // Use the shader's own binary decision, as in trees/coverage.test.ts.
+  const gate = shader.fragmentShader.match(/if \(height < [^)]+\) treeBlend = [^;]+;/)![0]
+  const reveal = new Function(
+    'height',
+    'visibility',
+    `
+    const step = (a,v) => Number(v >= a)
+    let treeBlend = visibility
+    ${gate}
+    return treeBlend
+  `,
+  )
+  expect(shader.vertexShader).toContain('visibility = coarse * (1.-step(1.,fade.y))')
+  expect(shader.vertexShader).toContain('radius * smoothstep(.5,1.,fade.y)')
+  for (let i = 0; i <= 100; i++) {
+    const shaft = Array.from({ length: 40 }, (_, k) => reveal(k / 100, i / 100))
+    expect(shaft.every((v, k) => (v === 0 || v === 1) && (!k || v <= shaft[k - 1]))).toBe(true)
+    if (i >= 50) expect(shaft[39]).toBe(1)
+  }
+})
 
 it('stays within the instance budget along the whole loop and clears both scenes', async () => {
   const stages = await woodland(field)

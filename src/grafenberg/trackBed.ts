@@ -3,6 +3,8 @@ import type { Circuit } from '../world/course'
 import { offset } from '../world/path'
 import type { Field } from './field'
 import { PathSurface, terrainProjector } from './paths'
+import { flachsmarkt } from './flachsmarkt'
+import { tramFork } from './tramFork'
 
 // Floated centre lines in streets.json run alongside the cycleway at the
 // stops. Connect the two asphalt strips under the rails. Outer pavement
@@ -44,12 +46,15 @@ const shoulders = [
 export function trackBed(
   course: Circuit,
   field: Field,
-  road: { root: Group; asphalt: MeshStandardMaterial },
+  road: { root: Group; asphalt: MeshStandardMaterial; junction?: { paving: MeshStandardMaterial } },
 ) {
   // Below the 66 mm rail heads, above the 54 mm path layer. Project on
   // every crease just as for the side streets, including at the far kerb.
   const bed = new PathSurface(4, 0.058)
   const project = terrainProjector(field)
+  tramFork(project, bed)
+  const stones = new PathSurface(3, 0.058)
+  flachsmarkt(project, bed, stones)
   for (const profile of shoulders) {
     for (let i = 1; i < profile.length; i++) {
       const [from, left] = profile[i - 1],
@@ -68,5 +73,11 @@ export function trackBed(
       }
     }
   }
-  return bed.build(road.root, road.asphalt, 'Gleisbett')
+  const tracks = bed.build(road.root, road.asphalt, 'Gleisbett')
+  if (!road.junction) return tracks
+  const square = stones.build(road.root, road.junction.paving, 'Neusser Tor')
+  return (x: number, z: number) => {
+    tracks?.(x, z)
+    square?.(x, z)
+  }
 }

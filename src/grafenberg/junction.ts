@@ -4,7 +4,8 @@ import type { Field } from './field'
 import { PathSurface, terrainProjector } from './paths'
 
 // Geobasis NRW, nw_dop_rgb, EPSG:25832, (351868,5680639)–(351978,5680725).
-// Keep control points in the 660 × 516 source grid. Local linearisation of
+// The northern continuation (351913,5680695)–(351963,5680785) starts
+// at (270,-360) in the same 6 px/m grid. Local linearisation of
 // the inverse projection at the image centre, in east/south scene metres.
 const pixels = 6
 function point(u: number, v: number) {
@@ -19,32 +20,45 @@ function point(u: number, v: number) {
 
 // One outline, including the two curved slip lanes. Follow the visible
 // kerbs, tapering into the mapped roads under the eastern tree canopy.
-// The cycle path on the west side is widened for the smoothed riding line.
+// Widen the cycle path for the smoothed riding line. In the north, taper
+// inside the left shoulder and bridge the gap to the parallel road.
 const outline = [
   88, 293, 110, 281, 170, 251, 214, 236, 248, 222, 275, 205, 295, 191, 317, 164, 332, 137, 337, 107, 342,
-  77, 350, 53, 370, 0, 468, 0, 468, 34, 472, 57, 482, 76, 494, 89, 506, 99, 529, 113, 552, 119, 572, 119,
+  77, 350, 53, 364, 23, 390, -28, 416, -62, 425, -73, 430, -82, 434, -92, 445, -100, 454, -112, 465, -93,
+  462, -63, 463, -27, 468, 0, 468, 34, 472, 57, 482, 76, 494, 89, 506, 99, 529, 113, 552, 119, 572, 119,
   608, 113, 621, 175, 530, 208, 489, 222, 463, 235, 454, 244, 450, 256, 452, 274, 465, 315, 480, 366,
   494, 416, 458, 427, 424, 401, 405, 347, 390, 320, 375, 302, 359, 289, 345, 287, 327, 301, 314, 309,
   292, 325, 270, 337, 196, 341, 108, 356,
 ]
 
-// The tapered western refuge stops short of the four-metre riding strip.
-// The southern and northwestern corners join the separately mapped paths.
+// Keep the western refuge clear of the four-metre riding strip. Its
+// northern nose takes the mapped signal post (399.5,134.8), between the
+// two stop bars. Fan the median out again beyond the opposing stop bar.
 const islands = [
-  [363, 165, 381, 134, 386, 132, 380, 186, 362, 191],
-  [421, 93, 430, 94, 424, 139, 414, 137],
+  [363, 169, 385, 135, 393, 129, 401, 129, 403, 132, 403, 141, 385, 157, 380, 186, 362, 191],
+  [421, 93, 430, 94, 431, 139, 423, 138, 417, 122],
   [460, 107, 488, 130, 501, 138, 502, 149, 463, 160],
   [303, 140, 316, 131, 334, 139, 319, 163, 305, 178, 296, 160],
   [316, 312, 333, 292, 346, 285, 358, 287, 373, 300, 341, 311],
+  // The mapped footway joins diagonally at the tip of the grass verge.
+  [
+    425.5, -71, 432, -89, 437, -100, 444, -114, 451, -124, 456, -126, 462, -125, 464, -119, 451, -97,
+    439, -83,
+  ],
 ]
 
-// Six crossings with two independently surveyed edges each. The two
-// slip lanes have their own crossings and stop bars.
+// Bend both western crossings around the smoothed left turn. Leave one
+// dash gap between successive chords. The four others follow the DOP.
 const crossings = [
-  [334, 282, 349, 200],
-  [357, 278, 370, 193],
-  [320, 162, 343, 180],
-  [333, 147, 357, 164],
+  [300, 284, 314, 265],
+  [315, 263, 325, 241],
+  [325.6, 239, 331, 218],
+  [331.4, 216, 334, 200],
+  [333, 283, 345, 259],
+  [345.8, 257, 353, 233],
+  [353.5, 231, 359, 194],
+  [335, 182, 337, 148],
+  [360, 165, 361, 142],
   [386, 159, 454, 137],
   [383, 179, 459, 155],
   [368, 284, 433, 263],
@@ -100,8 +114,8 @@ export function knittkuhl(
   for (const line of crossings) stripe(line, 0.2, 0.38)
   // Stop bars on the two slip lanes and three other approaches.
   for (const line of [
-    [336, 139, 363, 154],
-    [387, 132, 414, 136],
+    [362, 138, 377, 146],
+    [404, 134, 422, 137],
     [519, 145, 531, 117],
     [510, 151, 519, 182],
     [418, 298, 443, 291],
@@ -114,17 +128,17 @@ export function knittkuhl(
     [231, 235, 257, 219],
     [113, 307, 292, 253],
     [291, 253, 297, 271],
-    [292, 253, 341, 239],
-    [297, 271, 337, 259],
-    [298, 230, 332, 200],
-    [331, 201, 346, 196],
+    [292, 253, 323, 244],
+    [297, 271, 313, 266],
+    [282, 235, 316, 205],
+    [316, 205, 332, 200],
     [363, 233, 379, 228],
     [361, 253, 379, 247],
     [368, 209, 379, 206],
     [379, 206, 382, 188],
     [461, 158, 462, 181],
     [462, 181, 483, 175],
-    [375, 134, 391, 99],
+    [386, 133, 400, 99],
     [421, 90, 439, 3],
     [430, 93, 441, 4],
     [418, 298, 450, 409],
@@ -132,15 +146,14 @@ export function knittkuhl(
     [519, 145, 560, 150],
     [560, 150, 606, 138],
     [513, 187, 611, 158],
-    [112, 346, 292, 293],
+    [112, 346, 288, 294],
   ])
     stripe(line, 0.13)
-  stripe([298, 230, 344, 216], 0.25)
+  stripe([282, 235, 329, 221], 0.25)
   for (const line of [
-    [182, 262, 288, 231],
+    [182, 262, 272, 236],
     [389, 203, 453, 183],
     [359, 274, 420, 254],
-    [288, 294, 332, 281],
   ])
     stripe(line, 0.25, 1.5)
   for (const line of [
@@ -149,7 +162,7 @@ export function knittkuhl(
     [397, 242, 443, 228],
     [459, 99, 466, 17],
     [447, 331, 468, 404],
-    [392, 94, 415, 12],
+    [402, 94, 415, 12],
   ])
     stripe(line, 0.13, 3)
   for (const line of [
@@ -160,7 +173,8 @@ export function knittkuhl(
     stripe(line, 0.45)
 
   // The elongated BUS on the west arm reads towards the west. Trace
-  // the strokes in place to keep the counters open even on the riding line.
+  // the original strokes, sliding the pocket west along the lane to
+  // leave the cycle crossing clear.
   for (const stroke of [
     [326, 217.3, 343, 212.1, 342.5, 210.6, 341.3, 210.3, 335.5, 212.2, 334.3, 213.6, 334.7, 214.7],
     [334.3, 213.6, 333.4, 212.9, 327, 215, 325.9, 216.2, 326, 217.3],
@@ -169,8 +183,10 @@ export function knittkuhl(
       328, 205, 325, 206, 323.7, 207.2, 324, 208.2, 326, 208.2, 337.8, 202.1, 340, 202.4, 340.3, 203.5,
       339.2, 204.2, 336, 205.2,
     ],
-  ])
-    for (let i = 2; i < stroke.length; i += 2) stripe(stroke.slice(i - 2, i + 2), 0.14)
+  ]) {
+    const shifted = stroke.map((p, i) => p + (i % 2 ? 5 : -16))
+    for (let i = 2; i < shifted.length; i += 2) stripe(shifted.slice(i - 2, i + 2), 0.14)
+  }
   // Left-turn arrow on the southern approach.
   stripe([443.5, 354, 440, 339], 0.2)
   polygon(

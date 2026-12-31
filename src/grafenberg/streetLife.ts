@@ -1,14 +1,13 @@
-import { DoubleSide, Group, ShapeUtils, Vector2 } from 'three'
+import { DoubleSide, Group, Mesh, ShapeUtils, Vector2 } from 'three'
 import { kind, Part, Sections, streetMaterial } from '../paderborn/life/kit'
 import type { Batch, P } from '../messe/geometry'
 import type { Circuit } from '../world/course'
 import { offset, Path, type Section, type XYZ } from '../world/path'
-import { bridgeLawns } from '../zoopark/banks'
 import type { Field } from './field'
 import { terrainProjector } from './paths'
 import { profile } from './road'
 import { greenWave, signal, type SignalHead } from './signals'
-import { frontages } from './pathsLawns'
+import { frontages, plotLift, plotTriangles, yardLift } from './pathsLawns'
 import data from './streets.json'
 
 const block = 180
@@ -134,33 +133,30 @@ function segments(points: number[], spacing: number, visit: (a: Section, b: Sect
   for (let i = 1; i < sections.length; i++) visit(sections[i - 1], sections[i])
 }
 
-/** Split the longest edge until the surface can follow the two-metre DGM mesh. */
-function patch(
-  batch: Batch,
-  ground: Field['ground'],
-  flat: number[],
-  type: number,
-  project?: ReturnType<typeof terrainProjector>,
-) {
-  const corners = path(flat).points
-  const polygon = corners.map((p) => new Vector2(p.x, p.z))
-  const triangles = ShapeUtils.triangulateShape(polygon, [])
-  const lift = [0.032, 0.104, 0.024, 0.036][type]
-  const at = (p: Vector2): P => [p.x, ground(p.x, p.y) + lift, p.y]
-  const color = [0x787777, 0xb5b0a2, 0x889352, 0xb4a693][type]
-  const material = [kind.matt, kind.slabs, kind.lawn, kind.slabs][type]
-  if (project) {
-    // Follow every terrain crease, with the same lift as the other lawns.
-    const point = (p: XYZ): P => [p.x, p.y + lift, p.z]
-    const surface = {
-      add(face: XYZ[]) {
-        for (let i = 2; i < face.length; i++)
-          batch.face(point(face[0]), point(face[i - 1]), point(face[i]), null, color, material)
-      },
-    }
-    for (const [a, b, c] of triangles) project([corners[a], corners[c], corners[b]], surface)
-    return
+function finish(batch: Batch, lift: number, color: number, material: number) {
+  const point = (p: XYZ): P => [p.x, p.y + lift, p.z]
+  return {
+    add(face: XYZ[]) {
+      // A clipped terrain triangle is planar. Share each pair of
+      // triangles as a quad in the street furniture buffer.
+      const a = point(face[0])
+      for (let i = 2; i < face.length; i += 2)
+        batch.face(
+          a,
+          point(face[i - 1]),
+          point(face[i]),
+          face[i + 1] ? point(face[i + 1]) : null,
+          color,
+          material,
+        )
+    },
   }
+}
+
+function island(batch: Batch, ground: Field['ground'], flat: number[]) {
+  const polygon = path(flat).points.map((p) => new Vector2(p.x, p.z))
+  const triangles = ShapeUtils.triangulateShape(polygon, [])
+  const at = (p: Vector2): P => [p.x, ground(p.x, p.y) + plotLift[1], p.y]
   function triangle(a: Vector2, b: Vector2, c: Vector2): void {
     const u = a.distanceToSquared(b),
       v = b.distanceToSquared(c),
@@ -171,15 +167,14 @@ function patch(
       const mid = a.clone().lerp(b, 0.5)
       triangle(a, mid, c)
       triangle(mid, b, c)
-    } else batch.face(at(a), at(c), at(b), null, color, material)
+    } else batch.face(at(a), at(c), at(b), null, 0xb5b0a2, kind.slabs)
   }
   for (const [a, b, c] of triangles) triangle(polygon[a], polygon[b], polygon[c])
-  if (type === 1)
-    for (const [i, p] of polygon.entries()) {
-      const a = at(p),
-        b = at(polygon[(i + 1) % polygon.length])
-      batch.face(a, b, [b[0], b[1] - 0.18, b[2]], [a[0], a[1] - 0.18, a[2]], 0x8e887b)
-    }
+  for (const [i, p] of polygon.entries()) {
+    const a = at(p),
+      b = at(polygon[(i + 1) % polygon.length])
+    batch.face(a, b, [b[0], b[1] - 0.18, b[2]], [a[0], a[1] - 0.18, a[2]], 0x8e887b)
+  }
 }
 
 function garage(batch: Batch, ground: Field['ground'], height: number, points: number[]) {
@@ -215,23 +210,22 @@ export function streetLife(course: Circuit, field: Field) {
   for (const [height, ...points] of data.garages)
     garage(at(points[0] / 10, points[1] / 10), ground, height, points)
   const project = terrainProjector(field)
-  const onBank = bridgeLawns(course)
   for (const [type, ...points] of data.plots) {
-    const drape = type === 2 && onBank(points)
-    patch(at(points[0] / 10, points[1] / 10), ground, points, type, drape ? project : undefined)
+    const batch = at(points[0] / 10, points[1] / 10)
+    if (type === 1) {
+      island(batch, ground, points)
+      continue
+    }
+    const color = type === 0 ? 0x787777 : type === 2 ? 0x889352 : 0xb4a693
+    const material = type === 0 ? kind.matt : type === 2 ? kind.lawn : kind.slabs
+    const surface = finish(batch, plotLift[type], color, material)
+    for (const outline of plotTriangles(points)) project(outline, surface)
   }
-  const point = ({ x, y, z }: XYZ): P => [x, y, z]
-  frontages(course, ground, (s, green, a, b, c, d) => {
-    cells
-      .at(s)
-      .face(
-        point(a),
-        point(b),
-        point(c),
-        point(d),
-        green ? 0x87964e : 0xb1a696,
-        green ? kind.lawn : kind.slabs,
-      )
+  frontages(course, (s, green, outline) => {
+    project(
+      outline,
+      finish(cells.at(s), yardLift, green ? 0x87964e : 0xb1a696, green ? kind.lawn : kind.slabs),
+    )
   })
   for (const points of data.hedges) {
     const batch = at(points[0] / 10, points[1] / 10)
@@ -289,6 +283,14 @@ export function streetLife(course: Circuit, field: Field) {
   material.name = root.name
   material.side = DoubleSide
   const sections = cells.build(root, material, root.name, ranges, shadows)
+  // The slab shader uses metre coordinates. Keep the joints continuous
+  // across clipped triangles instead of restarting the bond at every cut.
+  for (const mesh of root.children) {
+    if (!(mesh instanceof Mesh)) continue
+    const { position, surface } = mesh.geometry.attributes
+    for (let i = 0; i < position.count; i++)
+      if (surface.getZ(i) === kind.slabs) surface.setXY(i, position.getX(i), position.getZ(i))
+  }
   const wave = greenWave(heads, root, material, course.length)
   return {
     root,
