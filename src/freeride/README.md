@@ -95,8 +95,8 @@ Im Projektverzeichnis nach `npm ci` einmal **`node tools/freeride/run.mjs`** aus
 Die [Durchfahrten](../../tools/freeride/probe.ts) laufen nur auf Abruf. Ausgabe im Terminal.
 Alle Angaben sind Versuchsannahmen, keine Daten einer Person oder eines Geräts.
 
-- Alle fünf Runden ab Meter 0 mit Kurvenbremse am Haxterberg, je 250 und 2.000 ms
-  Antwortzeit, Haxterberg zusätzlich ohne Kadenzmeldung. Alle 12 s ein Gang, alle
+- Alle Runden ab Meter 0 mit der jeweiligen Kurvenbremse aus der [Streckendefinition](../world/course.ts).
+  Je 250 und 2.000 ms Antwortzeit, Haxterberg zusätzlich ohne Kadenzmeldung. Alle 12 s ein Gang, alle
   drei Minuten 2 s Freilauf. Die Kurbel holt mit 40 U/min pro Sekunde wieder auf.
   Die [Modellrolle](../../tools/freeride/roller.ts) rechnet alle 50 ms mit 50/19,
   2,105 m Umfang, 12 kg äquivalenter Schwungmasse und 97 % Wirkungsgrad.

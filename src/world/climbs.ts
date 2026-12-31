@@ -18,6 +18,7 @@ const sections: Record<RouteId, readonly [name: string, from: string | number, t
     ['Flughafenbrücke', 'Auffahrt Flughafenbrücke', 5792],
     ['Uerdinger Brücke', 'Auffahrt Uerdingen', 18300],
   ],
+  seentour: [],
   haxterberg: [
     ['Michaelstraße und Markt', 'Michaelstraße', 934.33],
     ['Haxterberg', 'Rosentor', 5281.36],

@@ -1,3 +1,4 @@
+import { overpasses } from '../paderborn/lake-crossings.json' with { type: 'json' }
 import { havelViews, wittlaer759, type Circuit } from './course'
 import { clamp, offset, wrap, type Section } from './path'
 
@@ -14,6 +15,7 @@ export function leftClearance(course: Circuit, metres: number) {
   const s = wrap(metres, course.length)
   // The lane between the houses behind the market is only 3.6 m wide.
   if (course.id === 'haxterberg') return 2.12 - 0.7 * squeeze(s, 664, 678)
+  if (course.id === 'seentour') return 2.12
   if (course.id === 'havel' || course.id === 'long') {
     // Stay on the rider's side of both rails, including the ramps. An eye
     // above the upper bar can still look through the lower bars at the wheels.
@@ -34,6 +36,29 @@ export function leftClearance(course: Circuit, metres: number) {
   const bridge = Math.max(squeeze(s, 2225, 3550), squeeze(s, north ? 9470 : 5540, north ? 10950 : 6920))
   const trees = north ? squeeze(s, 7840, 7940) : 0
   return 2.8 - 1.14 * Math.max(bridge, trees)
+}
+
+/** The menu frames the bike in the open part of the window. Seentour
+ * passes its shores on the left. Widen the shot for the tall corner towers. */
+export function homeCamera(
+  course: Circuit,
+  p: Section,
+  s: number,
+  narrow: boolean,
+  elapsed: number,
+  reduced: boolean,
+) {
+  const theta = (reduced ? 0 : Math.sin(elapsed * 0.21) * 0.052) + (course.quayside(s) ? 0.7 : 0.45)
+  const radius = narrow ? 5.15 : 3.85
+  const side = Math.min(leftClearance(course, s), radius * Math.sin(theta))
+  const lakes = course.id === 'seentour'
+  const palace = lakes ? squeeze(wrap(s, course.length), 21435, 21580, 65) : 0
+  const height = narrow ? 1.32 : lakes ? 1.32 - 0.28 * palace : 1.04
+  return {
+    eye: offset(p, lakes ? side : -side, height, -Math.sqrt(radius * radius - side * side)),
+    target: offset(p, 0, 0.81 + 0.68 * palace, 0.04),
+    fov: narrow ? 52 : 42.8 + 9.2 * palace,
+  }
 }
 
 export function rideCamera(
@@ -73,6 +98,48 @@ export function rideCamera(
         0.45 * sin + ahead * (cos - 1),
       ),
       fov,
+    }
+  }
+
+  if (course.id === 'seentour' && wide) {
+    // Drop the high camera before the lower bridges and keep it
+    // down until the rear of the camera rig has cleared the last beam.
+    const rel = wrap(s, course.length)
+    let under = 0
+    for (const { at, width, name } of overpasses) {
+      if (name.startsWith('B 1') || name === 'A 33 Süd') continue
+      under = Math.max(under, squeeze(rel, at - width, at + width + d, 40))
+    }
+    if (under)
+      return {
+        eye: offset(course.ride(s - d, 5), over, height - 1.13 * under),
+        target: offset(course.ride(s + ahead, 5), 0.45, aimHeight),
+        fov,
+      }
+  }
+
+  if (course.id === 'seentour' && !reduced && !pov && !side) {
+    const rel = wrap(s, course.length)
+    const palace = squeeze(rel, 21479, 21572, 53)
+    const harbour = squeeze(rel, 15595, 15990, 90)
+    const shore = squeeze(rel, 16942, 17140, 85) + squeeze(rel, 23635, 23840, 66)
+    const right =
+      squeeze(rel, 5640, 5830, 82) + squeeze(rel, 9400, 9470, 66) + squeeze(rel, 13920, 14032, 63)
+    const pan = palace + 0.81 * harbour + 0.69 * shore - 0.62 * right
+    if (pan) {
+      return {
+        eye: offset(
+          course.ride(s - d, 5),
+          over + pan * (wide ? 2.45 : 2.18),
+          height + 0.39 * Math.abs(pan),
+        ),
+        target: offset(
+          course.ride(s + ahead, 5),
+          0.45 - pan * (wide ? 4.7 : 3.4),
+          aimHeight + 0.36 * palace,
+        ),
+        fov: fov + 5.2 * Math.abs(pan),
+      }
     }
   }
 

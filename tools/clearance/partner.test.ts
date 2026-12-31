@@ -119,6 +119,8 @@ describe.each(Object.values(circuits))('partner beside the player on $title', (c
     for (let d = 0; d < course.length; d += 1) expect(edge(course, d)).toBeLessThan(3.3 - 0.6)
   })
 
+  // The lake loop has cyclists but no pedestrian or vehicle stages.
+  if (course.id === 'seentour') return
   it('stays clear of walkers, visitors and fans', async () => {
     const ground = await groundFor(course)
     vi.spyOn(TextureLoader.prototype, 'load').mockImplementation(() => new Texture<HTMLImageElement>())
@@ -138,7 +140,7 @@ describe.each(Object.values(circuits))('partner beside the player on $title', (c
         },
       }
       if (course.id === 'havel') berlinVisitors(course, ground, both)
-      else if (course.region === 'paderborn') paderbornVisitors(course, both)
+      else if (course.id === 'haxterberg') paderbornVisitors(course, both)
       else people(course, ground, both)
     })
     expect(visited).toBeGreaterThan(50)

@@ -129,6 +129,12 @@ describe('whole laps', () => {
     expect(best({ km: 22.13 }).route).toBe('havel')
   })
 
+  it('separates the end of PB 1 from the second finish in Lörick for a distance wish', () => {
+    expect(best({ km: 25.88 })).toMatchObject({ route: 'seentour', fullLaps: 1, start: { at: 0 } })
+    // 242 m short of two Lörick laps, but already 334 m past the end of PB 1.
+    expect(best({ km: 26.21 })).toMatchObject({ route: 'north', fullLaps: 1, start: { at: 0 } })
+  })
+
   it('prefers new roads to many short laps', () => {
     expect(best({ minutes: 120 }, { region: 'duesseldorf' }).route).toBe('long')
     expect(best({ km: 11 * lapKm('city') }).route).not.toBe('city')
@@ -379,6 +385,7 @@ describe('choices of the rider', () => {
   it('stays within the city', () => {
     expect(suggestRoutes({ km: 25 }, { pace, region: 'paderborn' }).map((r) => r.route)).toEqual([
       'haxterberg',
+      'seentour',
     ])
     const berlin = suggestRoutes({ km: 9 }, { pace, region: 'berlin' })
     expect(berlin.map((r) => r.route)).toEqual(['havel'])

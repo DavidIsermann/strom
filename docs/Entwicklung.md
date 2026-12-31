@@ -19,7 +19,7 @@ npm ci
 npm start
 ```
 
-Alle fünf Runden funktionieren auch ohne zusätzliche Dateien. Für die veröffentlichten Geländedaten, Stadtmodelle und Filme vor dem Start `npm run assets:sync` und `npm run assets:check` ausführen. Das [Datenpaket 0.1.2](https://github.com/jwckr/strom/releases/tag/v0.1.2) umfasst rund 393 MB. Die 162 Dateien enthalten die detaillierten Häuser von Paderborn und die überarbeiteten Filme. Die Mac-App bringt sie mit. Wer das vollständige Paket bereits hat, kann es aus einem entpackten Verzeichnis oder von einer rsync-Adresse übernehmen.
+Alle sechs Runden funktionieren auch ohne zusätzliche Dateien. Für die veröffentlichten Geländedaten, Stadtmodelle und Filme vor dem Start `npm run assets:sync` und `npm run assets:check` ausführen. Das [Datenpaket 0.1.2](https://github.com/jwckr/strom/releases/tag/v0.1.2) umfasst rund 393 MB. Die 162 Dateien enthalten die detaillierten Häuser von Paderborn und die überarbeiteten Filme. Die Mac-App bringt sie mit. Wer das vollständige Paket bereits hat, kann es aus einem entpackten Verzeichnis oder von einer rsync-Adresse übernehmen.
 
 ```sh
 STROM_ASSETS=/Pfad/zum/Datenpaket npm run assets:sync
@@ -29,7 +29,7 @@ npm start
 
 Die Synchronisation prüft die Dateien gegen die Liste für das [öffentliche Paket](../scripts/assets-release.sha256) oder die [Entwicklung](../scripts/assets.sha256). Bei gleicher Fassung und gleichen Daten öffnet `npm start` die laufende App. Erst wenn der lokale Port frei ist und Strom ihn selbst belegt, darf es die Web-App neu bauen. Das schützt eine laufende Fahrt auch bei langsamer Antwort oder einem Doppelklick. Wer die Streckendaten erst nach dem Start ergänzt oder aktualisiert, speichert die Fahrt, beendet den bisherigen Server und startet mit `npm start` erneut. Ein Neuladen allein übernimmt die neuen Dateien nicht. Auch nach Änderungen am Quelltext zuerst die Fahrt speichern und dann neu bauen.
 
-Das Datenpaket 0.1.2 enthält für alle fünf Strecken [Aufnahmen bei drei Lichtstimmungen](../tools/welcome/README.md). Beim Blättern bleibt die 3D-Welt geschlossen. Ohne Film zeigt Strom das erste Bild oder eine verfügbare Aufnahme der Strecke. Fehlen auch die Fotos, erscheint eine Illustration mit dem Höhenprofil der Runde. Die Aufnahme zeigt eine charakteristische Stelle der Runde mit einem Beispieloutfit. Dein Startpunkt und deine Ausrüstung gelten in der echten 3D-Fahrt. Bei reduzierter Bewegung bleibt das erste Bild stehen. Für Paderborn ersetzen die neuen Aufnahmen die [früheren Vorschauen](../tools/welcome/README.md#paderborn) aus dem ersten Beitrag.
+Das Datenpaket 0.1.2 enthält für die fünf veröffentlichten Strecken [Aufnahmen bei drei Lichtstimmungen](../tools/welcome/README.md). Die [Anleitung zur Seentour](../tools/welcome/README.md#paderborner-seentour) beschreibt den Aufbau der neuen Vorschaufilme für das Entwicklungspaket. Beim Blättern bleibt die 3D-Welt geschlossen. Ohne Film zeigt Strom das erste Bild oder eine verfügbare Aufnahme der Strecke. Fehlen auch die Fotos, erscheint eine Illustration mit dem Höhenprofil der Runde. Die Aufnahme zeigt eine charakteristische Stelle der Runde mit einem Beispieloutfit. Dein Startpunkt und deine Ausrüstung gelten in der echten 3D-Fahrt. Bei reduzierter Bewegung bleibt das erste Bild stehen. Für Paderborn ersetzen die neuen Aufnahmen die [früheren Vorschauen](../tools/welcome/README.md#paderborn) aus dem ersten Beitrag.
 
 ## Städte entdecken
 
@@ -37,7 +37,7 @@ Auf [Strom entdecken](http://localhost:5190/entdecken/) fährt eine Radfahrerin 
 
 ## Die erste Fahrt
 
-1. **Workout starten** öffnet die Streckenwahl. Auf eine der fünf Streckensilhouetten klicken oder mit den Pfeiltasten wechseln. Das Lichtsymbol wechselt zwischen Tageslicht, Abendlicht, blauer Stunde und **Automatisch**. Automatisch richtet sich nach der lokalen Uhrzeit: ab 6 Uhr Tageslicht, ab 17 Uhr Abendlicht, ab 21 Uhr blaue Stunde. Während der Fahrt bleibt das Licht vom Start. Dieselbe Wahl liegt unter **Einstellungen → Darstellung**. Unter **Strecke → Alle Orte** lässt sich ein Startpunkt wählen. Mit **Hier starten** bestätigen. Jede Runde wiederholt sich automatisch. Ein persönliches Zeit- oder Distanzziel kann über eine Runde hinausgehen.
+1. **Workout starten** öffnet die Streckenwahl. Auf eine Streckensilhouette klicken oder mit den Pfeiltasten wechseln. Das Lichtsymbol wechselt zwischen Tageslicht, Abendlicht, blauer Stunde und **Automatisch**. Automatisch richtet sich nach der lokalen Uhrzeit: ab 6 Uhr Tageslicht, ab 17 Uhr Abendlicht, ab 21 Uhr blaue Stunde. Während der Fahrt bleibt das Licht vom Start. Dieselbe Wahl liegt unter **Einstellungen → Darstellung**. Unter **Strecke → Alle Orte** lässt sich ein Startpunkt wählen. Mit **Hier starten** bestätigen. Jede Runde wiederholt sich automatisch. Ein persönliches Zeit- oder Distanzziel kann über eine Runde hinausgehen.
 2. Unter **Umkleide** die Figur, Kleidung und das Rad zusammenstellen. **Trikot → Selbst gestalten** öffnet den Rückendruck mit zwei Farben, Schriftzug und Nummer. Beide Felder können leer bleiben. Die Vorschau lässt sich drehen und zwischen Studio und Strecke umschalten. **Anziehen** speichert das Outfit im lokalen Browserprofil.
 3. Für eine **Probefahrt** genügt der Startknopf. Für ein Training die Rolle mit Strom versorgen, kurz treten und bereits verbundene Trainings-Apps schließen. Unter **Hardware verbinden** die Rolle und bei Bedarf den Pulssensor oder einen Kurbelgeber einzeln im Chrome-Dialog freigeben. **Losfahren** startet den Streckenaufbau. Mit Esc lässt er sich abbrechen. Die Aufzeichnung wartet auf das erste Bild oder die Ersatzansicht und bei der Rolle auf positive Leistung.
 4. Über **Zone 2 → Einrichten** die eigenen Pulsgrenzen in bpm eintragen und speichern. Der Schalter bleibt auch unter **Einstellungen → Training** sichtbar. Die Anzeige im Cockpit braucht Grenzen und ein aktuelles Pulssignal. Ausblenden lässt die Zeitmessung mit gültigem Puls weiterlaufen. Gewicht, Radgewicht und Ton lassen sich ebenfalls in den Einstellungen ändern.
@@ -54,8 +54,11 @@ Unter **Puls** und **Kadenz** steht neben der Fahrzeit, wie viel Zeit in den jew
 | Große Rheinschleife    | 36,90 km |     65 m | Golzheim, Arena, Flughafenbrücke, Uerdingen, Wittlaer und Kaiserswerth  |
 | Havelrunde             | 22,13 km |    153 m | S Grunewald, Krone, Havelchaussee, Grunewaldturm, Heerstraße und Messe  |
 | Haxterberg und Almetal | 24,53 km |    248 m | Maspernplatz, Flugplatz, Haxtergrund, Schloß Hamborn, Borchen und Wewer |
+| Paderborner Seentour   | 25,88 km |     66 m | Fischteiche, Waldsee, Lippesee, Schloss Neuhaus und Padersee            |
 
-Für die Paderborner Runde **Haxterberg und Almetal** auswählen. Unter **Strecke → Alle Orte** gibt es 21 Einstiege. Ab **Rosentor** zählt die ganze Auffahrt zum Haxterberg. Ab **Flugplatz Haxterberg** erreicht man in rund 100 m den Windsack. Für den Rückweg durchs Almetal eignet sich **Borchen**. [Verlauf und Datenquellen](../src/paderborn-course/README.md)
+Die **Paderborner Seentour** beginnt am Maspernplatz. Unter **Strecke → Alle Orte** führt der Einstieg **Lippesee** direkt ans Nordufer. [Verlauf und Datenquellen](../src/paderborn-course/Seentour.md)
+
+Für die südliche Paderborner Runde **Haxterberg und Almetal** auswählen. Unter **Strecke → Alle Orte** gibt es 21 Einstiege. Ab **Rosentor** zählt die ganze Auffahrt zum Haxterberg. Ab **Flugplatz Haxterberg** erreicht man in rund 100 m den Windsack. Für den Rückweg durchs Almetal eignet sich **Borchen**. [Verlauf und Datenquellen](../src/paderborn-course/README.md)
 
 Für den Anstieg in Berlin auf der Strecke **Havelrunde** den Startpunkt **Willi** wählen. Auf knapp 1,2 km geht es zum Grunewaldturm rund 48 m bergauf. Mit **Blick zum Grunewaldturm** startet man kurz vor dem höchsten Punkt. Bei **Einstellungen → Darstellung → Kameraschwenks** lassen sich die kurzen seitlichen Blicke auf Sehenswürdigkeiten ausschalten.
 

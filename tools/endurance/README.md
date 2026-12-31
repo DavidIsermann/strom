@@ -1,4 +1,4 @@
-# Dauertest für die fünf Strecken
+# Dauertest für alle Strecken
 
 Im Projektstamm mit Node ab 22.12 und den Abhängigkeiten aus `npm ci` ausführen.
 
@@ -9,11 +9,11 @@ npx tsc -p tools/endurance
 ```
 
 Der erste Aufruf prüft die kurzen Fälle, die auch in `npm test` laufen. Der zweite
-ergänzt zehn Fahrten. Mit `-t 'long · trainer'` lässt sich eine Fahrt auswählen.
+ergänzt je eine Trainer- und eine Demofahrt pro Strecke. Mit `-t 'long · trainer'` lässt sich eine Fahrt auswählen.
 Die Zeit läuft ab einer festen UTC-Startzeit mit vier ungleichmäßigen Ticks je
 Sekunde. Das Limit pro Fahrt entspricht 3 m/s im Mittel und 90 s Testlaufzeit.
 
-Die Tabelle zeigt die aktive Fahrzeit der zehn Simulationen auf dem M1.
+Die Tabelle zeigt die aktive Fahrzeit aller zwölf Simulationen.
 Trainerfahrten beginnen bei 43 % der Runde. Demos starten bei Meter 0 mit
 parallel sendender Rolle.
 
@@ -24,6 +24,7 @@ parallel sendender Rolle.
 | long       | VANRYSEL-HT ohne Kadenz, separater HRS-Gurt | 110,717 km in 12.677 s   | 73,812 km in 8.447 s |
 | havel      | VANRYSEL-HT ohne Kadenz, separater HRS-Gurt | 66,400 km in 7.916,706 s | 44,270 km in 5.290 s |
 | haxterberg | VANRYSEL-HT ohne Kadenz, separater HRS-Gurt | 73,590 km in 9.316,911 s | 49,063 km in 6.197 s |
+| seentour   | VANRYSEL-HT ohne Kadenz, separater HRS-Gurt | 77,632 km in 8.865 s     | 51,758 km in 5.917 s |
 
 Die simulierten Bluetooth-Benachrichtigungen gehen durch `Workout.pair` und die
 echten Parser. Die D100-ähnlichen Pakete enthalten Geschwindigkeit, Watt und zehn
@@ -63,8 +64,8 @@ Er vergleicht Marken und Trinkbewegung nach jedem Tick und nach beiden
 Wiederherstellungen, die Marken auch in jeder Sicherung und in der fertigen Fahrt. Vor
 jedem Absturz muss es mindestens eine Marke geben, nach dem letzten mindestens eine neue.
 
-In den zehn Fahrten fällt kein Griff in die ungesicherten Sekunden vor einem Absturz.
-Das prüft ein kurzer Fall in `journal.test.ts`. Dort schreibt das Journal verzögert oder
+Einen Griff in den ungesicherten Sekunden vor einem Absturz
+prüft ein kurzer Fall in `journal.test.ts`. Dort schreibt das Journal verzögert oder
 bestätigt zu spät, während weitere Griffe folgen. Jede Sicherung darf nur die Marken bis
 zu ihrem eigenen Zeitpunkt enthalten.
 

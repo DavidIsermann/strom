@@ -8,6 +8,7 @@ import * as groves from '../../src/nordgruen/render'
 import { readSites } from '../../src/nordgruen/plan'
 import roadside from '../../src/nordgruen/sites.csv?raw'
 import * as banks from '../../src/revetments/profiles'
+import type { parking } from '../../src/paderborn/lakeLife/parking'
 import type { createParking } from '../../src/paderborn/life'
 import { createRiverLife } from '../../src/riverlife'
 import * as trees from '../../src/trees'
@@ -16,10 +17,11 @@ import { circuits, type Circuit } from '../../src/world/course'
 import type { Terrain } from '../../src/world/ground'
 import type { Stage } from '../../src/world/renderer'
 import { havel } from '../../src/world/havel'
+import { seentour } from '../../src/world/seentour'
 import { paderborn } from '../../src/world/paderborn'
 import { urban } from '../../src/world/urban'
 import { grunewald } from './grunewald'
-import { inspection, rider } from './inspection'
+import { finishSurvey, inspection, rider } from './inspection'
 import { terrainStrip, vegetation } from './landscape'
 import { buried } from './profile'
 import { obstructedOrbits } from './room'
@@ -313,8 +315,9 @@ async function check(course: Circuit, fallback: boolean) {
 async function finishInspection(
   course: Circuit,
   fallback: boolean,
-  checks: ReturnType<typeof inspection>,
+  checks: ReturnType<typeof inspection> & { saveSurvey?: (fallback: boolean) => void },
 ) {
+  if (checks.saveSurvey) return checks.saveSurvey(fallback)
   const { body, camera, wind, room } = checks
   console.info('Camera probes', camera.length ? '\n' + camera.join('\n') : 'clear')
   console.info('Wind envelope (advisory)', wind.length ? '\n' + wind.join('\n') : 'clear')
@@ -403,6 +406,48 @@ async function checkHavel(fallback: boolean) {
     for (const stage of all) stage.dispose()
   }
 }
+
+async function checkSeentour(fallback: boolean) {
+  const course = circuits.seentour
+  headless(course, fallback)
+  const woodland = vi.spyOn(trees, 'createTrees')
+  const all = await seentour(course, new T.LoadingManager(), async () => {})
+  try {
+    const packed = !fallback && existsSync(join(assets, 'paderborn/seentour.bin'))
+    const town = all.find((s) => s.root.name === 'Paderborn · Seentour')
+    expect(town).toBeDefined()
+    expect(town?.root.children[0]?.name === 'Paderborn 0').toBe(packed)
+    console.info('Seentour buildings:', packed ? 'LoD2 package' : 'fallback')
+    const cars = all.find((s) => s.root.name === 'Seentour · Parkplätze') as ReturnType<typeof parking>
+    cars.showAll()
+    const walkers = all.find((s) => s.root.name === 'Seentour · Spaziergänger und Läufer')
+    expect(walkers).toBeDefined()
+    const checks = inspection(course, true)
+    const forest = woodland.mock.results[0].value
+    expect(all).toContain(forest)
+    for (const stage of all) {
+      // Sweep walkers along their whole paths in tools/encounters.
+      if (stage === forest || stage === walkers || 'sidePass' in stage) continue
+      checks.scan(stage.root, { terrain: stage.root.name === 'Paderborn · Gelände' })
+    }
+    for (const { mesh, label, foliage } of vegetation(course, forest, woodland.mock.calls[0][0]))
+      checks.scan(mesh, { label, foliage })
+    expect(checks.totals['Paderborn · Seen, Lippe und Pader']).toBeGreaterThan(0)
+    await finishInspection(course, fallback, checks)
+  } finally {
+    for (const stage of all) stage.dispose()
+  }
+}
+
+const lakeCity = existsSync(join(assets, 'paderborn/seentour.bin'))
+describe.skipIf(finishSurvey && !lakeCity)(circuits.seentour.title, () => {
+  it('live road, terrain, water and town', () => checkSeentour(false), 120_000)
+  it.skipIf(!finishSurvey && process.env.STROM_FALLBACK !== '1')(
+    'live offline scene',
+    () => checkSeentour(true),
+    120_000,
+  )
+})
 
 async function checkPaderborn(fallback: boolean) {
   const course = circuits.haxterberg

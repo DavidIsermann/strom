@@ -9,11 +9,11 @@ Stand 29.12.2026. Entscheidungsvorlage mit virtuellem Prüfstand. Für diese Pr�
 1. Typenschild oder Kaufbeleg ansehen und nur die Modellbezeichnung notieren, keine Seriennummer.
 2. Bei der nächsten ohnehin geplanten FTMS-Kopplung über Chrome oder die aktuelle Mac-Suche einmal **Sensoren → Smarttrainer → Signal prüfen** öffnen und die Auskunft zur Steigung ansehen. Strom liest dabei `0x2ACC` und schreibt keine Vorgaben.
 
-| Ergebnis                                | Folge                                                                                           |
-| --------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| Steigung gemeldet und Modell bekannt | Modell und Firmware abgleichen. Eine getrennte Prüfung im Stand planen                           |
-| Steigung laut Gerät nicht steuerbar     | Vorhaben stoppen, kein Ersatz über ERG oder Widerstandsstufen                                   |
-| Unbekannt                               | Bei CPS oder älterem Mac-Helfer fehlt die Abfrage. Auch eine FTMS-Antwort kann ausbleiben. |
+| Ergebnis                             | Folge                                                                                      |
+| ------------------------------------ | ------------------------------------------------------------------------------------------ |
+| Steigung gemeldet und Modell bekannt | Modell und Firmware abgleichen. Eine getrennte Prüfung im Stand planen                     |
+| Steigung laut Gerät nicht steuerbar  | Vorhaben stoppen, kein Ersatz über ERG oder Widerstandsstufen                              |
+| Unbekannt                            | Bei CPS oder älterem Mac-Helfer fehlt die Abfrage. Auch eine FTMS-Antwort kann ausbleiben. |
 
 ## Istzustand
 
@@ -86,7 +86,7 @@ Zur Einordnung, meterweise aus unseren Strecken berechnet: Rheinrunde und Löric
 **A. Lesen.** Der Schritt aus der Empfehlung. Nur falls das Modell offen bleibt, separat eine Diagnose freigeben, die `0x2ACC` roh, vorhandene Bereiche, Modellnummer und Firmware liest.
 
 **B. Rein simuliert, ohne Bluetooth.** Die [virtuelle Rollenprobe](../src/freeride/README.md#virtuelle-rollenprobe)
-prüft Gänge, Last und Fahrphysik auf allen fünf Runden. Sie setzt eine Modellerlaubnis voraus.
+prüft Gänge, Last und Fahrphysik auf allen verfügbaren Runden. Sie setzt eine Modellerlaubnis voraus.
 Das Verhalten des echten Geräts bei Gefälle, Pause und Trennung bleibt offen.
 
 Eine reine Funktion bildet aus Steigung und Grenzen den Sollwert, ein nachgebauter Control Point prüft den Ablauf. Abnahme:

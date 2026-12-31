@@ -24,6 +24,7 @@ const landmarks: Record<RouteId, string> = {
   city: tower + '<path d="M0 497l816-9v25H0ZM836 519v-66h22l22-71 22 71h18v66Z"/>',
   north: bridge,
   long: '<path d="M990 511v-77h12l22-117 21 117h9v16l50-20 62 32v49ZM1140 510v-38l80-52 57 42v51Z"/><path d="M888 570l28 28h242l39-31-66 7-14-31h-70v25Z"/>',
+  seentour: `<path d="${trees}"/><path d="M985 558q100 10 201-2l-32 31h-146ZM1089 546V321l-91 225Z"/><path fill="#fff1cd" d="M1098 360q51 65 64 180h-64Z"/><path opacity=".36" d="M1002 598h174l-39 6h-112Zm26 19h104l-75 7Z"/>`,
   havel: `<path d="${trees}"/><path d="M1030 486v-96h-10v-56l8-8 39-77 38 77 9 8v56h-11v96Z"/><path fill="#ffeabc" d="M1042 381v-26q6-14 12 0v26Zm37 0v-26q6-14 12 0v26Z"/>`,
   haxterberg:
     '<path fill="#fffbed" transform="translate(1080 290) rotate(-13)" d="M-165 0L-8 5Q-4-3 4 2L8 5L165 0L162 4L6 13L3 15L2 29L22 30V33H-22V30L-2 29L-3 15L-6 13L-162 4Z"/>',

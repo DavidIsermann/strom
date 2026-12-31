@@ -56,7 +56,7 @@ const nearPlaceM = 100
 const hilly = 7
 const weights = { wholeLaps: 0.5, newRoads: 0.35, climbing: 0.15 }
 /** A wish for whole laps outranks new roads and climbing elsewhere. Half of the bonus is left at the
- * edge of the window. It is gone `fadeM` later, so the order does not jump there. On the wide window of
+ * edge of the window and fades to zero over the next `fadeM` metres. On the wide window of
  * a time wish, a metre changes less of the bonus. The bonus is larger there, so that the course with
  * the closest line still leads.
  * The bonus is full up to `allLaps` laps. Then it shrinks by the same step with every lap, down to
@@ -162,7 +162,10 @@ function plan(course: Circuit, metres: number, timed: boolean, startM?: number) 
     weights.wholeLaps * Math.max(0, 1 - missing / metres) +
     weights.newRoads * Math.min(1, length / metres) +
     weights.climbing * Math.min(1, ride.ascentM / (metres / 1000) / hilly)
-  return { ...ride, fullLaps, restM, shortM, score }
+  // An exact distance can fit two Lörick laps while PB 1 is already outside the
+  // window. For up to five laps, let the score decide among courses that fit.
+  const fits = !timed && whole && nearest <= lapWish.allLaps
+  return { ...ride, fullLaps, restM, shortM, score, fits }
 }
 
 /** One ride per course, best match first. Every ride follows its circuit in riding direction and
@@ -181,8 +184,8 @@ export function suggestRoutes(wish: RideWish, options: SuggestionOptions): Route
     : Object.values(circuits).filter((c) => !region || c.region === region)
   return courses
     .map((course) => ({ course, ...plan(course, km * 1000, timed, keep?.startM) }))
-    .sort((a, b) => b.score - a.score)
-    .map(({ course, score: _, ...ride }) => ({
+    .sort((a, b) => Number(b.fits) - Number(a.fits) || b.score - a.score)
+    .map(({ course, score: _, fits: _fits, ...ride }) => ({
       route: course.id,
       ...ride,
       goal: { targetMinutes: timed ? value : 0, targetKm: timed ? 0 : value },

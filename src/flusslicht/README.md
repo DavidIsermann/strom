@@ -22,6 +22,10 @@ scene.userData.riverBanks = { eastBank, westBank, basins }
 
 Die Ufer sind offene Linien aus Punkten mit `x` und `z` in Metern. Das optionale `basins` ist ein Array geschlossener Hafenpolygone ohne doppelten Endpunkt. Eine neue Objektreferenz löst beim nächsten Spiegelbild einen Neubau der vereinfachten Ufer aus. Diese Linien bestimmen ausschließlich die gespiegelte Uferkante. Der tatsächliche Umriss des Wassers ergibt sich weiterhin aus dem Gelände.
 
+### Paderborner Seentour
+
+Die [Seen und Flussarme](../paderborn/lakes.ts) haben eigene Wasserspiegel. Eine gemeinsame Geometrie enthält die ausgesparten Inseln und die Höhe jedes Ufers. Die nächste Uferkante zur Kamera bestimmt die Spiegelebene. Andere Höhen verwenden die Himmelsreflexion. Für Rhein und Havel bleibt die Ebene auf y = 0.
+
 ### Hafeneinfahrt
 
 Die Uferlinie der Stadtrunde läuft gerade über die offene Düsseldorfer Hafeneinfahrt. Im Spiegelbild stand dort eine 4,8 m hohe Wand auf dem Wasser, ebenso vor der flachen Lausward. Steht die Gruppe `Hafenmund` in der Szene, ändert `silhouettes.ts` das Ostufer:
@@ -36,10 +40,10 @@ Es gibt keinen weiteren Renderpass. Das Netz kostet höchstens einen Zeichenaufr
 
 [harbour.test.ts](../../tools/flusslicht/harbour.test.ts) verfolgt auf der CPU den gespiegelten Strahl jedes Wasserpixels (320 × 180, Verfolgerkamera) und vergleicht ihn mit dem Gelände bis 300 m hinter dem ersten Ufer:
 
-| Kilometer | 1,060 | 1,200 | 1,255 | 1,330 | 1,380 | 1,405 | 1,433 | 1,475 |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Ufer, wo keines ist | 43 → 3 | 57 → 37 | 65 → 37 | 83 → 23 | 210 → 38 | 141 → 69 | 0 → 45 | 0 → 11 |
-| fehlendes Ufer | 48 → 22 | 39 → 35 | 46 → 37 | 132 → 81 | 214 → 113 | 273 → 121 | 391 → 152 | 367 → 277 |
+| Kilometer           |   1,060 |   1,200 |   1,255 |    1,330 |     1,380 |     1,405 |     1,433 |     1,475 |
+| ------------------- | ------: | ------: | ------: | -------: | --------: | --------: | --------: | --------: |
+| Ufer, wo keines ist |  43 → 3 | 57 → 37 | 65 → 37 |  83 → 23 |  210 → 38 |  141 → 69 |    0 → 45 |    0 → 11 |
+| fehlendes Ufer      | 48 → 22 | 39 → 35 | 46 → 37 | 132 → 81 | 214 → 113 | 273 → 121 | 391 → 152 | 367 → 277 |
 
 Der Test rechnet ohne Wellen, Bäume, Gebäude und Schiffe. Verglichen wird mit dem nackten Gelände. Der bis zu 1,2 m hohe Steinsaum zählt deshalb als „Ufer, wo keines ist“, vor allem bei 1,405 und 1,433. Es fehlen weiterhin die Kaimauern im Hafenbecken und das Gelände auf der Hafenseite vor dem Deich.
 
@@ -53,11 +57,11 @@ Ein zweiter Test geht die weggelassene Uferlinie in Schritten von höchstens 1 m
 - `reflection.ts` speichert Farbe und Tiefe der letzten Aufnahme. Beim Weiterfahren korrigiert die reziproke Tiefe den Versatz des gespiegelten Auges. Kameradrehungen verwenden die alte Projektion. Die Distanz zwischen Oberfläche und gespiegeltem Objekt dämpft die Wellenverzerrung an der Wasserlinie. Kamerasprünge, geändertes Sichtfeld, Lichtwechsel, Qualitätswechsel und Zeitsprünge zurück erzwingen eine frische Aufnahme.
 - `visibility.ts` prüft gelegentlich mit einer asynchronen WebGL2-Abfrage am regulären Wasser-Draw, ob überhaupt Pixel durch den Tiefentest kommen. Bei verdecktem Wasser ruhen die regulären Aufnahmen. Auf ein ausstehendes Ergebnis wartet der Renderer nie.
 
-| Stufe | Spiegelbild bei 16∶9 | Mindestabstand regulärer Aufnahmen |
-| --- | ---: | ---: |
-| Hoch | 640 × 360 | 1 Frame |
-| Automatisch | 512 × 288 | 3 Frames |
-| Eco | 352 × 198 | 5 Frames |
+| Stufe       | Spiegelbild bei 16∶9 | Mindestabstand regulärer Aufnahmen |
+| ----------- | -------------------: | ---------------------------------: |
+| Hoch        |            640 × 360 |                            1 Frame |
+| Automatisch |            512 × 288 |                           3 Frames |
+| Eco         |            352 × 198 |                           5 Frames |
 
 Bei unveränderter Kamera und laufender Simulation erfolgt die Aktualisierung für fahrende Schiffe frühestens nach 80 ms. Bei stehendem Bild und pausierter Zeit bleibt die Aufnahme gültig, bis eine Quelle über `reflectionRevision` eine geänderte Helligkeit meldet, etwa der aufblendende Lichtzeitpegel. Die Normalen werden in jedem sichtbaren Bild aus der aktuellen Zeit berechnet.
 
@@ -69,10 +73,10 @@ Beim Wechsel der Detailstufe bleibt die Fernkarte derselben Baumform im Spiegel.
 
 `treeCards.ts` bündelt die Matrizen der drei Stufen je Baumform. Nur bei Änderungen kopiert es ganze Abschnitte der Instanzpuffer. Der zusätzliche Puffer braucht pro Platz 64 Byte auf CPU und GPU und wächst auf die nächste Zweierpotenz. Erst wenn eine Baumform ausschließlich in den näheren Stufen vorkommt, kostet sie einen zusätzlichen Zeichenaufruf. Für den Aufwand wurden ab 15.950 m an der Havel und 5.819 m auf der Großen Schleife je 150 aufeinanderfolgende Bilder nach 36 Bildern Vorlauf gemessen. In diesen Abschnitten änderte sich die Projektion und damit wurde in jedem Bild der Spiegel aktualisiert.
 
-| Abschnitt | Zeichenaufrufe im Spiegel vorher / nachher | zusätzliche Dreiecke je Aufnahme | Median je Gesamtbild vorher / nachher |
-| --- | ---: | ---: | ---: |
-| Havel | 8 / 8 | 302–312 | 21 / 21 ms |
-| Flughafenbrücke | 5 / 5 | 18–26 | 11 / 10 ms |
+| Abschnitt       | Zeichenaufrufe im Spiegel vorher / nachher | zusätzliche Dreiecke je Aufnahme | Median je Gesamtbild vorher / nachher |
+| --------------- | -----------------------------------------: | -------------------------------: | ------------------------------------: |
+| Havel           |                                      8 / 8 |                          302–312 |                            21 / 21 ms |
+| Flughafenbrücke |                                      5 / 5 |                            18–26 |                            11 / 10 ms |
 
 Die Zeiten schließen das synchrone Auslesen eines einzelnen Pixels ein. Sie schwanken mit der Systemlast und erlauben keine Aussage zur Bildrate auf dem M1.
 
@@ -81,11 +85,21 @@ Die Zeiten schließen das synchrone Auslesen eines einzelnen Pixels ein. Sie sch
 Mit `renderStudio` aus `tools/rides/render-studio.mjs`, lokalem Datenpaket, 1.600 × 900 und DPR 1 je Strecke eine frische Welt mit `createWorld` und dem Standardprofil laden. Kamera `chase`, Qualität `auto`, Licht `day`. Mit identischer Bildfolge ab `i = 0` den fertigen Canvas unmittelbar nach jedem Aufruf auslesen. Auch die dazwischenliegenden Bilder rechnen, damit die Puffer und Wellen übereinstimmen.
 
 ```js
-const now = 2000 + i * 1000 / 60
-world.draw(now, {
-  distanceM: start + i / 6, worldSeconds: 227 + now / 1000,
-  speedMps: 10, cadenceRpm: 82, effort: 0.47, moving: true,
-}, 'ride', 0, true)
+const now = 2000 + (i * 1000) / 60
+world.draw(
+  now,
+  {
+    distanceM: start + i / 6,
+    worldSeconds: 227 + now / 1000,
+    speedMps: 10,
+    cadenceRpm: 82,
+    effort: 0.47,
+    moving: true,
+  },
+  'ride',
+  0,
+  true,
+)
 ```
 
 - `havel` ab 15.962 m, Bilder 22 bis 25. Im Wasser links zwischen den Stämmen tauchte bei Bild 24 eine grüne Fläche auf. In einem 7 × 7 Pixel großen Ausschnitt ab (97, 460) sank der Mittelwert im Ausgangsstand (`49a6de2`) zwischen Bild 23 und 24 von 114,7 auf 94,5. Mit Wachstum änderte er sich von 112,4 auf 109,5.

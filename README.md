@@ -6,7 +6,7 @@
 
 [![Passing Schloß Hamborn in the evening sun on the Paderborn loop](https://jwckr.github.io/strom/medien/fahrt-paderborn.jpg)](https://jwckr.github.io/strom/#haxterberg)
 
-## Three cities, five loops
+## Three cities, six loops in this branch
 
 | Loop                   | Where                 | Distance | Climbing |
 | ---------------------- | --------------------- | -------- | -------- |
@@ -15,12 +15,15 @@
 | Große Rheinschleife    | Düsseldorf to Krefeld | 36.9 km  | 65 m     |
 | Havelrunde             | Berlin                | 22.1 km  | 153 m    |
 | Haxterberg und Almetal | Paderborn             | 24.5 km  | 248 m    |
+| Paderborner Seentour   | Paderborn             | 25.9 km  | 66 m     |
 
 Roads, elevation and buildings come from open map and survey data, rebuilt for the game.
 
+The [Paderborner Seentour](src/paderborn-course/Seentour.md) is available when you [build from source](#build-it-yourself). The [new previews and detailed buildings](tools/welcome/README.md#paderborner-seentour) are part of the development pack. The current public download uses simpler buildings and a drawn route profile for this loop.
+
 **New in 0.1.3** · Use the arrow keys to make pedalling easier or harder during a controlled workout. In a heart rate workout, Strom keeps your zone and continues from the new load. The ride view leaves more of the road visible. [Release notes](docs/releases/0.1.3.md)
 
-Thanks to [David (@DavidIsermann)](https://github.com/DavidIsermann) for contributing [Haxterberg und Almetal in PR #1](https://github.com/jwckr/strom/pull/1). [See the ride](https://jwckr.github.io/strom/#haxterberg) · [Route and survey notes](src/paderborn-course/README.md)
+Thanks to [David (@DavidIsermann)](https://github.com/DavidIsermann) for contributing [Haxterberg und Almetal in PR #1](https://github.com/jwckr/strom/pull/1) and the [Paderborner Seentour in PR #2](https://github.com/jwckr/strom/pull/2). [See the ride](https://jwckr.github.io/strom/#haxterberg) · [Route and survey notes](src/paderborn-course/README.md)
 
 ## Your ride
 
@@ -71,7 +74,7 @@ npm run assets:check  # verify the installed pack
 npm start             # builds Strom and opens http://localhost:5190
 ```
 
-For a lighter installation, skip both asset commands. All five loops also work with simplified scenery. The local tour shows their maps and descriptions without the films. The [0.1.2 data pack](https://github.com/jwckr/strom/releases/download/v0.1.2/Strom-assets-0.1.2.tar.gz) includes the detailed Paderborn city model and preview films for all five loops. The Mac app includes these files. If you have an older source checkout, run `npm run assets:sync` again after updating the code.
+For a lighter installation, skip both asset commands. All six loops also work with simplified scenery. The local tour still shows maps and descriptions for the five published loops. The [0.1.2 data pack](https://github.com/jwckr/strom/releases/download/v0.1.2/Strom-assets-0.1.2.tar.gz) includes the detailed Paderborn city model and preview films for those five loops. The Mac app includes these files. If you have an older source checkout, run `npm run assets:sync` again after updating the code.
 
 For development use `npm run dev` on port 5187. `npm test` runs the unit tests. See [Contributing](CONTRIBUTING.md) for verified data packs, release checks and the test ports.
 

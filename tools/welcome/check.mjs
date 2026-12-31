@@ -1,6 +1,7 @@
 // Measure the finished offline films. No browser, GPU, BLE or live app needed.
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
+import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { fps, loop, selection, viewport } from './routes.mjs'
@@ -107,6 +108,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     const file = join(root, shot.id)
     const video = file + '.mp4'
     const poster = file + (shot === opening ? '.webp' : '.jpg')
+    // Explicit requests and incomplete pairs still fail for optional downloads.
+    if (!names.length && shot.route === 'seentour' && !existsSync(video) && !existsSync(poster)) continue
     const check = inspectFilm(video, poster, shot)
     console.log(
       shot.id,

@@ -14,7 +14,7 @@ Drei bis acht Menschen stehen neben dem Ziel, blicken in Fahrtrichtung zur ankom
 
 Zwei Dreiergruppen und ein Paar stehen höchstens 11 m vor oder hinter der Linie. Passt eine Gruppe nicht, rückt sie weiter oder wechselt die Seite. Aus einer Dreiergruppe kann ein Paar werden. Zwischen zwei Standplätzen bleiben mindestens 90 cm, auch in der Kurveninnenseite. Die vordere Gruppe hat eine winkende Person dabei. Bei weniger als drei Personen bleibt das Ziel leer.
 
-[zones.ts](./zones.ts) nennt den freien Streifen für jeden Meter der fünf Runden. Er stammt aus einer Vermessung der kompletten Szenen und hält Abstand zu:
+[zones.ts](./zones.ts) nennt den freien Streifen für jeden Meter der sechs Runden. Er stammt aus einer Vermessung der kompletten Szenen und hält Abstand zu:
 
 - Fahrbahn aller Runden und Richtungen, [Gegenrädern](../finishLine/README.md), Fahrkameras und freier Kamera
 - Bauten, Bäumen, Fußwegen, Kaikanten, Böschungen und Wasser
@@ -44,6 +44,8 @@ Grundlage der Ausschnitte sind die Daten der [OpenStreetMap-Mitwirkenden](https:
 | Haxterberg und Almetal | 67,9 %    | 19,3 %          | 12,8 %  |
 
 Die [Stichprobe](./crowd.test.ts) beginnt bei 3 m und prüft alle 37 m mit dem vollständigen Datenpaket. Die nächste Tabelle zeigt den Gewinn durch die Einzelplätze alle 17 m.
+
+Für die Seentour ergaben sich bei 1.522 Zielen im Abstand von 17 m ab Meter 3 an 48,5 % aller Stellen acht Personen, an 15,4 % drei bis sieben und an 36,1 % keine.
 
 | Ziele mit mindestens drei Personen | nur Streifen | mit Einzelplätzen |
 | ---------------------------------- | ------------ | ----------------- |
@@ -85,6 +87,8 @@ Geprüft werden Lebenszyklus, geteilte Kleidung und ihre Freigabe, Runden, Budge
 
 Nach Änderungen an Strecke, Bauwerken, Pflanzen oder Figuren neu vermessen. `-t` wählt eine Strecke. Für die Neuberechnung der Paderborner Streifen mehrere Minuten einplanen.
 
+Für die Seentour muss `paderborn/seentour.bin` vorliegen. Die Vermessung erfasst dann automatisch beide Gebäudevarianten und schreibt getrennte Messreihen für `seentour` und `seentour-offline`. Nur Plätze, die in beiden Varianten frei sind, kommen in die Tabelle. Für jeden Lauf einen leeren Ausgabeordner verwenden. Ohne Stadtmodell überspringt die Vermessung diese Runde.
+
 ```sh
 mkdir -p .cache
 export STROM_ASSETS="$HOME/.cache/strom-assets" STROM_CROWD_OUT="$(mktemp -d "$PWD/.cache/plaetze.XXXXXXXX")"
@@ -93,7 +97,7 @@ STROM_CROWD_WRITE=1 nice -n 18 npx vitest run src/world/finishCrowd/zones.test.t
 nice -n 18 npx vitest run src/world/finishCrowd/zones.test.ts --maxWorkers=1
 ```
 
-Für Paderborn müssen die Plätze mit beiden Gebäudemodellen frei bleiben. Mit `paderborn/stadt.bin` im Datenpaket den ersten Vitest-Befehl durch diesen ersetzen. Beide Durchgänge verwenden dasselbe Raster. Im Protokoll müssen einmal `LoD2 package` und einmal `fallback` stehen.
+Am Haxterberg müssen die Plätze mit beiden Gebäudemodellen frei bleiben. Mit `paderborn/stadt.bin` im Datenpaket den ersten Vitest-Befehl durch diesen ersetzen. Beide Durchgänge verwenden dasselbe Raster. Im Protokoll müssen einmal `LoD2 package` und einmal `fallback` stehen.
 
 ```sh
 STROM_FALLBACK=1 nice -n 18 npx vitest run src/world/finishCrowd/survey.test.ts -t Haxterberg --maxWorkers=1
@@ -108,7 +112,7 @@ Der letzte Befehl prüft die Tabelle an anderen Stellen als der Generator und da
 ## Grenzen
 
 - Die Testfahrt auf der Löricker Runde mit Zeitziel, Dämmerung und simulierten Messwerten lief auf dem M1 mit durchschnittlich 58,2 Bildern pro Sekunde. Eine einzelne Testfahrt belegt keine Mindestbildrate.
-- Die Tabelle gilt für die Welt mit vollständigem Datenpaket. Im Ersatzgelände prüft das Modul nur Höhe und Neigung, einzelne Büsche können dort im Weg stehen.
+- Außerhalb der Seentour gilt die Tabelle für die Welt mit vollständigem Datenpaket. Im Ersatzgelände prüft das Modul nur Höhe und Neigung, einzelne Büsche können dort im Weg stehen.
 - Einzelplätze liegen meist einen Meter auseinander. Ob die Reihen natürlich wirken, ist noch am Bildschirm zu prüfen.
 - Hunde, Picknicks und Fans sind mitgeprüft. Bewegte Fahrzeuge abseits der Fahrbahn zählen nur mit ihrer Lage beim Aufbau der Szene.
 - Auf Wiesen reicht das Gras bis zur halben Wade.

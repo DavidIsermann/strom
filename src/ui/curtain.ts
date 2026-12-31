@@ -5,7 +5,14 @@ import { curtainRest, ease, lean, mix, partly, reached, startLanes, stillMotion,
 import type { Drawn, LanePainter, Size } from './lanes'
 import { scenes, stills } from './routeMedia'
 
-export const routeOrder: readonly RouteId[] = ['city', 'long', 'north', 'havel', 'haxterberg']
+export const routeOrder: readonly RouteId[] = [
+  'city',
+  'long',
+  'north',
+  'havel',
+  'haxterberg',
+  'seentour',
+]
 export const neighbour = (id: RouteId, by: 1 | -1) =>
   routeOrder[(routeOrder.indexOf(id) + by + routeOrder.length) % routeOrder.length]
 

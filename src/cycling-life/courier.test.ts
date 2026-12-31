@@ -11,6 +11,7 @@ const town: Record<RouteId, string[]> = {
   city: ['Rheinuferpromenade', 'Tonhallenufer'],
   north: ['Rheinuferpromenade', 'Tonhallenufer'],
   long: ['Messe Düsseldorf', 'Kaiserswerth'],
+  seentour: ['Stolbergallee', 'Fürstenweg'],
   haxterberg: ['Liboristraße', 'Westfriedhof'],
   havel: ['Heerstraße', 'Messe Süd', 'Eichkampstraße'],
 }
@@ -31,7 +32,7 @@ const pose = (extra: Partial<Cyclist> = {}): Cyclist => ({
 
 describe.each(Object.values(circuits))('couriers on $title', (course) => {
   it('stay rare, oncoming and within the town while the rider approaches', () => {
-    const sample = createTraffic(course, () => -1)
+    const sample = createTraffic(course, () => -Infinity)
     const colours = new Map<number, number>()
     const kits = fit('courier').kits
     let all = 0,
@@ -55,7 +56,9 @@ describe.each(Object.values(circuits))('couriers on $title', (course) => {
     // Two per lap, each with a different box. The other passes stay as before.
     expect(colours.size).toBe(2)
     expect(new Set(colours.values()).size).toBe(2)
-    expect(all).toBe({ city: 14, north: 19, long: 46, havel: 32, haxterberg: 33 }[course.id])
+    expect(all).toBe(
+      { city: 14, north: 19, long: 46, havel: 32, haxterberg: 33, seentour: 33 }[course.id],
+    )
   })
 })
 

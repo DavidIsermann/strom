@@ -53,7 +53,9 @@ function inspection(course: Circuit) {
       }
       for (const [bit, low, high] of [
         [1, 0.35, 1.45],
-        [2, 1.45, 4.1],
+        // A slim panel set low under a bridge reaches 2.88 m with its slanted cap.
+        [2, 1.45, 2.96],
+        [4, 2.96, 4.1],
       ])
         bins(
           clip(
@@ -87,7 +89,6 @@ function inspection(course: Circuit) {
     },
   )
   const totals: Record<string, number> = {}
-  const room = { bins: [] as number[][] }
   function scan(
     root: Object3D,
     options: { include?: (mesh: Mesh) => boolean; label?: string; terrain?: boolean } = {},
@@ -106,21 +107,19 @@ function inspection(course: Circuit) {
   return {
     scan,
     totals,
-    wind: [],
-    camera: [],
-    body: [],
-    get room() {
+    saveSurvey(fallback: boolean) {
+      const name = course.id + (fallback ? '-offline' : '')
       mkdirSync(out!, { recursive: true })
-      writeFileSync(`${out}/${course.id}.solid`, solid)
-      writeFileSync(`${out}/${course.id}.floor`, new Uint8Array(floor.buffer))
-      writeFileSync(`${out}/${course.id}.deck`, new Uint8Array(deck.buffer))
-      writeFileSync(`${out}/${course.id}.people`, JSON.stringify(walkers.splice(0)))
-      return room
+      writeFileSync(`${out}/${name}.solid`, solid)
+      writeFileSync(`${out}/${name}.floor`, new Uint8Array(floor.buffer))
+      writeFileSync(`${out}/${name}.deck`, new Uint8Array(deck.buffer))
+      writeFileSync(`${out}/${name}.people`, JSON.stringify(walkers.splice(0)))
     },
   }
 }
 
 vi.mock('../../../tools/clearance/inspection', () => ({
+  finishSurvey: true,
   rider: { left: 0.85, right: 0.85, floor: 0.09, height: 2.2 },
   inspection,
 }))

@@ -62,6 +62,30 @@ describe('public and development data', () => {
     expect(world.missingScenes).toEqual(previews.missingScenes)
   })
 
+  it('identifies standalone seentour files without requiring shared scenery', async () => {
+    const photo = 'seentour-day.webp'
+    const film = 'seentour-day.mp4'
+    const model = 'paderborn/seentour.bin'
+    await writeFile(
+      join(project, 'scripts/assets.sha256'),
+      [line('scenes/' + photo, 'photo'), line('scenes/' + film, 'film'), line(model, 'model')].join(
+        '\n',
+      ),
+    )
+    const empty = await installedAssets(project)
+    expect(empty.missingScenes).toEqual([photo, film])
+    await writeFile(join(installed, 'scenes', photo), 'photo')
+    const partial = await installedAssets(project)
+    expect(partial.id).not.toEqual(empty.id)
+    expect(partial.missingScenes).toEqual([film])
+    await mkdir(join(installed, 'paderborn'), { recursive: true })
+    await writeFile(join(installed, model), 'model')
+    const buildings = await installedAssets(project)
+    expect(buildings.id).not.toEqual(partial.id)
+    expect(buildings.baseOnly).toBe(true)
+    expect(buildings.missingScenes).toEqual([film])
+  })
+
   it('accepts a verified public pack offline and distinguishes it from the current pack', () => {
     expect(run(['sync'])).toContain('0 Dateien übernommen')
     expect(run(['check'])).toContain('Veröffentlichtes Paket')

@@ -20,7 +20,10 @@ export function parseIndex(text) {
       if (
         extra.length ||
         !/^[a-f0-9]{64}$/.test(sha256) ||
-        (!allowed.test(name) && !panorama.test(name) && name !== 'paderborn/stadt.bin') ||
+        (!allowed.test(name) &&
+          !panorama.test(name) &&
+          name !== 'paderborn/stadt.bin' &&
+          name !== 'paderborn/seentour.bin') ||
         keys.has(name)
       )
         throw new Error('Ungültiger Eintrag im Anlagenverzeichnis')
@@ -47,7 +50,13 @@ export async function installedAssets(project, directory = path.join(project, 'p
       if (name.startsWith('scenes/')) missingScenes.push(name.slice('scenes/'.length))
     }
     // Optional previews can be installed even on a checkout with no ride data.
-    if (digest && !name.startsWith('scenes/') && !name.startsWith('panorama/')) baseOnly = false
+    if (
+      digest &&
+      name !== 'paderborn/seentour.bin' &&
+      !name.startsWith('scenes/') &&
+      !name.startsWith('panorama/')
+    )
+      baseOnly = false
     fingerprint.update(name + ':' + (digest ?? '-') + '\n')
   }
   return { id: fingerprint.digest('hex'), missingScenes, baseOnly }

@@ -20,7 +20,7 @@ import type { FinishPlace, FinishPlan } from '../training/finishPosition'
 import type { FinishScene, InstallFinish } from './finishScene'
 import { assembly, type BuildStage } from './assembly'
 import { lamplight } from './lamplight'
-import { rideCamera, leftClearance, type CameraView } from './rideCamera'
+import { homeCamera, rideCamera, type CameraView } from './rideCamera'
 
 export interface Stage {
   readonly sidePass?: number
@@ -169,7 +169,20 @@ export async function createWorld(
       }
     }
     bendAt(course, 0) // Prepare the periodic lean profile before the first pedal stroke.
-    if (course.region === 'paderborn') {
+    if (course.id === 'seentour') {
+      const { seentour } = await import('./seentour')
+      stages.push(
+        ...(await seentour(
+          course,
+          maps.manager,
+          step,
+          installFinish,
+          sky.direction,
+          () => options.quality,
+          signal,
+        )),
+      )
+    } else if (course.id === 'haxterberg') {
       const { paderborn } = await import('./paderborn')
       stages.push(...(await paderborn(course, maps.manager, step, installFinish, signal)))
     } else if (course.id === 'havel') {
@@ -392,13 +405,10 @@ export async function createWorld(
       target = offset(p, 0, fitting.focus, 0)
       fieldOfView = 40
     } else if (home) {
-      const theta =
-        (reduceMotion ? 0 : Math.sin(elapsed * 0.21) * 0.052) + (course.quayside(s) ? 0.7 : 0.45)
-      const radius = narrow ? 5.15 : 3.85
-      const side = Math.min(leftClearance(course, s), radius * Math.sin(theta))
-      eye = offset(p, -side, narrow ? 1.32 : 1.04, -Math.sqrt(radius * radius - side * side))
-      target = offset(p, 0, 0.81, 0.04)
-      fieldOfView = narrow ? 52 : 42.8
+      const shot = homeCamera(course, p, s, narrow, elapsed, reduceMotion)
+      eye = shot.eye
+      target = shot.target
+      fieldOfView = shot.fov
     }
     // Traffic keeps moving at a stop. A change of pedalling state must not
     // snap an ongoing avoidance pan to its target on the next frame.
