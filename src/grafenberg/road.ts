@@ -8,7 +8,7 @@ import { bakedSurface, bakedVariants, disposeGroup, StreetObjects, Surface } fro
 import { clamp, mix, offset, type XYZ } from '../world/path'
 import { sections, crossings } from './streets.json'
 import { createField } from './field'
-import { bergischeLandstrasse } from './landstrasse'
+import { bergischeLandstrasse, cycleCrossings, pathTint } from './landstrasse'
 import { grain } from './terrain'
 import { cycleColour, cycleDashes, moersenbroich } from './moersenbroich'
 import { benderDrive, benderExit, paveDrive } from './bender'
@@ -17,12 +17,6 @@ const panelLength = 1.75
 // Same single-carriageway limit as tools/grafenberg/streets.py. Longer
 // continuous openings can be parallel roads, e.g. beside the tram stops.
 const mouthWidth = 16
-// April orthophoto, UTM 350795 / 5679602. The route follows the
-// cycleway along the north edge of Bergische Landstraße. A separate
-// parallel carriageway continues left past the red crossing.
-function parallelLane(s: number) {
-  return Math.max(0, Math.min(1, (s - 11424) / 10, (11507 - s) / 10))
-}
 
 // Five driveway crossings before Irmgardstraße. The paved path
 // keeps its width through them (DOP 348/5678, OSM way 1274371778).
@@ -222,7 +216,9 @@ export function createHillRoad(
   const corner = runs.find(({ from, kind }) => from >= 9174 && from < 9203 && kind === 'paving')!
   // Put a full cross section at each end of the oblique kerb. Otherwise
   // a panel straddling the tyre seam leaves a point on the opposite side.
-  for (const s of [corner.from, corner.to])
+  // Align the dropped kerbs on the B7 with the painted crossings too.
+  const ends = cycleCrossings.flatMap(({ from, to }) => [from, to])
+  for (const s of [corner.from, corner.to, ...ends])
     bands[Math.round((s * (bands.length - 1)) / course.length)] = course.at(s, 3.8)
   const kerb = new T.MeshStandardMaterial({
     color: 0xbeb9ac,
@@ -280,10 +276,17 @@ export function createHillRoad(
             ? w + (urban(s) && section[col] === 20 ? 1.75 : 0.5)
             : Math.max(4.65, w + 0.5)
           : w + (walk || (urban(s) && section[col] === 20 ? 1.75 : 0.5))
-      const along = sign < 0 ? parallelLane(s) : 0
       // Lower the paving through the entrance without pinching its edges.
       const drive = benderDrive(before[0], sign) || benderDrive(after[0], sign)
-      const outer = sign * (drive ? w + 1.7 : mix(mix(width, 6.1, along), 3.8, deck))
+      // End the gravel at the path before the Aprather Straße flare
+      // and the surveyed junction. Widen only inside the asphalt mouth.
+      const pinch =
+        sign < 0
+          ? 0
+          : s >= 13326 && s < 13333
+            ? clamp((s - 13326) / 5, 0, 1)
+            : Math.max(0, 1 - ((s - 11450) / 4) ** 2)
+      const outer = pinch ? mix(width, 2, pinch) : sign * (drive ? w + 1.7 : mix(width, 3.8, deck))
       const edge = offset(p, outer)
       // Keep flush crossings above the 54 mm footpath layer, even
       // along the low side of a cambered road.
@@ -293,7 +296,7 @@ export function createHillRoad(
           : raised
             ? Math.max(p.y, ground(edge.x, edge.z) + 0.12)
             : p.y - 0.059
-      edge.y = mix(mix(y, ground(edge.x, edge.z) + 0.058, along), p.y, deck)
+      edge.y = mix(y, p.y, pinch || deck)
       return { r, h, top, outer, edge, deck, driveEnd: !!drive && before !== after }
     })
   })
@@ -342,7 +345,7 @@ export function createHillRoad(
       const kind = s < first.to ? first.kind : last.kind
       const strip = panel(a.distance, b.distance, first.to)
       const section = panels[i]
-      const cycleway = bergischeLandstrasse(a, b, road, curbs)
+      const cycleway = bergischeLandstrasse(a, b, road, curbs, divider, paint, ground)
       const atCorner = s >= 9174 && s < 9203
       const zone =
         s >= 3753 && s < 3771
@@ -353,7 +356,6 @@ export function createHillRoad(
             ? 'platform'
             : undefined
       for (const sign of [-1, 1]) {
-        if (cycleway && sign < 0) continue
         const col = sign < 0 ? 1 : 2
         const u = edges[i][col - 1],
           v = edges[i + 1][col - 1]
@@ -401,7 +403,7 @@ export function createHillRoad(
           if (fork) return materials[span.kind]
           if (drive) return stones
           if (exit) return sign < 0 ? road : stones
-          if (sign < 0 && (parallelLane(s) > 0 || (s >= 8651 && s < 8736))) return road
+          if (sign < 0 && s >= 8651 && s < 8736) return road
           if (sign > 0 && s > 11459 && s < 11505) return materials[span.kind]
           if (sign > 0 && s >= 8383 && s < 8468) return stones
           if (bridge && s < 1400) return materials[span.kind]
@@ -484,15 +486,17 @@ export function createHillRoad(
           draw(1)
           if (atCorner) continue
         } else {
-          if (s >= 13431 && s < 15028 && first.kind === 'asphalt' && first === last) {
+          if ((cycleway || (s >= 13431 && s < 15028)) && first.kind === 'asphalt' && first === last) {
             const tint = (station: number) =>
-              1 +
-              0.69 *
-                clamp(
-                  Math.min(station - 13431, 15028 - station, Math.abs(station - 14472) - 22) / 9,
-                  0,
-                  1,
-                )
+              cycleway
+                ? pathTint(station, first.from, first.to)
+                : 1 +
+                  0.69 *
+                    clamp(
+                      Math.min(station - 13431, 15028 - station, Math.abs(station - 14472) - 22) / 9,
+                      0,
+                      1,
+                    )
             road.quad(
               a,
               offset(a, r),
@@ -505,8 +509,9 @@ export function createHillRoad(
               tint(a.distance),
               tint(b.distance),
             )
-          } else if (!cycleway)
+          } else
             strip(materials[first.kind], materials[last.kind], a, offset(a, r), offset(b, t), b, 0, r)
+          if (cycleway && sign < 0) continue
           // The surveyed junction replaces the shoulders here.
           if ((sign < 0 && s >= 9160 && s < 9174) || (s >= 13333 && s < 13389)) continue
           const median = sign > 0 && s >= 13431 && s < 15020 && dividerSection(s)
@@ -560,16 +565,17 @@ export function createHillRoad(
         if (drive) paveDrive(stones, ground, a, b, u, v, drive)
         // The narrow skirt closes the outside vertically into the ground.
         // Asphalt is reserved for the top surface, also at flush driveways.
+        const skirt = sign > 0 && s >= 11450 && s < 11455 ? 0.015 : 0.2
         if (!mouth && !bridge)
           strip(
             sideA === road ? curbs : sideA,
             sideB === road ? curbs : sideB,
             u.edge,
-            offset(a, u.outer + sign * 0.2 * (1 - u.deck), mix(-0.23, -0.36, u.deck)),
-            offset(b, v.outer + sign * 0.2 * (1 - v.deck), mix(-0.23, -0.36, v.deck)),
+            offset(a, u.outer + sign * skirt * (1 - u.deck), mix(-0.23, -0.36, u.deck)),
+            offset(b, v.outer + sign * skirt * (1 - v.deck), mix(-0.23, -0.36, v.deck)),
             v.edge,
             u.outer,
-            0.2,
+            skirt,
             0.6,
           )
         if (!mouth && kind === 'asphalt' && s > 5100 && s < 7880)
@@ -587,14 +593,17 @@ export function createHillRoad(
       // Painted cycle crossing and dashed margins from the orthophoto.
       // Cut at the same section seams as the road, including the end
       // dashes.
-      if (a.distance < 11460 && b.distance > 11450) {
-        const part = (s: number) => course.at(clamp(s, a.distance, b.distance), 3.8)
-        crossing.strip(part(11450), part(11460), -1.42, 0.09, 0.009)
-        for (let d = 11450; d < 11460; d += 1.25) {
-          if (d + 0.62 <= a.distance || d >= b.distance) continue
-          for (const r of [-1.56, 0.09]) paint.strip(part(d), part(d + 0.62), r, r + 0.14, 0.016)
+      if (cycleway)
+        for (const { from, to, left, right, red } of cycleCrossings) {
+          if (a.distance >= to || b.distance <= from) continue
+          const part = (s: number) => course.at(clamp(s, a.distance, b.distance), 3.8)
+          if (red) crossing.strip(a, b, left, right, 0.009)
+          for (let d = from; d < to; d += 1.25) {
+            if (d + 0.62 <= a.distance || d >= b.distance) continue
+            for (const r of [left - 0.14, right])
+              paint.strip(part(d), part(d + 0.62), r, r + 0.14, 0.016)
+          }
         }
-      }
       if (kind === 'asphalt' && section[3] >= 0 && section[4] >= 0) {
         if (section[5] === 1 && i % 5 < 2) paint.strip(a, b, -0.76, -0.64, 0.009)
         if (section[5] === 2) paint.strip(a, b, 0.42, 0.55, 0.009)
@@ -626,9 +635,16 @@ export function createHillRoad(
       }
     }
     for (const [s, zebra] of crossings) {
-      // This crossing follows the cycleway. Its measured markings
+      // These crossings follow the cycleway. Their measured markings
       // run lengthwise rather than across the entire carriageway.
-      if (s === 11455 || s === 13364 || s === 21811 || s === 21914 || s === 21988) continue
+      if (
+        s === 13364 ||
+        s === 21811 ||
+        s === 21914 ||
+        s === 21988 ||
+        cycleCrossings.some(({ from, to }) => s >= from && s <= to)
+      )
+        continue
       if (s < bands[from].distance || s >= bands[Math.min(from + 384, bands.length - 1)].distance)
         continue
       // OSM crossing:markings=dashes follows the cycleway across each
