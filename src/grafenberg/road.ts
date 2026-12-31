@@ -14,6 +14,9 @@ import { cycleColour, cycleDashes, moersenbroich } from './moersenbroich'
 import { benderDrive, benderExit, paveDrive } from './bender'
 
 const panelLength = 1.75
+// Geobasis NRW DOP 347/5678 and 347/5679. The path along the Düssel
+// has a compacted edge, not two additional paved urban footways.
+const riverPath = { from: 2686, to: 3169, shoulder: 0.4, taper: 9 }
 // Same single-carriageway limit as tools/grafenberg/streets.py. Longer
 // continuous openings can be parallel roads, e.g. beside the tram stops.
 const mouthWidth = 16
@@ -286,7 +289,12 @@ export function createHillRoad(
           : s >= 13326 && s < 13333
             ? clamp((s - 13326) / 5, 0, 1)
             : Math.max(0, 1 - ((s - 11450) / 4) ** 2)
-      const outer = pinch ? mix(width, 2, pinch) : sign * (drive ? w + 1.7 : mix(width, 3.8, deck))
+      const riverside = clamp(Math.min(s - riverPath.from, riverPath.to - s) / riverPath.taper, 0, 1)
+      // Projected corners of the near Düsselsteg abutment at 2997.44
+      // and 3000.32 m, up to 3.36 m to the right of the riding line.
+      const landing = sign > 0 ? clamp((Math.abs(s - 2999) - 3) / 4, 0, 1) : 1
+      const reach = mix(width, w + riverPath.shoulder, riverside * landing)
+      const outer = pinch ? mix(width, 2, pinch) : sign * (drive ? w + 1.7 : mix(reach, 3.8, deck))
       const edge = offset(p, outer)
       // Keep flush crossings above the 54 mm footpath layer, even
       // along the low side of a cambered road.
@@ -400,7 +408,8 @@ export function createHillRoad(
         const exit = benderExit(s)
         function side(span: typeof first) {
           if (sign < 0 && s >= 3741 && s < 3799) return road
-          if (fork) return materials[span.kind]
+          if (fork || (span.kind === 'gravel' && span.from >= riverPath.from && span.to <= riverPath.to))
+            return materials[span.kind]
           if (drive) return stones
           if (exit) return sign < 0 ? road : stones
           if (sign < 0 && s >= 8651 && s < 8736) return road

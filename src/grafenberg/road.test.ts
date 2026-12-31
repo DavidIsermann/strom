@@ -85,6 +85,22 @@ it('changes material at the same stations as the tyres and carries crossings to 
     for (const side of [-3, 3]) expect(material(s, side), [s, side].join()).toBe('Pflaster')
   for (const s of [3368, 7924, 8004, 9205, 9217, 21999])
     for (const side of [-3, 3]) expect(material(s, side), [s, side].join()).toBe('Asphalt')
+  // The river path has no additional urban footways. Check both bridges
+  // and the long runs between them independently of the tyre probe.
+  for (const s of [2696, 2711, 2744, 2860, 2977, 3010, 3100, 3158])
+    for (const sign of [-1, 1]) {
+      expect(material(s, sign * 2.2), String(s)).toBe('Bankett')
+      expect(material(s, sign * 3), String(s)).toBeUndefined()
+    }
+  // The short gravel apron joins both corners of the footbridge.
+  for (const [s, r] of [
+    [2997.44, 3.36],
+    [2998, 3.3],
+    [3000.32, 3.22],
+  ]) {
+    expect(material(s, r)).toBe('Bankett')
+    expect(material(s, -3)).toBeUndefined()
+  }
   // At Auf der Hardt the right shoulder is inside the paved junction.
   // The approach narrows from 2.4 to 2.1 m before the cycle crossing.
   expect(material(7896, 2.65)).toBe('Bankett')
