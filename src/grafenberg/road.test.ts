@@ -120,6 +120,12 @@ it('changes material at the same stations as the tyres and carries crossings to 
     for (const side of [-3, 3]) expect(material(s, side), [s, side].join()).toBe('Pflaster')
   for (const s of [3368, 7924, 8004, 9205, 9217, 21999])
     for (const side of [-3, 3]) expect(material(s, side), [s, side].join()).toBe('Asphalt')
+  // At Auf der Hardt the left shoulder stays asphalt across the
+  // tyre change and into the opening beside the rails.
+  for (const s of [8005.45, 8005.62, 8006]) {
+    expect(material(s, -3), String(s)).toBe('Asphalt')
+    expect(material(s, -1), String(s)).toBe(surfaceAt(s) === 'paving' ? 'Pflaster' : 'Asphalt')
+  }
   // No exposed ground between the path and the two diverging
   // carriageways, even beyond the shoulders of the paved corner.
   for (const [s, r] of [

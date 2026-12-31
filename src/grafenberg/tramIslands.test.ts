@@ -59,16 +59,37 @@ it('keeps the grass inside the tram kerbs and joins the paths and turning circle
     const stop = visit(3848)
     expect(stop(3986.84, -1300.87).name).toBe('Düsseltal · Querfahrbahnen')
     expect(stop(3988.97, -1303.34).material).toBe(kind.lawn)
+    // The full west kerb must stand on the same 38 mm crossing.
+    for (const [x, z] of [
+      [3987.53, -1301.3],
+      [3987.13, -1302.06],
+      [3987.08, -1302.22],
+      [3987.19, -1302.75],
+      [3987.37, -1303.2],
+      [3988.57, -1304.07],
+    ]) {
+      const hit = stop(x, z)
+      expect(hit.name, [x, z].join()).toBe('Düsseltal · Querfahrbahnen')
+      expect(hit.lift, [x, z].join()).toBeCloseTo(0.038, 3)
+    }
     const circle = visit(3945)
     expect(circle(3977.4, -1397.34).name).toBe('Nebenstraßen')
     expect(circle(3989.7, -1396.91).name).toBe('Nebenstraßen')
     expect(circle(3993.63, -1399.12).name).not.toBe('Nebenstraßen')
     expect(circle(3987.5, -1408.2).material).toBe(kind.lawn)
+    expect(circle(3989.1, -1394.2).name).toBe('Nebenstraßen')
+    expect(circle(3989.5, -1393.8).name).toBe('Nebenstraßen')
+    expect(circle(3991, -1393).name).not.toBe('Nebenstraßen')
     const fork = visit(7933)
     expect(fork(5094.57, -1225.43).name).toBe('Fußwege')
+    // No exposed track bed between the footway, crossing and island.
+    expect(fork(5097.16, -1222.37).name).toBe('Fußwege')
+    expect(fork(5097.28, -1222.29).name).toBe('Fußwege')
     expect(fork(5100.82, -1223.06).name).toBe('Gleisbett')
     expect(fork(5099.35, -1222.47).material).toBe(kind.lawn)
     const hardt = visit(8005)
+    expect(hardt(5143.1, -1162.4).name).toBe('Asphalt')
+    expect(hardt(5143.1, -1163.1).name).toBe('Fußwege')
     const link = new Path(
       [
         { x: 5133.1, z: -1156.6, y: 0 },

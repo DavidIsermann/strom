@@ -30,6 +30,10 @@ const mouthWidth = 16
 // keeps its width through them (DOP 348/5678, OSM way 1274371778).
 const atDriveways = (s: number) => s >= 3591 && s < 3650
 
+// The opening on the left at Auf der Hardt reaches the tram crossing
+// one panel before the regular street profile. Keep the asphalt joined.
+const hardtOpening = (s: number) => s >= 8004 && s < 8006
+
 // Flush right edge alongside the Benderstraße tram stops.
 const atStop = (s: number, sign: number) =>
   sign > 0 && ((s >= 8383 && s < 8468) || (s >= 8651 && s < 8728) || benderExit(s))
@@ -96,14 +100,15 @@ export function profile(station: number) {
   }
   if (station >= 8339 && station < 8374)
     return [8339, 39, 36, 17, station >= 8346 && station < 8355 ? -1 : 17, 0]
-  // The rounded corners cut inside the mapped junctions in parkJunctions.
-  // Lower just the entering side across the projected carriageway.
+  // Lower just the entering side across the projected carriageway
+  // at the rounded parkJunctions corners and the tram crossing.
   const row = sections[lo]
   if (
     (station >= 635 && station < 643) ||
     (station >= 982 && station < 990) ||
     (station >= 1289 && station < 1297) ||
-    (station >= 1815 && station < 1823)
+    (station >= 1815 && station < 1823) ||
+    hardtOpening(station)
   )
     return [row[0], row[1], row[2], -1, row[4], row[5]]
   // The eastern parking aisle at the tennis courts meets the outside
@@ -346,7 +351,12 @@ export function createHillRoad(
             ? mix(width, 2, pinch)
             : sign * (drive ? w + 1.7 : mix(reach, 3.8, deck))
       const junction = raabeWidth(s, sign)
-      const outer = junction ?? normal
+      // At Staufenplatz let the 38 mm cross street meet the whole
+      // west kerb of the grass island before the shoulder opens out.
+      const island = sign > 0 && s >= 3847 && s < 3851
+      // Ease into the opening along the diagonal footway at Auf der Hardt.
+      const hardt = sign < 0 && hardtOpening(s)
+      const outer = island ? 3.75 : hardt ? -4.1 : (junction ?? normal)
       const edge = offset(p, outer)
       // Keep flush crossings above the 54 mm footpath layer, even
       // along the low side of a cambered road.
