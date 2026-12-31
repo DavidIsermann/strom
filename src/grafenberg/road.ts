@@ -688,14 +688,18 @@ export function createHillRoad(
         // At the approach the boundary turns almost across the path.
         // Scale the run by the local change in width to keep the slope
         // gentle in the direction perpendicular to the actual edge.
-        const apronEnd = raabe && s < 20444
+        const apronEnd = raabe && (sign < 0 || s < 20444)
         function toe(p: typeof a, row: typeof u, j: number) {
           let width = skirt
           if (raabe) {
             const spread = (k: number) =>
               Math.abs((edges[k][col - 1].outer - row.outer) / (bands[k].distance - p.distance))
             const across = Math.max(spread(j - 1), spread(j + 1))
-            const approach = clamp(Math.min((20446 - p.distance) / 3, (p.distance - 20432) / 2.5), 0, 1)
+            const approach = clamp(
+              Math.min(sign < 0 ? 1 : (20446 - p.distance) / 3, (p.distance - 20432) / 2.5),
+              0,
+              1,
+            )
             width = mix(0.36, 0.82 * Math.hypot(1, across), approach)
           }
           const q = offset(p, row.outer + sign * width * (1 - row.deck), mix(-0.23, -0.36, row.deck))

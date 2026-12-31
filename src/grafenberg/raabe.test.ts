@@ -32,6 +32,7 @@ it('joins Wilhelm-Raabe-Straße and Mörsenbroicher Weg across the cycle crossin
       steepest = Math.max(steepest, Math.hypot(n.x, n.z) / Math.abs(n.y))
     }
   }
+  expect(tapers.reduce((sum, mesh) => sum + mesh.geometry.index!.count / 3, 0)).toBe(48)
   expect(steepest).toBeLessThan(0.13)
   // The mapped footway used to cut through the asphalt on the right.
   for (const s of [20442, 20446, 20450, 20452]) {

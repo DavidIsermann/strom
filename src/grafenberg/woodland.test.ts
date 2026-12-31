@@ -15,7 +15,11 @@ import { model, species } from '../grunewald/growth'
 import { specimen } from '../grunewald/render'
 import { TreeLayout } from '../trees/progression'
 import { distance } from '../paderborn/vegetation/plan'
-import { createTrees } from '../trees'
+import { createTrees, placement } from '../trees'
+import { grow } from '../trees/forms'
+import { geometry as streetGeometry } from '../trees/geometry'
+import { Path } from '../world/path'
+import { eastSteps } from './stadiumSteps'
 import { buildingGround } from './buildingGround'
 import { course, field } from './site.fixture'
 import { trees } from './wood.json'
@@ -33,12 +37,39 @@ vi.mock('../grunewald/atlas', async (original) => ({
 
 const { forest, open } = plan(field)
 
-it('keeps every off-track plant on its site and at its height', () => {
+it('retains the surveyed plants except for the documented stem correction at the east steps', () => {
   const list = (plants: readonly { x: number; z: number; height: number }[]) =>
     plants.map(({ x, z, height }) => [x, z, height].join()).sort()
-  expect(list([...forest, ...open])).toEqual(
-    list(trees.filter(treeClearOfTracks).map(([x, z, h]) => ({ x: x / 10, z: z / 10, height: h / 10 }))),
-  )
+  const original = trees
+    .filter(treeClearOfTracks)
+    .map(([x, z, h]) => ({ x: x / 10, z: z / 10, height: h / 10 }))
+  const plane = original.find((t) => t.x === 3882 && t.z === -3688.9)!
+  expect(plane.height).toBe(20.1)
+  Object.assign(plane, { x: 3882.5, z: -3689.2 })
+  expect(list([...forest, ...open])).toEqual(list(original))
+})
+
+it('keeps the scaled trunk and root flare outside the full stair width', () => {
+  const tree = open.find((t) => t.x === 3882.5 && t.z === -3689.2)!
+  const axis = new Path(eastSteps, false)
+  const { angle, width, variant } = placement(tree)
+  const c = width * Math.cos(angle),
+    s = width * Math.sin(angle)
+  const form = grow(variant)
+  for (const level of ['near', 'middle'] as const) {
+    const trunk = streetGeometry({ ...form, limbs: form.limbs.slice(0, 1), sprays: [] }, variant, level)
+    const p = trunk.attributes.position
+    let gap = Infinity
+    for (let i = 0; i < p.count; i++) {
+      if (p.getY(i) * tree.height > 3) continue
+      const x = tree.x + c * p.getX(i) + s * p.getZ(i)
+      const z = tree.z - s * p.getX(i) + c * p.getZ(i)
+      gap = Math.min(gap, axis.project({ x, z }).separation)
+    }
+    trunk.dispose()
+    expect(gap).toBeGreaterThan(0.94 + 0.15)
+    expect(gap).toBeLessThan(2)
+  }
 })
 
 it('tells a closed stand from a street with a row on either side', () => {

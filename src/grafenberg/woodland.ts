@@ -97,6 +97,12 @@ export function plan(field: Field) {
   const open: Plant[] = []
   const stems: Site[] = []
   function plant({ x, z, height }: Site, kind: Plant['kind']) {
+    // The projected crown centre puts the flared trunk in the east
+    // stair at Rather Waldstadion. Offset only the modelled stem.
+    if (x === 3882 && z === -3688.9) {
+      x += 0.5
+      z = -3689.2
+    }
     const tree = { x, z, y: ground(x, z) - 0.23, height, kind }
     if (kind !== 'bush') {
       const { angle, width } = placement(tree)
