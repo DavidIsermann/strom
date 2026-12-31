@@ -10,7 +10,7 @@ it.skipIf(!target)('exports the original two-metre grid for the three strips', (
   const data = []
   const gap = distance(course, 30)
   for (const [x0, z0, x1, z1] of [
-    [6120, -1940, 6270, -1830],
+    [6120, -1940, 6440, -1830],
     [6320, -2060, 6490, -1960],
     [3860, -3820, 3970, -3640],
   ]) {

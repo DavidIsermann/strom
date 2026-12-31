@@ -101,7 +101,7 @@ def main():
     streets = json.loads(Path("src/grafenberg/sites.json").read_text())["streets"]
     hashes = Path("tools/grafenberg/sources.sha256").read_text().splitlines()
     data = []
-    for east, north, runs in [(350, 5679, [(1087, 572, 708), (1087, 72, 204)]),
+    for east, north, runs in [(350, 5679, [(1087, 390, 708), (1087, 72, 204)]),
                               (348, 5681, [(52, 408, 544)])]:
         tile = f"dgm/dgm1_32_{east}_{north}_1_nw_2022.tif"
         digest = hashlib.sha256((args.cache / tile).read_bytes()).hexdigest()

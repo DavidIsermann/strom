@@ -21,6 +21,12 @@ it('keeps the entire support of each fitted vertex beyond eight metres', () => {
 // Independent DGM1 probes, 25 cm past the start and every 16 m thereafter.
 // Way distance increases against the riding direction at all three locations.
 const runs = [
+  {
+    id: 1087,
+    start: 402,
+    end: 570,
+    levels: [61.47, 60.67, 59.89, 59.09, 58.32, 57.39, 56.53, 55.83, 55.34, 54.56, 53.82],
+  },
   { id: 1087, start: 584, end: 696, levels: [52.77, 52, 51.17, 50.28, 49.49, 48.6, 47.73] },
   { id: 1087, start: 84, end: 192, levels: [72.47, 72.05, 71.66, 71.22, 70.83, 70.39, 69.9] },
   { id: 52, start: 420, end: 532, levels: [26.45, 26.42, 26.37, 26.33, 26.26, 26.24, 26.2] },
@@ -44,10 +50,16 @@ it('carries both sides of the pavement along the surveyed climbs and the stadium
       for (let i = 0; i < coords.length; i += 2)
         points.push({ x: coords[i] / 10, z: coords[i + 1] / 10, y: 0 })
       const axis = new Path(points, false)
+      let error = 0
       for (const [i, y] of levels.entries()) {
         const { x, z } = axis.position(start + 0.25 + 16 * i)
-        expect(Math.abs(ground(x, z) - y)).toBeLessThan(0.13)
+        const delta = Math.abs(ground(x, z) - y)
+        // The 466 m sample sits on a triangle pinned to the riding corridor.
+        const pinned = id === 1087 && start + 16 * i === 466
+        expect(delta, String(start + 16 * i)).toBeLessThan(pinned ? 0.23 : 0.13)
+        error += delta
       }
+      if (start === 402) expect(error / levels.length).toBeLessThan(0.05)
       const foot = width === 2
       const meshes = town.root.children.filter((o) => o.name === (foot ? 'Fußwege' : 'Nebenstraßen'))
       const edge: number[] = []
@@ -71,8 +83,9 @@ it('carries both sides of the pavement along the surveyed climbs and the stadium
         const q = offset(p, inside)
         const right = probe(inside)
         expect(right, String(d)).toBeCloseTo(ground(q.x, q.z) + (foot ? 0.054 : 0.042), 3)
-        const left = probe(0.1 - width / 2)
-        expect(left).toBeDefined()
+        // Through the bend both edges can be shifted relative to the OSM axis.
+        const left = probe(Math.max(inside - width, -width / 2) + 0.1)
+        expect(left, String(d)).toBeDefined()
         edge.push(right)
         drop = Math.max(drop, Math.abs(right - left))
       }
