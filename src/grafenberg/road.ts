@@ -404,13 +404,18 @@ export function createHillRoad(
         // DOP 349/5678: the right verge enters the asphalt of the tram
         // fork before the profile narrows to the paved cycle crossing.
         const fork = sign > 0 && s >= 7901 && s < 7918
+        const junctionApron = sign > 0 && s >= 13326 && s < 13333
         const flush = urban(s) && !apron && !bridge && (mouth || section[col] === 20)
         const entrance = drives[col - 1].has(section)
         const drive = benderDrive(section[0], sign)
         const exit = benderExit(s)
         function side(span: typeof first) {
           if (sign < 0 && s >= 3741 && s < 3799) return road
-          if (fork || (span.kind === 'gravel' && span.from >= riverPath.from && span.to <= riverPath.to))
+          if (
+            fork ||
+            junctionApron ||
+            (span.kind === 'gravel' && span.from >= riverPath.from && span.to <= riverPath.to)
+          )
             return materials[span.kind]
           if (drive) return stones
           if (exit) return sign < 0 ? road : stones
@@ -527,7 +532,7 @@ export function createHillRoad(
           if ((sign < 0 && s >= 9160 && s < 9174) || (s >= 13333 && s < 13389)) continue
           const median = sign > 0 && s >= 13431 && s < 15020 && dividerSection(s)
           if (median) {
-            const section = (p: typeof a) => {
+            const section = (p: typeof a, shoulder: typeof u) => {
               const { centre, outer, inner } = dividerSection(p.distance) ?? {
                 centre: median.centre,
                 outer: 0,
@@ -535,21 +540,26 @@ export function createHillRoad(
               }
               const l = centre - outer,
                 r = centre + outer
+              // The unsplit shoulder at either tip runs from the cycle
+              // path to the far edge. Keep its crossfall under the island
+              // so the two asphalt panels share that same line at the seam.
+              const slope = (shoulder.edge.y - p.y) / (shoulder.outer - 2)
+              const base = (x: number) => (x - 2) * slope
               const h = 0.055
               return {
                 inner,
                 points: [
-                  offset(p, l),
-                  offset(p, l, h),
-                  offset(p, centre - inner, h),
-                  offset(p, centre + inner, h),
-                  offset(p, r, h),
-                  offset(p, r),
+                  offset(p, l, base(l)),
+                  offset(p, l, base(l) + h),
+                  offset(p, centre - inner, base(centre - inner) + h),
+                  offset(p, centre + inner, base(centre + inner) + h),
+                  offset(p, r, base(r) + h),
+                  offset(p, r, base(r)),
                 ],
               }
             }
-            const { inner: start, points: q } = section(a),
-              { inner: end, points: k } = section(b)
+            const { inner: start, points: q } = section(a, u),
+              { inner: end, points: k } = section(b, v)
             const length = b.distance - a.distance
             const width = median.centre - 2 - median.outer
             if (width > 1e-6) road.quad(innerA, q[0], k[0], innerB, 2, a.distance, width, length)
@@ -570,17 +580,18 @@ export function createHillRoad(
               innerB,
               r + u.top,
               u.outer - r - u.top,
-              !drive && (mouth || stop || fork || (flush && continuous)) ? 1 : 0.87,
+              !drive && (mouth || stop || fork || junctionApron || (flush && continuous)) ? 1 : 0.87,
             )
         }
         if (drive) paveDrive(stones, ground, a, b, u, v, drive)
         // The narrow skirt closes the outside vertically into the ground.
-        // Asphalt is reserved for the top surface, also at flush driveways.
+        // Where the surround is also asphalt, a pale skirt would paint
+        // a false kerb across the junction.
         const skirt = sign > 0 && s >= 11450 && s < 11455 ? 0.015 : 0.2
         if (!mouth && !bridge)
           strip(
-            sideA === road ? curbs : sideA,
-            sideB === road ? curbs : sideB,
+            sideA === road && !fork && !junctionApron ? curbs : sideA,
+            sideB === road && !fork && !junctionApron ? curbs : sideB,
             u.edge,
             offset(a, u.outer + sign * skirt * (1 - u.deck), mix(-0.23, -0.36, u.deck)),
             offset(b, v.outer + sign * skirt * (1 - v.deck), mix(-0.23, -0.36, v.deck)),

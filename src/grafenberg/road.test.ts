@@ -112,6 +112,18 @@ it('changes material at the same stations as the tyres and carries crossings to 
     [7918, 2.35],
   ])
     expect(material(s, r), String(s)).toBe('Asphalt')
+  // The outside face of the taper lies inside the surrounding asphalt.
+  for (const [s, r] of [
+    [7912, 2.8],
+    [7916, 2.68],
+    [7917, 2.64],
+    [13328, 2.2],
+    [13330, 2.08],
+  ]) {
+    const p = offset(course.at(s, 3.8), r)
+    ray.ray.origin.set(p.x, p.y + 1, p.z)
+    expect(ray.intersectObject(road.root)[0]?.object.name, [s, r].join()).toBe('Asphalt')
+  }
   // No pavement across the six carriageways rejoined near Zoopark.
   for (const [station, side] of [
     [639, -3.6],
@@ -184,6 +196,18 @@ it('separates the path along Knittkuhler Straße and opens the strip at mapped c
     const p = offset(course.at(s, 3.8), r)
     ray.ray.origin.set(p.x, p.y + 1, p.z)
     expect(ray.intersectObject(road.root)[0]?.object.name, [s, r].join()).toBe(name)
+  }
+  // Outside each rounded end, the asphalt must meet the uncut
+  // shoulder within a millimetre, including on the downhill side.
+  for (const tip of [
+    13431, 13525, 13534, 13758, 13773, 14128, 14160, 14331, 14572, 14687, 14712, 15020,
+  ]) {
+    const height = (delta: number) => {
+      const p = offset(course.at(tip + delta, 3.8), 3.15)
+      ray.ray.origin.set(p.x, p.y + 1, p.z)
+      return ray.intersectObject(road.root)[0].point.y
+    }
+    expect(Math.abs(height(-0.002) - height(0.002)), String(tip)).toBeLessThan(0.001)
   }
   for (const s of [13530, 13765, 14150, 14476, 14700]) expect(divider(s, 2.32)).toBe(false)
   road.dispose()
