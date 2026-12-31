@@ -183,6 +183,14 @@ Für die unveränderte, geglättete Fahrlinie folgen die beiden westlichen Furte
 
 Nördlich der Kreuzung trennt ein bepflanzter Streifen den Radweg von der Straße. Seine Unterbrechungen zwischen 13.431 und 15.020 m folgen dem Orthophoto entlang der Knittkuhler Straße (Geobasis NRW, WMS `nw_dop_rgb`, 31.12.2026). Der hellere Radweg behält im Modell vier Meter Breite. Die Lage des Streifens ist entsprechend nach rechts versetzt. Breiten von 64 bis 106 cm, abgerundete Enden, der Asphaltanschluss ab 13.424 m, die Randsteinhöhe von 5,5 cm und der Helligkeitsunterschied des Asphalts sind geschätzt.
 
+### Feldrand an der Knittkuhler Straße
+
+Am rechten Hang zwischen 14.500 und 14.683 m reichten einzelne gelbe Ackerzellen des 16-m-Rasters bis auf die Böschung. Der [bewachsene Saum](knittkuhlBank.ts) folgt jetzt der Kurve. Über die erste Wiese hinaus begleiten 65 Strauchgruppen den Weg ab 14.532 m. Die Höhen des Geländes und die bereits im Modell vorhandenen hohen Bäume bleiben erhalten.
+
+Abgleich am 31.12.2026 mit [Geobasis NRW](https://www.wms.nrw.de/geobasis/wms_nw_dop?SERVICE=WMS&REQUEST=GetCapabilities), Orthophoto 07.04.2025, EPSG:25832, 351728/5681775 bis 351856/5681970 bei sechs Pixeln pro Meter, sowie DOM1 minus DGM1 von 2022, [Kachel 351/5681](../../tools/grafenberg/sources.sha256). Die fünf Höhenmaxima des Kronendachs zwischen 14.589 und 14.666 m liegen jeweils weniger als 1,5 m von einem vorhandenen Baum entfernt. Die Schrägbilder [von Westen](https://duesseldorf.virtualcitymap.de/public/datasource-data/c4376763-ec73-43e7-b5aa-e71239899776/024_085_176000936/3/2/2.jpg) und [von Osten](https://duesseldorf.virtualcitymap.de/public/datasource-data/c4376763-ec73-43e7-b5aa-e71239899776/028_082_171000541/3/3/4.jpg) von Düsseldorf in 3D zeigen die offene Wiese, Gehölze und den Straßenverlauf. Beide Quellen unter DL-DE Zero 2.0.
+
+Die neun Punkte der Mittellinie, der beidseitige Abstand von 4,8 m und der von Kronen verdeckte Unterwuchs sind Schätzungen. Abstände und Höhen der Sträucher variieren um 2,45 m beziehungsweise zwischen 0,8 und 1,97 m. Der [Test](knittkuhlBank.test.ts) verfolgt den Saum in Meterabständen, prüft die Wurzelansätze und lässt auch mit seitlicher Bewegung mindestens 8,55 m bis zur Fahrlinie frei.
+
 ### Wegkanten an der Bergischen Landstraße und am Aaper Wald
 
 Die [drei Abschnitte](returnSlopes.ts) liegen links in den Ansichten bei 10.821, 19.240 und 19.912 m. Der Belag folgt weiter den vorhandenen Geländedreiecken. Die Fahrlinie, das Gelände, die Belagsarten und die OSM-Stützpunkte bleiben unverändert.

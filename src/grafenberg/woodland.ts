@@ -1,3 +1,4 @@
+import { knittkuhlHedge } from './knittkuhlBank'
 import { gardenPlants } from './allotments'
 import { duesselBanks } from './duesselBanks'
 import { pillebachBanks } from './pillebachBanks'
@@ -149,6 +150,7 @@ export async function woodland(field: Field, signal?: AbortSignal): Promise<Stag
     ...gardenPlants(field),
     ...duesselBanks(field),
     ...pillebachBanks(field),
+    ...knittkuhlHedge(field),
   )
   const avenues = createTrees(open)
   avenues.root.name = 'Grafenberg · Alleen und Gehölze'

@@ -1,3 +1,4 @@
+import { grassyBank } from './knittkuhlBank'
 import { approachCover } from '../wolfsaap/pastures'
 import { dryDuesselBank } from './duesselProfile'
 import { bankCover } from './fahneburg'
@@ -27,6 +28,7 @@ export function slopeCover({ grid, subdivisions, ground }: Field) {
     const i = (x - grid.x) / grid.step,
       j = (z - grid.z) / grid.step
     let cover = ((grid.cells[Math.round(j)][Math.round(i)] % 10) + 10) % 10
+    if (grassyBank(x, z)) return 1
     if (cover === 7) {
       // The 16 m cell centred at (6560, -960) spans the Pillebach
       // and the dry slope behind the footbridge. Level from ponds.json.
