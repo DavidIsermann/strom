@@ -216,9 +216,9 @@ export function createHillRoad(
   const corner = runs.find(({ from, kind }) => from >= 9174 && from < 9203 && kind === 'paving')!
   // Put a full cross section at each end of the oblique kerb. Otherwise
   // a panel straddling the tyre seam leaves a point on the opposite side.
-  // Align the dropped kerbs on the B7 with the painted crossings too.
+  // Align dropped kerbs with the B7 crossings and end the Aprather Straße flare at full width.
   const ends = cycleCrossings.flatMap(({ from, to }) => [from, to])
-  for (const s of [corner.from, corner.to, ...ends])
+  for (const s of [corner.from, corner.to, 11454, ...ends])
     bands[Math.round((s * (bands.length - 1)) / course.length)] = course.at(s, 3.8)
   const kerb = new T.MeshStandardMaterial({
     color: 0xbeb9ac,
