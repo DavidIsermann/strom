@@ -136,7 +136,8 @@ export function railings(course: Circuit, { ground }: Field) {
   // Local names and letter forms are part of the roadside signs.
   for (const [s, r, map] of [
     [6500, -7.2, board('Rennbahn', 'Grafenberg')],
-    [6952, -7.6, board('WILDPARK', 'Grafenberger Wald')],
+    // Stand on the approach verge, clear of the path and its bollard.
+    [6949, -7.6, board('WILDPARK', 'Grafenberger Wald')],
   ] as const) {
     const a = course.at(s)
     const foot = offset(a, r)

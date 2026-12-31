@@ -1,7 +1,9 @@
 import { Color, Mesh, Ray, Vector3, Triangle, Group, MeshStandardMaterial } from 'three'
 import { expect, it, vi } from 'vitest'
 import { offset, Path } from '../world/path'
-import { links } from './streets.json'
+import { links, plots } from './streets.json'
+import { terrainProjector } from './paths'
+import { plotTriangles } from './pathsLawns'
 import { buildingGround } from './buildingGround'
 import { pillebach } from './parkingSites'
 import { course, field, cost } from './site.fixture'
@@ -111,6 +113,26 @@ it('carries the junction and lane paint above the covered Düssel at Graf-Recke-
   expect(field.ground(3079, -1461)).toBeLessThan(9.5)
   expect(field.ground(3116, -1425)).toBeLessThan(9.5)
 }, 15000)
+
+it('keeps the Wildpark parking surface on the terrace above the bank', () => {
+  const lot = plots.find(([type, x, z]) => type === 0 && x === 48894 && z === -17655)!
+  const project = terrainProjector(field)
+  let area = 0,
+    steepest = 0
+  for (const outline of plotTriangles(lot.slice(1))) {
+    const [a, b, c] = outline.map((p) => new Vector3(p.x, 0, p.z))
+    area += new Triangle(a, b, c).getArea()
+    project(outline, {
+      add(_, nodes) {
+        const [u, v, w] = nodes.map((p) => new Vector3(p.x, p.y, p.z))
+        const normal = new Triangle(u, v, w).getNormal(new Vector3())
+        steepest = Math.max(steepest, Math.hypot(normal.x, normal.z) / Math.abs(normal.y))
+      },
+    })
+  }
+  expect(steepest).toBeLessThan(0.1)
+  expect(area).toBeGreaterThan(1200)
+})
 
 type Sample = {
   p: Vector3

@@ -11,6 +11,10 @@ export const plotLift = [0.032, 0.104, 0.024, 0.036]
 export const yardLift = 0.029
 
 export function plotTriangles(flat: number[]) {
+  // Wildpark: the 15 m road blend carries the bank into the mapped
+  // parking bays. Trim only the road-facing edge to the model terrace.
+  if (flat[0] === 48894 && flat[1] === -17655 && flat[2] === 48975 && flat[3] === -17097)
+    flat = [48940, -17663, 48980, -17400, 48980, -17086, ...flat.slice(4)]
   const polygon: Vector2[] = []
   for (let i = 0; i < flat.length; i += 2) polygon.push(new Vector2(flat[i] / 10, flat[i + 1] / 10))
   const corners = polygon.map((p) => ({ x: p.x, z: p.y, y: 0 }))
