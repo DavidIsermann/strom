@@ -364,6 +364,8 @@ export function createHillRoad(
       return { r, h, top, outer, edge, deck, driveEnd: !!drive && before !== after }
     })
   })
+  const tieIn = new Surface(4),
+    footTieIn = new Surface(3)
   const crossing = new Surface(4)
   const drives = [entrances(3), entrances(4)]
   const platform = runs.find(({ from, kind }) => from >= 8383 && from < 8468 && kind === 'paving')!
@@ -672,33 +674,41 @@ export function createHillRoad(
         // The narrow skirt closes the outside vertically into the ground.
         // Where the surround is also asphalt, a pale skirt would paint
         // a false kerb across the junction.
-        const skirt = raabe
-          ? 0.36
-          : sign > 0 && ((s >= 11450 && s < 11455) || (s >= 9806 && s < 9851))
-            ? 0.015
-            : 0.2
-        // At the flush crossing turn the apron down onto the adjoining
-        // pavement. A vertical asphalt face reads as a gap across the path.
-        function toe(p: typeof a, row: typeof u) {
-          const q = offset(p, row.outer + sign * skirt * (1 - row.deck), mix(-0.23, -0.36, row.deck))
+        const skirt = sign > 0 && ((s >= 11450 && s < 11455) || (s >= 9806 && s < 9851)) ? 0.015 : 0.2
+        // At the approach the boundary turns almost across the path.
+        // Scale the run by the local change in width to keep the slope
+        // gentle in the direction perpendicular to the actual edge.
+        const apronEnd = raabe && s < 20444
+        function toe(p: typeof a, row: typeof u, j: number) {
+          let width = skirt
+          if (raabe) {
+            const spread = (k: number) =>
+              Math.abs((edges[k][col - 1].outer - row.outer) / (bands[k].distance - p.distance))
+            const across = Math.max(spread(j - 1), spread(j + 1))
+            const approach = clamp(Math.min((20446 - p.distance) / 3, (p.distance - 20432) / 2.5), 0, 1)
+            width = mix(0.36, 0.82 * Math.hypot(1, across), approach)
+          }
+          const q = offset(p, row.outer + sign * width * (1 - row.deck), mix(-0.23, -0.36, row.deck))
           if (raabe) q.y = ground(q.x, q.z) - 0.01
           return q
         }
         const atKnittkuhlCrossing = sign > 0 && s >= 14485 && s < 14493
         if (atKnittkuhlCrossing) knittkuhlDashes(paint, a, b, u, v)
-        const outerFace = (side: Surface) =>
-          side === road && !followLane && !raabe && !atKnittkuhlCrossing ? curbs : side
+        function outerFace(side: Surface) {
+          if (apronEnd) return side === road ? tieIn : footTieIn
+          return side === road && !followLane && !raabe && !atKnittkuhlCrossing ? curbs : side
+        }
         if ((!mouth || raabe) && !bridge)
           strip(
             outerFace(sideA),
             outerFace(sideB),
             u.edge,
-            toe(a, u),
-            toe(b, v),
+            toe(a, u, i),
+            toe(b, v, i + 1),
             v.edge,
             u.outer,
-            skirt,
-            0.6,
+            raabe ? 0.36 : skirt,
+            apronEnd ? 1 : 0.6,
           )
         if (!mouth && kind === 'asphalt' && s > 5100 && s < 7880)
           paint.quad(
@@ -829,6 +839,8 @@ export function createHillRoad(
     if (shoulder && start < pillebachFlare && end >= pillebachFlare) pillebachGrain(shoulder, course)
     paint.build(root, edge, 'Markierungen')
   }
+  crossingGrain(footTieIn.build(root, paving, 'Raabe · Auslauf'), 3)
+  crossingGrain(tieIn.build(root, asphalt, 'Raabe · Auslauf'), 4)
   crossing.build(root, oxide, 'Radfurt')
   return {
     root,

@@ -1,4 +1,4 @@
-import { Mesh, Raycaster } from 'three'
+import { Mesh, Raycaster, Triangle, Vector3 } from 'three'
 import { expect, it, vi } from 'vitest'
 import { offset } from '../world/path'
 import { course, field } from './site.fixture'
@@ -17,6 +17,22 @@ it('joins Wilhelm-Raabe-Straße and Mörsenbroicher Weg across the cycle crossin
     ray.ray.origin.set(p.x, p.y + 1, p.z)
     return ray.intersectObjects(meshes)[0]?.object.name
   }
+  // Measure the actual fall across the sloping closure. Its outer edge
+  // is oblique to the route, so the change in height per route offset
+  // alone would miss the steep lip facing riders at the approach.
+  const tapers = meshes.filter((m) => m.name === 'Raabe · Auslauf')
+  expect(tapers).toHaveLength(2)
+  let steepest = 0
+  for (const { geometry } of tapers) {
+    const indices = geometry.getIndex()!
+    const point = (i: number) =>
+      new Vector3().fromBufferAttribute(geometry.attributes.position, indices.getX(i))
+    for (let i = 0; i < indices.count; i += 3) {
+      const n = new Triangle(point(i), point(i + 1), point(i + 2)).getNormal(new Vector3())
+      steepest = Math.max(steepest, Math.hypot(n.x, n.z) / Math.abs(n.y))
+    }
+  }
+  expect(steepest).toBeLessThan(0.13)
   // The mapped footway used to cut through the asphalt on the right.
   for (const s of [20442, 20446, 20450, 20452]) {
     expect(top(s, 0.4)).toBe('Pflaster')

@@ -16,7 +16,7 @@ type Run = { from: number; to: number; kind: ReturnType<typeof surfaceAt> }
 // parallel footway (1235155128) before returning to the corner.
 const raabe = [
   [20433, 2.5, 2.5],
-  [20435, 2.6, 2.6],
+  [20435, 3.5, 2.85],
   [20437, 6.2, 3.1],
   [20439, 6.4, 5.2],
   [20442, 6.4, 8.5],
