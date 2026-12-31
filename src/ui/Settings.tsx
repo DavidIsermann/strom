@@ -766,8 +766,20 @@ export function Settings({
               Poly Haven
             </a>{' '}
             {t(
-              '(CC0). Für die virtuelle Fahrt bearbeitet. Lizenztexte und die aus OpenStreetMap abgeleiteten Daten liegen der Mac-App bei. Du findest sie über das Fahrrad in der Menüleiste. Der Quellcode von Strom steht unter der AGPL auf github.com/jwckr/strom.',
-              '(CC0). Edited for the virtual ride. Licence texts and the data derived from OpenStreetMap ship with the Mac app. Find them through the bicycle in the menu bar. The source code of Strom is available under the AGPL at github.com/jwckr/strom.',
+              '(CC0). Fahrzeugmaße der Grafenberger Straßenbahn nach',
+              '(CC0). Tram dimensions in Grafenberg from',
+            )}{' '}
+            <a
+              href="https://infoportal.mobil.nrw/technik/stadt-strassenbahn/niederflurstrassenbahnwagen-nf8.html"
+              target="_blank"
+              rel="noreferrer"
+            >
+              mobil.nrw
+            </a>
+            .{' '}
+            {t(
+              'Für die virtuelle Fahrt bearbeitet. Lizenztexte und die aus OpenStreetMap abgeleiteten Daten liegen der Mac-App bei. Du findest sie über das Fahrrad in der Menüleiste. Der Quellcode von Strom steht unter der AGPL auf github.com/jwckr/strom.',
+              'Edited for the virtual ride. Licence texts and the data derived from OpenStreetMap ship with the Mac app. Find them through the bicycle in the menu bar. The source code of Strom is available under the AGPL at github.com/jwckr/strom.',
             )}
           </p>
         </details>

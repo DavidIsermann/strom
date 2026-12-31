@@ -1,3 +1,6 @@
+import { understory } from '../grafenberg/understory'
+import { trackBed } from '../grafenberg/trackBed'
+import { tram } from '../grafenberg/tram'
 import type { LoadingManager } from 'three'
 import { wolfsaap } from '../wolfsaap'
 import { waldstadion } from '../rather-waldstadion'
@@ -5,7 +8,7 @@ import { eisstadion, zooteich } from '../zoopark'
 import { railings, tribune } from '../grafenberger-rennbahn'
 import { junction } from '../arag/junction'
 import { aragTower } from '../arag'
-import { oldTown } from '../margareta/streets'
+import { streetFacades } from '../margareta/streets'
 import { margareta } from '../margareta'
 import { loadTwin } from '../twin'
 import { parking } from '../grafenberg/parking'
@@ -36,12 +39,13 @@ export async function grafenberg(
     const field = createField(course)
     stages.push(await landscape(field, step))
     await step('route')
-    stages.push(createHillRoad(course, manager, field.ground))
+    const road = createHillRoad(course, manager, field.ground)
+    stages.push({ ...road, update: trackBed(course, field, road) ?? road.update })
     await step('buildings')
     // The Rhine's surveyed openings have no connection to this atlas.
     // Replace blocks only after the optional file has decoded successfully.
     const twin = withFronts
-      ? await loadTwin('/grafenberg/', signal, oldTown).catch(() => {
+      ? await loadTwin('/grafenberg/', signal, streetFacades(field)).catch(() => {
           signal?.throwIfAborted()
           return undefined
         })
@@ -51,7 +55,7 @@ export async function grafenberg(
       stages.push(twin)
       await step()
     }
-    stages.push(await district(field, step, sites, twin))
+    stages.push(await district(field, step, sites, road, twin))
     await step('places')
     stages.push(aragTower())
     stages.push(junction(field))
@@ -68,8 +72,10 @@ export async function grafenberg(
     await step()
     stages.push(streetLife(course, field))
     stages.push(parking(field.ground))
+    stages.push(tram(course, field))
     await step()
-    stages.push(woodland(field))
+    stages.push(...(await woodland(field, signal)))
+    stages.push(understory(course, field))
     await step('people')
     stages.push(townspeople(field.ground))
     stages.push(createCyclingLife(course, field.ground))

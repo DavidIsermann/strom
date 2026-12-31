@@ -4,6 +4,7 @@ import { grain } from '../grafenberg/terrain'
 import type { Field } from '../grafenberg/field'
 import { disposeGroup, StreetObjects, Surface } from '../world/geometry'
 import type { XYZ } from '../world/path'
+import { paddocks } from './paddocks'
 import { sailplane, thermal } from './glider'
 
 const white = 0xfffcf4,
@@ -73,7 +74,8 @@ export function wolfsaap({ ground }: Field) {
     field = new T.Group()
   root.name = 'Segelfluggelände Wolfsaap'
   field.name = 'Startstelle'
-  root.add(field)
+  const fences = paddocks(ground)
+  root.add(field, fences.root)
   for (const strip of strips) grass(field, ground, strip)
   const objects = new StreetObjects()
   const at = (x: number, z: number) => ({ x, z, y: ground(x, z) })
@@ -139,6 +141,7 @@ export function wolfsaap({ ground }: Field) {
       const d2 = (x - 5850) ** 2 + (z + 3880) ** 2
       root.visible = d2 < range * range
       if (!root.visible) return
+      fences.update(x, z)
       field.visible = d2 < fieldRange * fieldRange
       sock.rotation.set(
         0,

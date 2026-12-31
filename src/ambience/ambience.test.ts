@@ -1,3 +1,4 @@
+import { tramClock } from '../grafenberg/tramMotion'
 import { describe, expect, it } from 'vitest'
 import { standardGearing } from '../training/cadence'
 import { circuits } from '../world/course'
@@ -187,4 +188,27 @@ describe('two independent mixes', () => {
     }
     expect(bytes).toBeLessThan(3 * 1024 ** 2)
   })
+})
+
+it('hears the citybound tram on the left through a change of audio context, only after an observed departure', () => {
+  const course = circuits.grafenberg
+  const clock = tramClock(course.length)
+  const first = mapSound(course, clock)
+  expect(first(3399, 8, 90).tram).toBeUndefined()
+  expect(first(3401, 8, 90.25).tram).toBeUndefined()
+  const approaching = first(3536, 8, 107.125).tram!
+  expect(approaching.rate).toBeGreaterThan(1)
+  const second = mapSound(course, clock)
+  const passing = second(3560, 8, 110.125).tram!
+  expect(passing.level).toBeGreaterThan(approaching.level)
+  expect(passing.side).toBeLessThan(-0.5)
+  expect(second(3560, 8, 110.125).tram).toEqual(passing)
+  const after = second(3592, 8, 114.125).tram!
+  expect(after.rate).toBeLessThan(1)
+  expect(after.level).toBeLessThan(passing.level)
+  expect(second(3592, 0, 180).tram).toBeUndefined()
+  const fresh = mapSound(course)
+  expect(fresh(3560, 8, 110.125).tram).toBeUndefined()
+  expect(fresh(course.length + 3400, 8, 2000).tram).toBeUndefined()
+  expect(fresh(course.length + 3560, 8, 2020).tram!.level).toBeCloseTo(passing.level, 6)
 })

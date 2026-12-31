@@ -2,9 +2,13 @@ import { DoubleSide, Group, ShapeUtils, Vector2 } from 'three'
 import { kind, Part, Sections, streetMaterial } from '../paderborn/life/kit'
 import type { Batch, P } from '../messe/geometry'
 import type { Circuit } from '../world/course'
-import { offset, Path, type Section } from '../world/path'
+import { offset, Path, type Section, type XYZ } from '../world/path'
+import { bridgeLawns } from '../zoopark/banks'
 import type { Field } from './field'
+import { terrainProjector } from './paths'
 import { profile } from './road'
+import { greenWave, signal, type SignalHead } from './signals'
+import { frontages } from './pathsLawns'
 import data from './streets.json'
 
 const block = 180
@@ -43,7 +47,7 @@ function bicycle(p: Part) {
   p.box(x, 0.95, -0.36, 0.51, 0.035, 0.035, steel)
 }
 
-function fitting(p: Part, type: number, along: boolean) {
+function fitting(p: Part, type: number) {
   switch (type) {
     case 0:
       p.round(
@@ -116,36 +120,6 @@ function fitting(p: Part, type: number, along: boolean) {
       }
       if (Math.round(p.x * 10) % 3) p.detail(1, () => bicycle(p))
       break
-    case 4:
-      p.round(
-        0,
-        0,
-        [
-          [-0.45, 0.068],
-          [3.36, 0.059],
-        ],
-        0x878e88,
-      )
-      p.box(0, 2.38, -0.15, 0.35, 0.95, 0.21, 0x1e2625)
-      p.detail(1, () => p.box(0, 2.32, -0.115, 0.48, 1.07, 0.04, dark))
-      for (const [i, tint] of (along
-        ? [0x441d16, 0x3f301d, 0x37daa3]
-        : [0xe73d27, 0x3f301d, 0x183a2a]
-      ).entries()) {
-        const h = 3.09 - i * 0.29
-        p.box(
-          0,
-          h,
-          -0.265,
-          0.18,
-          0.18,
-          0.03,
-          tint,
-          along && i === 2 ? kind.go : !along && i === 0 ? kind.stop : 0,
-        )
-        p.detail(2, () => p.box(0, h + 0.19, -0.32, 0.21, 0.018, 0.14, dark))
-      }
-      break
   }
 }
 
@@ -161,12 +135,32 @@ function segments(points: number[], spacing: number, visit: (a: Section, b: Sect
 }
 
 /** Split the longest edge until the surface can follow the two-metre DGM mesh. */
-function patch(batch: Batch, ground: Field['ground'], flat: number[], type: number) {
-  const polygon = path(flat).points.map((p) => new Vector2(p.x, p.z))
+function patch(
+  batch: Batch,
+  ground: Field['ground'],
+  flat: number[],
+  type: number,
+  project?: ReturnType<typeof terrainProjector>,
+) {
+  const corners = path(flat).points
+  const polygon = corners.map((p) => new Vector2(p.x, p.z))
+  const triangles = ShapeUtils.triangulateShape(polygon, [])
   const lift = [0.032, 0.104, 0.024, 0.036][type]
   const at = (p: Vector2): P => [p.x, ground(p.x, p.y) + lift, p.y]
   const color = [0x787777, 0xb5b0a2, 0x889352, 0xb4a693][type]
   const material = [kind.matt, kind.slabs, kind.lawn, kind.slabs][type]
+  if (project) {
+    // Follow every terrain crease, with the same lift as the other lawns.
+    const point = (p: XYZ): P => [p.x, p.y + lift, p.z]
+    const surface = {
+      add(face: XYZ[]) {
+        for (let i = 2; i < face.length; i++)
+          batch.face(point(face[0]), point(face[i - 1]), point(face[i]), null, color, material)
+      },
+    }
+    for (const [a, b, c] of triangles) project([corners[a], corners[c], corners[b]], surface)
+    return
+  }
   function triangle(a: Vector2, b: Vector2, c: Vector2): void {
     const u = a.distanceToSquared(b),
       v = b.distanceToSquared(c),
@@ -179,8 +173,7 @@ function patch(batch: Batch, ground: Field['ground'], flat: number[], type: numb
       triangle(mid, b, c)
     } else batch.face(at(a), at(c), at(b), null, color, material)
   }
-  for (const [a, b, c] of ShapeUtils.triangulateShape(polygon, []))
-    triangle(polygon[a], polygon[b], polygon[c])
+  for (const [a, b, c] of triangles) triangle(polygon[a], polygon[b], polygon[c])
   if (type === 1)
     for (const [i, p] of polygon.entries()) {
       const a = at(p),
@@ -204,44 +197,42 @@ function garage(batch: Batch, ground: Field['ground'], height: number, points: n
   })
 }
 
-export function streetLife(course: Circuit, { ground }: Field) {
+export function streetLife(course: Circuit, field: Field) {
+  const { ground } = field
   const root = new Group()
   root.name = 'Grafenberg · Straßenraum'
   const cells = new Sections(block)
   const at = (x: number, z: number) => cells.at(course.project({ x, z }).distance)
+  const heads: SignalHead[] = []
   for (const [type, dx, dz, yaw] of data.furniture) {
     const x = dx / 10,
       z = dz / 10
-    const lane = course.at(course.project({ x, z }).distance)
-    const along = Math.abs(lane.dx * Math.sin(yaw) + lane.dz * Math.cos(yaw)) > 0.72
-    fitting(new Part(cells.at(lane.distance), x, ground(x, z) + 0.05, z, yaw), type, along)
+    const { distance } = course.project({ x, z })
+    const part = new Part(cells.at(distance), x, ground(x, z) + 0.05, z, yaw)
+    if (type === 4) signal(heads, course, part, distance)
+    else fitting(part, type)
   }
   for (const [height, ...points] of data.garages)
     garage(at(points[0] / 10, points[1] / 10), ground, height, points)
-  for (const [type, ...points] of data.plots)
-    patch(at(points[0] / 10, points[1] / 10), ground, points, type)
-  for (const [from, to, side, end, green] of data.yards) {
-    const n = Math.ceil((end - 3.75) / 2)
-    for (let s = from; s < to; s += 3) {
-      const a = course.at(s, 3.8),
-        b = course.at(s + 3, 3.8)
-      const point = (p: typeof a, i: number): P => {
-        const { x, z } = offset(p, side * (3.75 + ((end - 3.75) * i) / n))
-        return [x, ground(x, z) + 0.029, z]
-      }
-      for (let i = 0; i < n; i++)
-        cells
-          .at(s)
-          .face(
-            point(a, i),
-            point(a, i + 1),
-            point(b, i + 1),
-            point(b, i),
-            green ? 0x87964e : 0xb1a696,
-            green ? kind.lawn : kind.slabs,
-          )
-    }
+  const project = terrainProjector(field)
+  const onBank = bridgeLawns(course)
+  for (const [type, ...points] of data.plots) {
+    const drape = type === 2 && onBank(points)
+    patch(at(points[0] / 10, points[1] / 10), ground, points, type, drape ? project : undefined)
   }
+  const point = ({ x, y, z }: XYZ): P => [x, y, z]
+  frontages(course, ground, (s, green, a, b, c, d) => {
+    cells
+      .at(s)
+      .face(
+        point(a),
+        point(b),
+        point(c),
+        point(d),
+        green ? 0x87964e : 0xb1a696,
+        green ? kind.lawn : kind.slabs,
+      )
+  })
   for (const points of data.hedges) {
     const batch = at(points[0] / 10, points[1] / 10)
     segments(points, 1.4, (a, b) => {
@@ -279,15 +270,18 @@ export function streetLife(course: Circuit, { ground }: Field) {
         }
         return {
           distance,
-          rails: [-0.7175, 0.7175].map((r) => [rail(r - 0.078), rail(r), rail(r + 0.065)]),
+          // Gauge is measured between the running faces. The groove lies
+          // inside each head, with a narrow seal against the asphalt outside.
+          rails: [-1, 1].map((side) => [-0.042, 0, 0.055, 0.08].map((dr) => rail(side * (0.7175 + dr)))),
         }
       })
     for (let i = 1; i < rows.length; i++) {
       const batch = cells.at(rows[i].distance)
-      for (const [j, [a, b, c]] of rows[i - 1].rails.entries()) {
-        const [u, v, w] = rows[i].rails[j]
-        batch.face(a, b, v, u, 0x363532)
-        batch.face(b, c, w, v, 0xa9a59b)
+      for (const [j, [a, b, c, d]] of rows[i - 1].rails.entries()) {
+        const [u, v, w, x] = rows[i].rails[j]
+        batch.face(a, b, v, u, 0x242524)
+        batch.face(b, c, w, v, 0x737777)
+        batch.face(c, d, x, w, 0x373734)
       }
     }
   }
@@ -295,12 +289,17 @@ export function streetLife(course: Circuit, { ground }: Field) {
   material.name = root.name
   material.side = DoubleSide
   const sections = cells.build(root, material, root.name, ranges, shadows)
+  const wave = greenWave(heads, root, material, course.length)
   return {
     root,
-    update: sections.update,
+    update(x: number, z: number, time = 0, distance?: number) {
+      sections.update(x, z)
+      wave.update(x, z, time, distance)
+    },
     setDusk,
     dispose() {
       root.removeFromParent()
+      wave.dispose()
       sections.dispose()
       material.dispose()
       root.clear()

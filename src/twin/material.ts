@@ -151,6 +151,16 @@ export function facadeMaterial(atlas: Texture, dusk: Uniform<boolean>) {
         vec2 pixel = max(fwidth(vSurface.xy),vec2(.0001));
         if (kind >= 5.) {
           diffuseColor.rgb = windowPane(normal,vSurface.xy,pixel,kind,fract(vSurface.z),totalEmissiveRadiance);
+        } else if (kind == -2.) {
+          // A dark mesh in front of the scaffolding. Fade the weave before
+          // individual threads alias. Folds remain visible from a distance.
+          vec2 cloth=vSurface.xy;
+          float weave=1.-smoothstep(.007,.028,max(pixel.x,pixel.y));
+          float fold=cloth.x+.048*sin(3.1*cloth.y+cloth.x);
+          float billow=.10*sin(fold*5.2)+.052*sin(fold*21.+cloth.y*.7);
+          vec2 thread=cos(cloth*153.);
+          float shade=1.+billow+.074*weave*(thread.x+thread.y);
+          diffuseColor.rgb*=shade;
         } else if (kind != 0.) {
           diffuseColor.rgb = masonry(diffuseColor.rgb,texture2D(map,vMapUv).rgb,vSurface.xy,pixel,kind);
         } else if (uDusk) {

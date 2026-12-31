@@ -35,6 +35,9 @@ const rathaus: Edge[] = [
 ]
 
 export type Street = {
+  reveal?: number
+  compactNormals?: boolean
+  finish?: (meshes: TwinMesh[], material: MeshLambertMaterial, dusk: Uniform<boolean>) => void
   name: string
   walls: readonly { edge: Edge; tile?: number; decorate: (wall: Wall) => void }[]
 }
@@ -67,11 +70,13 @@ export function facades(
       decorate: (w: Wall) => void,
       tile = Math.max(0, Math.floor((edge[1] - 360) / 120)),
     ) {
-      const batch = tiles.get(tile) ?? new Masonry()
+      const batch = tiles.get(tile) ?? new Masonry(street?.reveal)
       const wall = find(batch, edge)
       if (!wall) return
       decorate(wall)
-      if (wall.openings.length) lit.push({ edge, openings: wall.openings, relief: true })
+      // The procedural finish also needs to identify surveyed blind walls.
+      if (wall.openings.length || street?.finish)
+        lit.push({ edge, openings: wall.openings, relief: true })
       fronts.set(edge, batch)
       tiles.set(tile, batch)
     }
@@ -85,7 +90,10 @@ export function facades(
     if (fronts.size) roofTiles(geometry, fronts)
   }
   if (!tiles.size) return []
-  const parts = Array.from(tiles, ([id, batch]) => ({ id, geometry: batch.finish() }))
+  const parts = Array.from(tiles, ([id, batch]) => ({
+    id,
+    geometry: batch.finish(street?.compactNormals),
+  }))
   if (reliefBytes(parts) > byteBudget) {
     for (const { geometry } of parts) geometry.dispose()
     return []

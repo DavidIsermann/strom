@@ -1,3 +1,4 @@
+import { walkSections } from './trackClearance'
 import { createPeople, type Pedestrian } from '../promenade-people'
 import { Path } from '../world/path'
 import type { Field } from './field'
@@ -10,9 +11,11 @@ export function walkers(ground: Field['ground']): Pedestrian[] {
   const people = [...walks, ...paths].map((row, index): Pedestrian => {
     const nodes = []
     for (let i = 0; i < row.length; i += 2) nodes.push({ x: row[i] / 10, z: row[i + 1] / 10, y: 0 })
-    const path = new Path(nodes, false)
-      .sections(1.05)
-      .map(({ x, z }) => ({ x, z, y: ground(x, z) + 0.054 }))
+    const path = walkSections(new Path(nodes, false)).map(({ x, z }) => ({
+      x,
+      z,
+      y: ground(x, z) + 0.054,
+    }))
     // Grading the shoulder and cutting channels into the final terrain can
     // leave a short steep bank on an otherwise level surveyed walk.
     let start = 0,

@@ -4,7 +4,9 @@ Die Prüfung baut alle geschlossenen Kurse mit den Szenen der App auf. Sie brauc
 
 Für die [Grafenberger Bergrunde](../../src/world/grafenberg.ts) heißt die Messreihe mit Gebäudemodell `grafenberg` und ohne `grafenberg-offline`. Nur Standorte, die in beiden Welten frei sind, kommen für Zielmasten und Publikum infrage.
 
-Für die [Grafenberger Bergrunde](../../src/grafenberg/README.md) ist das Gelände in beiden Szenen identisch. `grafenberg/ufer.bin` ergänzt die Straßenfassaden. Ist die Datei vorhanden, müssen der Atlas und alle 121 ausgearbeiteten Wandflächen an den vier Standorten laden. `STROM_FALLBACK=1` prüft zusätzlich den Ausfall der Datei. Die Waldprüfung verwendet die beweglichen Kronen und die möglichen Kamerapositionen.
+Für die [Grafenberger Bergrunde](../../src/grafenberg/README.md) ist das Gelände in beiden Szenen identisch. `grafenberg/ufer.bin` ergänzt die Straßenfassaden. Ist die Datei vorhanden, muss jede Wand aus [oldTown](../../src/margareta/streets.ts) genau einmal zum Atlas passen und jede Standortgruppe ein eigenes Relief liefern. `STROM_FALLBACK=1` prüft zusätzlich den Ausfall der Datei.
+
+Die Alleen und Sträucher werden wie am Rhein geprüft. Für den Laubwald liest [grunewald](grunewald.ts) wie in Berlin alle 6 m die beiden nahen Detailstufen aus, in Grafenberg bis zur vollen Nahreichweite von 32 m. Beide Prüfungen liefern auch die Dreiecke für die Zielvermessung. Der Live-Test aktiviert die vier Instanzpuffer am Waldboden und prüft die Abfahrt der Straßenbahn. Die [Pflanzen einschließlich Wind](../../src/grafenberg/understory.test.ts) und der [gesamte Fahrweg der Bahn](../../src/grafenberg/tram.test.ts) werden separat geprüft. Ihre dynamischen Modelle gehen nicht als statische Hindernisse in die Zielvermessung ein.
 
 Bei Meter 3.720 am Staufenplatz prüft ein Strahl von der Fahrbahn zu jedem Zuschauer, ob eine Fassade die Sicht versperrt. Die getrennte [Vermessung der Standplätze](../../src/world/finishCrowd/README.md) und [Zielmasten](../../src/world/finishLine/README.md) bearbeitet diesen Kurs nur mit installiertem Fassadenmodell.
 

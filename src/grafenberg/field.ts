@@ -1,6 +1,8 @@
+import { bridgeGrade, riverPaddingAt } from '../zoopark/banks'
 import { stadiumGround } from '../rather-waldstadion/footprint'
 import type { Circuit } from '../world/course'
 import { clamp, mix } from '../world/path'
+import { fahneburgBanks } from './fahneburgBanks'
 import grid from './relief.json'
 import { detail } from './shoulders.json'
 import { water } from './ponds.json'
@@ -39,6 +41,7 @@ export function createField(course: Circuit) {
 
   // Index complete edges, including the last few metres before the start.
   const path = course.points
+  const zoo = course.geography.spans[0]
   const decks = path.map((_, i) => course.viaduct((course.distances[i] + course.distances[i + 1]) / 2))
   for (let k = 0; k < path.length; k++) {
     const a = path[k],
@@ -74,7 +77,8 @@ export function createField(course: Circuit) {
     if (!list) return bed
     let best = padding * padding,
       level = bed,
-      bridge = false
+      nearest = -1,
+      fraction = 0
     for (const index of list) {
       const p = path[index],
         q = path[(index + 1) % path.length]
@@ -85,11 +89,23 @@ export function createField(course: Circuit) {
       if (gap < best) {
         best = gap
         level = mix(p.y, q.y, t) - 0.09
-        bridge = decks[index] && t > 0 && t < 1
+        nearest = index
+        fraction = t
       }
     }
-    if (bridge) level = Math.min(level - 0.37, bed)
-    return mix(level, bed, blend(clamp((Math.sqrt(best) - shoulder) / (padding - shoulder), 0, 1)))
+    if (nearest < 0) return bed
+    let extent = padding
+    const station = mix(course.distances[nearest], course.distances[nearest + 1], fraction)
+    if (decks[nearest]) {
+      const under = Math.min(level - 0.37, bed)
+      if (station >= zoo.from && station <= zoo.to) level = bridgeGrade(station, zoo, level, under)
+      else if (fraction > 0 && fraction < 1) level = under
+    } else if (bed < level && best > shoulder * shoulder) {
+      const p = path[nearest],
+        q = path[(nearest + 1) % path.length]
+      if ((q.x - p.x) * (z - p.z) > (q.z - p.z) * (x - p.x)) extent = riverPaddingAt(station, padding)
+    }
+    return mix(level, bed, blend(clamp((Math.sqrt(best) - shoulder) / (extent - shoulder), 0, 1)))
   }
 
   // Keep the 2 m mesh to either side of the road. Further rings transition
@@ -111,6 +127,6 @@ export function createField(course: Circuit) {
       }
   }
   const subdivisions = (i: number, j: number) => density[key(i, j)] ?? 1
-  return { grid, width, depth, ground, subdivisions }
+  return { grid, width, depth, ground: fahneburgBanks(course, ground), subdivisions }
 }
 export type Field = ReturnType<typeof createField>

@@ -15,11 +15,15 @@ function panes(w: Wall, xs: number[], sill: number, width: number, height: numbe
 // Two dark discs flank the pale panels under the paired dormers. The
 // oblique does not show through them, so they receive no interior light.
 function disc(w: Wall, x: number) {
-  function point(i: number): [number, number, number] {
+  function point(i: number, r = 0.48, depth = 0.104): [number, number, number] {
     const angle = (i * Math.PI) / 8
-    return [x + 0.53 * Math.cos(angle), 25.3 + 0.53 * Math.sin(angle), 0.09]
+    return [x + r * Math.cos(angle), 25.3 + r * Math.sin(angle), depth]
   }
-  for (let i = 0; i < 16; i += 2) w.quad([x, 25.3, 0.09], point(i), point(i + 1), point(i + 2), 0x484444)
+  for (let i = 0; i < 16; i++) {
+    w.quad(point(i, 0.55, 0.13), point(i + 1, 0.55, 0.13), point(i + 1), point(i), 0xaba395)
+  }
+  for (let i = 0; i < 16; i += 2)
+    w.quad([x, 25.3, 0.104], point(i), point(i + 1), point(i + 2), 0x5d6061)
 }
 
 // Preserve the measured ridge offset, including asymmetric eaves. Both
@@ -32,18 +36,19 @@ function gableEnd(
   ridgeY: number,
   right: number,
   openings: (w: Wall) => void,
+  tint = white,
 ): Facet {
   return {
     edge,
     decorate(w) {
       const z = 0.063
-      w.quad([0, base, z], [ridgeX, base, z], [ridgeX, ridgeY, z], [0, left, z], white, render)
+      w.quad([0, base, z], [ridgeX, base, z], [ridgeX, ridgeY, z], [0, left, z], tint, render)
       w.quad(
         [ridgeX, base, z],
         [w.width, base, z],
         [w.width, right, z],
         [ridgeX, ridgeY, z],
-        white,
+        tint,
         render,
       )
       for (const [a, b, c, d] of [
@@ -81,6 +86,32 @@ export function dormer(edge: Edge, base: number, top: number, count: number): Fa
     },
   }
 }
+
+// Side walls at the entrances to the Benderstraße blocks. The photographs
+// show high openings only. The lower portions are blind or obscured.
+export const benderGables: Street['walls'] = [
+  gableEnd([5365.71, -1023.58, 5361.6, -1013.77], 49.17, 58.48, 5.28, 61.94, 58.48, (w) => {
+    panes(w, [4.17, 6.34], 57.63, 0.74, 1.31)
+  }),
+  gableEnd([5474.31, -964.06, 5478.01, -972.3], 46.77, 55.6, 4.52, 58.42, 55.6, (w) => {
+    panes(w, [2.67, 5.52], 55.6, 0.59, 0.63)
+  }),
+  gableEnd(
+    [5449.61, -988.72, 5444.93, -977.77],
+    47.07,
+    57.22,
+    6.4,
+    62.06,
+    57.22,
+    (w) => {
+      panes(w, [4.4, 8.3], 56.1, 1.08, 1.7)
+    },
+    0xab8973,
+  ),
+  gableEnd([5484.49, -973.25, 5479.27, -961.64], 46.16, 55.73, 6.57, 59.62, 56.14, (w) => {
+    for (const y of [49.1, 52.07, 54.95]) panes(w, [5.8, 6.92, 8.04], y, 0.67, 1.28)
+  }),
+]
 
 export const hillside: Street['walls'] = [
   // Fahneburgstraße, north side. The hipped end has a horizontal upper
@@ -144,7 +175,7 @@ export const hillside: Street['walls'] = [
   {
     edge: [3921.96, -2417.25, 3909.65, -2413.25],
     decorate(w) {
-      w.face(0, w.width, 22.23, 27.48, 0.063, 0x9c8174, render)
+      w.face(0, w.width, 22.23, 27.48, 0.063, 0xb6a59a, render)
       w.ledge(0, w.width, 22.1, 24.12, 0, 0.11, 0x625952)
       w.ledge(0, w.width, 27.32, 27.48, 0, 0.26, grey)
       for (const [l, r] of [
@@ -152,8 +183,11 @@ export const hillside: Street['walls'] = [
         [4.13, 5.94],
         [7.23, 9.04],
         [12.26, w.width],
-      ])
-        w.ledge(l, r, 24.14, 27.07, 0, 0.13, 0xdcd9ce)
+      ]) {
+        w.ledge(l, r, 24.14, 27.07, 0, 0.132, 0x918b82)
+        w.face(l + 0.055, r - 0.055, 24.22, 26.99, 0.138, 0xdcd9ce, render, 0.83)
+        w.ledge(l - 0.02, r + 0.02, 24.09, 24.17, 0.085, 0.2, 0xa7a29a)
+      }
       disc(w, 2.51)
       disc(w, 10.6)
     },

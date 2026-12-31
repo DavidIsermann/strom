@@ -1,5 +1,9 @@
+import { buildingGround } from '../grafenberg/buildingGround'
+import type { Field } from '../grafenberg/field'
+import { avenue, avenueDetails } from '../grafenberg/avenue'
+import { courses, sampleAtlas, elevations as finishSurface } from '../grafenberg/elevations'
 import { staufen, bender, type Front } from '../grafenberg/facades'
-import { hillside } from '../grafenberg/facadeGables'
+import { benderGables, hillside } from '../grafenberg/facadeGables'
 import { pitch } from './roof'
 import { gable } from './gable'
 import type { Street } from '../twin/facades'
@@ -75,7 +79,7 @@ function facade(
   const high = (top - ground) / floors
   const bay = w.width / count
   const stone = color < 0xb00000
-  const trim = stone ? chalk : zinc
+  const trim = stone ? chalk : historic ? zinc : 0x8c877e
   w.face(0, w.width, base, top, 0.102, color, stone ? brick : render)
   w.ledge(0, w.width, base - 1.4, ground + 0.3, 0, 0.12, 0x716b64)
   w.ledge(0, w.width, top - 0.19, top, 0, 0.42, zinc)
@@ -132,11 +136,26 @@ const stairwell: Street['walls'][number] = {
 
 export const oldTown: Street = {
   name: 'Grafenberg · Fassadenrelief',
+  reveal: 0.075,
+  compactNormals: true,
   // Cull each neighbourhood independently, including in the shadow pass.
   walls: [
     [...rowHouses(elevations, true), ...gable],
     hillside,
     rowHouses(staufen, false),
-    [...rowHouses(bender, false), stairwell],
+    [...rowHouses(bender, false), stairwell, ...benderGables],
+    [...rowHouses(avenue, false), ...avenueDetails],
   ].flatMap((walls, tile) => walls.map((wall) => ({ ...wall, tile }))),
+}
+
+export function streetFacades(field: Field): Street {
+  return {
+    ...oldTown,
+    finish(meshes, material, dusk) {
+      const ground = buildingGround(field)
+      const pixels = sampleAtlas(material)
+      for (const m of meshes) courses(m.geometry, pixels, ground)
+      finishSurface(material, dusk)
+    },
+  }
 }

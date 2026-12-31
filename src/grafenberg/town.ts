@@ -1,26 +1,34 @@
 import * as T from 'three'
 import type { Twin } from '../twin'
-import { createTrees, type Plant } from '../trees'
 import type { Checkpoint } from '../world/assembly'
-import { disposeGroup, Surface } from '../world/geometry'
-import { Path, seeded } from '../world/path'
+import { disposeGroup } from '../world/geometry'
+import { clamp, mix, Path, seeded, type Section } from '../world/path'
+import { buildingGround } from './buildingGround'
 import type { Field } from './field'
+import { knittkuhl } from './junction'
+import { PathSurface, pathProjector } from './paths'
 import { grain } from './terrain'
 import { widths, links } from './streets.json'
-import { trees } from './wood.json'
 
 const blockMetres = 360
 const visibility = 1650
 const shadowRange = 128
 const streetBlock = 720
-const streetRange = 545
+const maxStraight = 16
 type Sites = { buildings: number[][]; streets: number[][] }
+
+// Eight rows of windows plus one row with a door and a wide gate.
+const atlasRows = 9
+const groundStep = 0.5
+const maxThreshold = 0.14
+const plinthHeight = 0.18
+const sillAllowance = 0.15
 
 /** One shared window atlas. The night mask illuminates individual rooms. */
 function facade(emission: boolean) {
   const canvas = document.createElement('canvas')
   canvas.width = 512
-  canvas.height = 1024
+  canvas.height = 128 * atlasRows
   const g = canvas.getContext('2d')!
   const random = seeded(153)
   const rect = (color: string, x: number, y: number, w: number, h: number) => {
@@ -28,7 +36,7 @@ function facade(emission: boolean) {
     g.fillRect(x, y, w, h)
   }
   rect(emission ? '#000' : '#f7f5ef', 0, 0, canvas.width, canvas.height)
-  for (let j = 0; j < 8; j++)
+  for (let j = 0; j < atlasRows; j++)
     for (let i = 0; i < 4; i++) {
       g.save()
       g.translate(i * 128, j * 128)
@@ -60,7 +68,7 @@ function facade(emission: boolean) {
         rect('#978d7e', 26, 99, 75, 4)
         rect('#fffefa', 25, 97, 76, 3)
       }
-      if (j === 7 && (i === 0 || i === 3)) {
+      if (j === atlasRows - 1 && (i === 0 || i === 3)) {
         const door = i === 0
         rect(emission ? '#000' : '#9d9281', door ? 23 : 9, 20, door ? 82 : 110, 108)
         rect(emission ? '#000' : '#e5dbc9', door ? 27 : 13, 23, door ? 74 : 102, 103)
@@ -79,7 +87,7 @@ function facade(emission: boolean) {
       g.restore()
     }
   const map = new T.CanvasTexture(canvas)
-  map.wrapS = map.wrapT = T.RepeatWrapping
+  map.wrapS = T.RepeatWrapping
   map.anisotropy = 4
   map.colorSpace = T.SRGBColorSpace
   return map
@@ -114,11 +122,60 @@ function mesh(root: T.Group, data: Polygon, material: T.Material, name: string) 
   root.add(part)
 }
 
+/** Sample the whole wall, including hollows between equal corners. */
+function frontage(a: Point, b: Point, surface: Field['ground']) {
+  const length = a.distanceTo(b)
+  const columns = Math.max(1, Math.round(length / 3.15))
+  const steps = Math.max(1, Math.ceil(length / groundStep))
+  let low = Infinity,
+    high = -Infinity
+  for (let k = 0; k <= steps; k++) {
+    const y = surface(mix(a.x, b.x, k / steps), mix(a.y, b.y, k / steps))
+    low = Math.min(low, y)
+    high = Math.max(high, y)
+  }
+  return { a, b, length, columns, low, high, threshold: high + 0.03 }
+}
+
+type Front = ReturnType<typeof frontage>
+const floors = (height: number) => clamp(Math.round(height / 3.2), 1, atlasRows - 1)
+
+/** Require level ground across the central bay and one metre in front.
+ * Paths and yards can follow either the terrain mesh or the source field. */
+function accessible(
+  front: Front,
+  outside: number,
+  eaves: number,
+  surface: Field['ground'],
+  ground: Field['ground'],
+) {
+  const { a, b, length, columns, low, threshold } = front
+  const width = length / columns
+  const height = eaves - threshold
+  if (width < 2.45 || width > 3.9 || threshold - low > maxThreshold) return false
+  const pitch = height / floors(height)
+  if (pitch < 2.4 || pitch > 3.75) return false
+  const dx = (outside * (b.y - a.y)) / length
+  const dz = (outside * (a.x - b.x)) / length
+  const level = (y: number) => y >= threshold - maxThreshold && y <= threshold + 0.04
+  const steps = Math.ceil(width / groundStep)
+  for (let i = 0; i <= steps; i++) {
+    const t = (Math.floor(columns / 2) + i / steps) / columns
+    for (let j = 0; j <= 2; j++) {
+      const x = mix(a.x, b.x, t) + (dx * j) / 2,
+        z = mix(a.y, b.y, t) + (dz * j) / 2
+      if (!level(surface(x, z)) || !level(ground(x, z))) return false
+    }
+  }
+  return true
+}
+
 /** A pitched roof over the actual footprint. Cut each roof triangle and
  * the two gables at the ridge, even for L-shaped houses and courtyards. */
 function house(
   row: number[],
   ground: Field['ground'],
+  surface: Field['ground'],
   walls: Polygon,
   roof: Polygon,
   rand: () => number,
@@ -127,13 +184,9 @@ function house(
   const outline: Point[] = []
   for (let i = 2; i < row.length; i += 2) outline.push(new T.Vector2(row[i] / 10, row[i + 1] / 10))
   const floor = outline.map((p) => ground(p.x, p.y))
-  // Keep the windows in complete storeys. A stone plinth takes up
-  // the change in ground level instead of exposing half a basement.
-  const plinth = Math.max(...floor) + 0.21
-  const eaves = plinth + height / 10
-  const storeys = Math.max(1, Math.round(height / 32))
+  // Retain the original roof datum and fit the exposed storeys below it.
+  const eaves = Math.max(...floor) + 0.21 + height / 10
   const masonry = new T.Color(0x9b9180)
-  const base = Math.min(...floor) - 1.4
   const color = new T.Color(kind === 2 ? 0xd4c0a3 : paint[Math.floor(rand() * paint.length)])
   const slate = new T.Color(kind === 2 ? 0x495855 : tiles[Math.floor(rand() * tiles.length)])
   const axis = new T.Vector2()
@@ -171,61 +224,191 @@ function house(
         for (const p of [face[0], face[k], face[k - 1]]) vertex(roof, p, top(p), slate, p.x / 5, p.y / 5)
   }
   const origin = Math.floor(rand() * 4)
-  for (let i = 0; i < outline.length; i++) {
-    const a = outline[i],
-      b = outline[(i + 1) % outline.length]
-    const len = a.distanceTo(b)
-    if (len < 0.01) continue
-    const span = Math.max(1, Math.round(len / 3.15)) / 4
-    function panel(p: Point, q: Point) {
-      for (const [v, h] of [
-        [p, base],
-        [p, plinth],
-        [q, plinth],
-        [p, base],
-        [q, plinth],
-        [q, base],
-      ] as const)
-        vertex(roof, v, h, masonry, v.x / 3, h / 3)
-      for (const [v, h] of [
-        [p, plinth],
-        [p, eaves],
-        [q, eaves],
-        [p, plinth],
-        [q, eaves],
-        [q, plinth],
-      ] as const)
-        vertex(
-          walls,
-          v,
-          h,
-          color,
-          origin / 4 + (span * a.distanceTo(v)) / len,
-          ((h - plinth) * Math.min(8, storeys)) / (8 * (eaves - plinth)),
-        )
-      if (rise)
-        for (const [v, h] of [
-          [p, eaves],
-          [p, top(p)],
-          [q, top(q)],
-          [p, eaves],
-          [q, top(q)],
-          [q, eaves],
-        ] as const)
-          vertex(roof, v, h, color, v.x / 5, h / 5)
-    }
-    const m = cut(a, b)
-    if (m) {
-      panel(a, m)
-      panel(m, b)
-    } else panel(a, b)
+  const outside = T.ShapeUtils.isClockWise(outline) ? -1 : 1
+  const fronts = outline.map((a, i) => frontage(a, outline[(i + 1) % outline.length], surface))
+  // Reserve one entrance bay on the longest suitable frontage.
+  let entrance: Front | undefined
+  for (const front of fronts) {
+    if (entrance && front.length <= entrance.length) continue
+    if (accessible(front, outside, eaves, surface, ground)) entrance = front
   }
+  for (const front of fronts) {
+    const { a, b, length, columns, low, high, threshold } = front
+    if (length < 0.01) continue
+    const base = low - 1.4
+    const plinth = front === entrance ? threshold : low + plinthHeight
+    // The sill starts 24 texels above the bottom of a 128-texel bay.
+    // Carry the plaster below the sill down to the low stone plinth.
+    const bottom = Math.max(plinth, high - sillAllowance)
+    const storeys = floors(eaves - bottom)
+    const pitch = (eaves - bottom) / storeys
+    function strip(p: Point, q: Point, lower: number, upper: number, tint: T.Color) {
+      for (const [v, h] of [
+        [p, lower],
+        [p, upper],
+        [q, upper],
+        [p, lower],
+        [q, upper],
+        [q, lower],
+      ] as const)
+        vertex(roof, v, h, tint, v.x / 3, h / 3)
+    }
+    strip(a, b, base, plinth, masonry)
+
+    function windows(from: number, to: number, entry = false, upper = eaves, rows = storeys) {
+      if (from === to) return
+      const p = from === 0 ? a : a.clone().lerp(b, from / columns)
+      const q = to === columns ? b : a.clone().lerp(b, to / columns)
+      const u = entry ? (origin === 3 ? 3 : 0) : origin + from
+      const span = length < 1.85 ? 0 : to - from
+      const row = entry ? 0 : 1
+      const lower = upper - rows * pitch
+      for (const [v, h, x, y] of [
+        [p, lower, u, row],
+        [p, upper, u, row + rows],
+        [q, upper, u + span, row + rows],
+        [p, lower, u, row],
+        [q, upper, u + span, row + rows],
+        [q, lower, u + span, row],
+      ] as const)
+        vertex(walls, v, h, color, x / 4, y / atlasRows)
+    }
+    if (front === entrance) {
+      const door = Math.floor(columns / 2)
+      windows(0, door)
+      windows(door, door + 1, true)
+      windows(door + 1, columns)
+    } else windows(0, columns)
+
+    // Continue the horizontal courses downhill only where an entire bay
+    // clears the bank. The exposed basement never uses the entrance row.
+    if (bottom - plinth >= pitch && columns > 1) {
+      let p = a
+      for (let k = 0; k < columns; k++) {
+        const q = k + 1 === columns ? b : a.clone().lerp(b, (k + 1) / columns)
+        const limit = Math.max(plinth, frontage(p, q, surface).high - sillAllowance)
+        const rows = clamp(Math.floor((bottom - limit) / pitch), 0, atlasRows - 1)
+        if (rows > 0) windows(k, k + 1, false, bottom, rows)
+        strip(p, q, plinth, bottom - rows * pitch, color)
+        p = q
+      }
+    } else if (bottom > plinth) strip(a, b, plinth, bottom, color)
+
+    function gable(p: Point, q: Point) {
+      for (const [v, h] of [
+        [p, eaves],
+        [p, top(p)],
+        [q, top(q)],
+        [p, eaves],
+        [q, top(q)],
+        [q, eaves],
+      ] as const)
+        vertex(roof, v, h, color, v.x / 5, h / 5)
+    }
+    if (rise) {
+      const m = cut(a, b)
+      if (m) {
+        gable(a, m)
+        gable(m, b)
+      } else gable(a, b)
+    }
+  }
+}
+
+const parallel = (a: Section, b: Section) => Math.abs(a.dx - b.dx) + Math.abs(a.dz - b.dz) < 1e-6
+
+// Keep construction caches out of the ride's update closure.
+type Road = {
+  root: T.Group
+  asphalt: T.MeshStandardMaterial
+  junction?: { paving: T.Material; paint: T.Material }
+}
+async function streetNetwork(
+  root: T.Group,
+  field: Field,
+  step: Checkpoint,
+  streets: number[][],
+  road: Road,
+) {
+  // Bound the visible road network independently of the more distant skyline.
+  const project = pathProjector(field)
+  const patches = new Map<number, { roads: PathSurface; paths: PathSurface; dividers: PathSurface }>()
+  const survey = new Map(widths.map(([i, dm, lanes]) => [i, { width: dm / 10, lanes }]))
+  function street(w: number, lanes: number, coords: number[], foot = false) {
+    const nodes = []
+    for (let i = 0; i < coords.length; i += 2)
+      nodes.push({ x: coords[i] / 10, z: coords[i + 1] / 10, y: 0 })
+    const axis = new Path(nodes, false)
+    const sections = axis.sections(w > 7 ? 1.8 : 2.5)
+    let start = sections[0]
+    for (let i = 1; i < sections.length; i++) {
+      const a = sections[i - 1],
+        b = sections[i]
+      const key = Math.floor(b.x / streetBlock) * 100 + Math.floor(b.z / streetBlock)
+      let patch = patches.get(key)
+      if (!patch) {
+        patch = {
+          roads: new PathSurface(4, 0.042),
+          paths: new PathSurface(4, 0.054),
+          dividers: new PathSurface(1, 0.051),
+        }
+        patches.set(key, patch)
+      }
+      const { roads, paths, dividers } = patch
+      const paint = foot ? paths : roads
+      // A straight run needs no intermediate seams. Bound the search
+      // rectangle on long diagonals and keep every bend and dash.
+      const next = sections[i + 1]
+      if (
+        !next ||
+        b.distance - start.distance >= maxStraight ||
+        !parallel(start, b) ||
+        !parallel(b, next)
+      ) {
+        project(paint, start, b, -w / 2, w / 2)
+        start = b
+      }
+      if (i % 5 < 2 && a.distance > 2 && b.distance < axis.length - 2)
+        for (let l = 1; l < lanes; l++) {
+          const r = w * (l / lanes - 0.5)
+          project(dividers, a, b, r - 0.066, r + 0.066)
+        }
+    }
+  }
+  for (const [i, [w, ...points]] of streets.entries()) {
+    const measured = survey.get(i)
+    street(measured?.width ?? w, measured?.lanes ?? 0, points, w === 2)
+    if ((i + 1) % 200 === 0) await step()
+  }
+  for (const [dm, lanes, ...points] of links) street(dm / 10, lanes, points)
+  const white = new T.MeshStandardMaterial({ color: 0xe8e5db, side: T.DoubleSide })
+  const sand = new T.MeshStandardMaterial({
+    color: 0xb9ac91,
+    map: grain(251, 0.51),
+    side: T.DoubleSide,
+    roughness: 0.92,
+  })
+  // Junctions use the identical asphalt and normals. Attach them to the
+  // road for single ownership and disposal, but cull with the local network.
+  const network: ((x: number, z: number) => void)[] = []
+  if (road.junction) network.push(...knittkuhl(field, road.root, road.asphalt, road.junction))
+  for (const { roads, paths, dividers } of patches.values()) {
+    for (const update of [
+      roads.build(road.root, road.asphalt, 'Nebenstraßen'),
+      paths.build(root, sand, 'Fußwege'),
+      dividers.build(root, white, 'Fahrstreifen'),
+    ]) {
+      if (update) network.push(update)
+    }
+  }
+  return network
 }
 
 export async function district(
   field: Field,
   step: Checkpoint,
   { buildings, streets }: Sites,
+  road: Road,
   twin?: Twin,
 ) {
   const root = new T.Group()
@@ -245,6 +428,7 @@ export async function district(
     vertexColors: true,
     side: T.DoubleSide,
   })
+  const surface = buildingGround(field)
   const lots = new Map<number, number[][]>()
   for (const row of buildings) {
     if (twin?.covers(Math.round(row[2] / 10), Math.round(row[3] / 10))) continue
@@ -260,7 +444,7 @@ export async function district(
         roof = empty()
       for (const row of group) {
         // A missing photographic tile must not recolour its neighbours.
-        house(row, field.ground, wall, roof, seeded(Math.imul(row[2], 73856093) ^ row[3]))
+        house(row, field.ground, surface, wall, roof, seeded(Math.imul(row[2], 73856093) ^ row[3]))
       }
       mesh(root, wall, material, 'Fassaden')
       mesh(root, roof, slate, 'Dächer')
@@ -274,97 +458,11 @@ export async function district(
       const sphere = (mesh as T.Mesh).geometry.boundingSphere!
       return { mesh, x: sphere.center.x, z: sphere.center.z, radius: sphere.radius }
     })
-    // Bound the visible road network independently of the more distant skyline.
-    const patches = new Map<number, { roads: Surface; paths: Surface; dividers: Surface }>()
-    const survey = new Map(widths.map(([i, dm, lanes]) => [i, { width: dm / 10, lanes }]))
-    function street(w: number, lanes: number, coords: number[], foot = false) {
-      const key =
-        Math.floor(coords[0] / (streetBlock * 10)) * 100 + Math.floor(coords[1] / (streetBlock * 10))
-      let patch = patches.get(key)
-      if (!patch) {
-        patch = { roads: new Surface(6), paths: new Surface(4), dividers: new Surface() }
-        patches.set(key, patch)
-      }
-      const { roads, paths, dividers } = patch
-      const paint = foot ? paths : roads
-      const nodes = []
-      for (let i = 0; i < coords.length; i += 2)
-        nodes.push({ x: coords[i] / 10, z: coords[i + 1] / 10, y: 0 })
-      const axis = new Path(nodes, false)
-      const sections = axis.sections(w > 7 ? 1.8 : 2.5)
-      for (let i = 1; i < sections.length; i++) {
-        const a = sections[i - 1],
-          b = sections[i]
-        const at = (p: typeof a, r: number, lift = 0) => {
-          const x = p.x - p.dz * r,
-            z = p.z + p.dx * r
-          return { x, z, y: field.ground(x, z) + (foot ? 0.054 : 0.042) + lift }
-        }
-        // One strip per marked lane. Wide approaches follow the crossfall
-        // instead of spanning the whole junction with a single triangle.
-        const n = Math.max(1, lanes)
-        for (let l = 0; l < n; l++) {
-          const left = w * (l / n - 0.5),
-            right = left + w / n
-          paint.quad(
-            at(a, left),
-            at(a, right),
-            at(b, right),
-            at(b, left),
-            left,
-            a.distance,
-            w / n,
-            b.distance - a.distance,
-          )
-          if (l && i % 5 < 2 && a.distance > 2 && b.distance < axis.length - 2)
-            dividers.quad(
-              at(a, left - 0.066, 0.009),
-              at(a, left + 0.066, 0.009),
-              at(b, left + 0.066, 0.009),
-              at(b, left - 0.066, 0.009),
-              0,
-              a.distance,
-              0.132,
-              b.distance - a.distance,
-            )
-        }
-      }
-    }
-    streets.forEach(([w, ...points], i) => {
-      const measured = survey.get(i)
-      street(measured?.width ?? w, measured?.lanes ?? 0, points, w === 2)
-    })
-    for (const [dm, lanes, ...points] of links) street(dm / 10, lanes, points)
-    const white = new T.MeshStandardMaterial({ color: 0xe8e5db, side: T.DoubleSide })
-    const sand = new T.MeshStandardMaterial({
-      color: 0xb9ac91,
-      map: grain(251, 0.51),
-      side: T.DoubleSide,
-      roughness: 0.92,
-    })
-    const bitumen = new T.MeshStandardMaterial({
-      color: 0x696963,
-      roughness: 0.9,
-      side: T.DoubleSide,
-      map: grain(95, 0.45),
-    })
-    const network: T.Mesh[] = []
-    for (const { roads, paths, dividers } of patches.values()) {
-      for (const mesh of [
-        roads.build(root, bitumen, 'Nebenstraßen'),
-        paths.build(root, sand, 'Fußwege'),
-        dividers.build(root, white, 'Fahrstreifen'),
-      ]) {
-        if (mesh) network.push(mesh)
-      }
-    }
+    const network = await streetNetwork(root, field, step, streets, road)
     return {
       root,
       update(x: number, z: number) {
-        for (const mesh of network) {
-          const { center, radius } = mesh.geometry.boundingSphere!
-          mesh.visible = (center.x - x) ** 2 + (center.z - z) ** 2 < (streetRange + radius) ** 2
-        }
+        for (const update of network) update(x, z)
         for (const b of blocks) {
           const d2 = (b.x - x) ** 2 + (b.z - z) ** 2
           b.mesh.visible = d2 < (visibility + b.radius) ** 2
@@ -384,20 +482,4 @@ export async function district(
   }
 }
 
-export function woodland({ ground }: Field) {
-  const forest = createTrees(
-    trees.map(([a, b, h]): Plant => {
-      const x = a / 10,
-        z = b / 10
-      return {
-        x,
-        z,
-        y: ground(x, z) - 0.23,
-        height: h / 10,
-        kind: h < 40 ? 'bush' : h > 170 && Math.abs(a % 11) === 0 ? 'poplar' : 'plane',
-      }
-    }),
-  )
-  forest.root.name = 'Grafenberg · Alleen und Laubwald'
-  return forest
-}
+export { woodland } from './woodland'

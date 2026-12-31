@@ -16,9 +16,11 @@ it('keeps the riding strip and respects the direction of the mapped cross sectio
   }
   expect(profile(3710).slice(1, 3)).toEqual([20, 20])
   expect(profile(5170).slice(1)).toEqual([39, 24, 0, 17, 1])
-  expect(profile(8350).slice(1)).toEqual([39, 24, -1, -1, 0])
+  // DOP 349/5678: one driveway to the south, a continuous opposite pavement.
+  expect(profile(8350).slice(1)).toEqual([39, 36, 17, -1, 0])
+  for (const s of [8340, 8367]) expect(profile(s).slice(1)).toEqual([39, 36, 17, 17, 0])
   // Right-hand rail through the two changes of width on Benderstraße.
-  for (const s of [8367, 8376, 8480, 8484]) expect(profile(s)[4]).toBe(-1)
+  for (const s of [8376, 8480, 8484]) expect(profile(s)[4]).toBe(-1)
   expect(profile(8495)[4]).toBe(17)
   expect(
     profile(21000)
@@ -90,7 +92,7 @@ it('bounds active street and car buffers along the loop, also with plain buildin
     draws = 0,
     station = 0
   for (const p of course.sections(6)) {
-    streets.update(p.x, p.z)
+    streets.update(p.x, p.z, p.distance / 9, p.distance)
     cars.update(p.x, p.z)
     const a = count(streets.root),
       b = count(cars.root)

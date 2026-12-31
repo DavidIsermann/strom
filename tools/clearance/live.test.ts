@@ -336,6 +336,16 @@ async function finishInspection(
   expect(obstructedOrbits(course, room!), 'Free camera lateral room, edge starts in metres').toEqual([])
 }
 
+function scanForest(course: Circuit, stage: Stage, scan: Scan) {
+  for (const mesh of grunewald(course, stage)) {
+    try {
+      scan(mesh, { foliage: true })
+    } finally {
+      mesh.geometry.dispose()
+    }
+  }
+}
+
 async function checkHavel(fallback: boolean) {
   const course = circuits.havel
   headless(course, fallback)
@@ -395,13 +405,7 @@ async function checkHavel(fallback: boolean) {
     if (wall) scan(wall)
     const havens = stage('Havelwind')
     scan(havens.root, { include: (m) => !fleet.includes(m.name) })
-    for (const mesh of grunewald(course, stage('Grunewald'))) {
-      try {
-        scan(mesh, { foliage: true })
-      } finally {
-        mesh.geometry.dispose()
-      }
-    }
+    scanForest(course, stage('Grunewald'), scan)
     console.info(course.id, course.length.toFixed(2) + ' m,', course.points.length, 'edges,', totals)
     await finishInspection(course, fallback, checks)
   } finally {
@@ -447,13 +451,7 @@ async function checkPaderborn(fallback: boolean) {
     }
     for (const { mesh, label, foliage } of vegetation(course, open, hedges.mock.calls[0][0]))
       checks.scan(mesh, { label, foliage })
-    for (const mesh of grunewald(course, forest)) {
-      try {
-        checks.scan(mesh, { foliage: true })
-      } finally {
-        mesh.geometry.dispose()
-      }
-    }
+    scanForest(course, forest, checks.scan)
     expect(checks.totals['Flugplatz Paderborn-Haxterberg']).toBeGreaterThan(0)
     expect(checks.totals['Paderborn · Wahrzeichen']).toBeGreaterThan(0)
     expect(checks.totals['Paderborn · Straßen- und Bahnbrücken']).toBeGreaterThan(0)
@@ -486,7 +484,7 @@ function checkStaufenplatz(course: Circuit, fronts: T.Object3D) {
 async function checkGrafenberg(fallback: boolean) {
   const course = circuits.grafenberg
   headless(course, fallback)
-  const woodland = vi.spyOn(trees, 'createTrees')
+  const avenues = vi.spyOn(trees, 'createTrees')
   const walls = oldTown.walls.map((wall) => vi.spyOn(wall, 'decorate'))
   const all = await grafenberg(
     course,
@@ -498,21 +496,55 @@ async function checkGrafenberg(fallback: boolean) {
   )
   try {
     const checks = inspection(course, true)
-    const forest = woodland.mock.results[0].value
-    expect(all).toContain(forest)
+    const stage = (name: string) => {
+      const current = all.find((s) => s.root.name === 'Grafenberg · ' + name)
+      if (!current?.root.children.length) throw new Error('Missing live Grafenberg stage ' + name)
+      return current
+    }
+    const forest = stage('Laubwald')
+    const open = stage('Alleen und Gehölze')
+    expect(open).toBe(avenues.mock.results[0].value)
+
+    // The GPU places these four streams. understory.test.ts sweeps every footprint including wind.
+    const verge = stage('Waldgrund')
+    const wood = course.position(5560)
+    verge.update(wood.x, wood.z, 0)
+    expect(verge.root.children).toHaveLength(4)
+    for (const mesh of verge.root.children) {
+      if (!(mesh instanceof T.Mesh && mesh.geometry instanceof T.InstancedBufferGeometry))
+        throw new Error('Missing woodland floor stream ' + mesh.name)
+      expect(mesh.geometry.instanceCount, mesh.name).toBeGreaterThan(0)
+      expect(mesh.geometry.instanceCount).toBeLessThanOrEqual(mesh.geometry.attributes.origin.count)
+    }
+    // tram.test.ts sweeps the moving carriage. Its uninitialised pose is at the world origin.
+    const tram = stage('Straßenbahn')
+    const approach = course.ride(3400)
+    tram.update(approach.x, approach.z, 0, 3400)
+    expect(tram.root.visible).toBe(true)
+    expect(tram.root.children).toHaveLength(1)
+    const [car] = tram.root.children
+    expect(car).toBeInstanceOf(T.Mesh)
+    const start = car.position.clone()
+    tram.update(approach.x, approach.z, 10, 3400)
+    expect(car.position.distanceTo(start)).toBeGreaterThan(0)
+
     for (const stage of all) {
       // Moving bikes are swept against the player separately in tools/encounters.
-      if (stage === forest || 'sidePass' in stage) continue
+      if (stage === forest || stage === open || stage === verge || stage === tram) continue
+      if ('sidePass' in stage) continue
       checks.scan(stage.root, { terrain: stage.root.name === 'Grafenberg · Gelände' })
     }
-    for (const { mesh, label, foliage } of vegetation(course, forest, woodland.mock.calls[0][0]))
+    for (const { mesh, label, foliage } of vegetation(course, open, avenues.mock.calls[0][0]))
       checks.scan(mesh, { label, foliage })
+    scanForest(course, forest, checks.scan)
     const atlas = all.find((s) => s.root.name === 'Grafenberg · Straßenfassaden')
     expect(!!atlas).toBe(grafenbergFronts && !fallback)
     if (atlas) {
       if (!finishSurvey) checkStaufenplatz(course, atlas.root)
       const relief = atlas.root.children.filter((mesh) => mesh.name === oldTown.name)
-      expect(relief).toHaveLength(4)
+      const tiles = new Set(oldTown.walls.map(({ tile }) => tile ?? 0))
+      expect(tiles.size).toBeGreaterThanOrEqual(4)
+      expect(relief).toHaveLength(tiles.size)
       for (const mesh of relief) {
         const bounds = (mesh as T.Mesh).geometry.boundingBox!
         expect(bounds.getSize(new T.Vector3()).length()).toBeLessThan(1000)

@@ -114,6 +114,7 @@ function buildTwin(
   const relief = facades(meshes, atlas, remaining, dusk, fronts, street)
   const windows = fronts.length ? lightmap(meshes, fronts, remaining - reliefBytes(relief)) : undefined
   if (windows) lightPhotographs(material, windows, dusk)
+  street?.finish?.(meshes, material, dusk)
   for (const mesh of relief) root.add(mesh)
   const batches = [...meshes, ...relief]
 

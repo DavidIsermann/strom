@@ -1,3 +1,5 @@
+import { tramClock } from '../grafenberg/tramMotion'
+import { mapSound } from '../ambience/places'
 import { demoGearing } from '../freeride/demo'
 import { playCue } from '../ambience/cue'
 import { createMix, volumes } from '../ambience/mix'
@@ -15,6 +17,10 @@ export function rideSound(ride: Workout): () => void {
   let context: AudioContext | undefined
   let worker: Worker | undefined
   let mix: ReturnType<typeof createMix> | undefined
+  // An AudioContext can be replaced during a single pass. Keep just the
+  // departure clock through a pause or mute, never across workouts.
+  let departure: ReturnType<typeof tramClock> | undefined
+  let session: Workout['session'] = null
   let failed = false
   let away = false
   let heard = ride.kilometreMark
@@ -61,7 +67,7 @@ export function rideSound(ride: Workout): () => void {
       worker?.terminate()
       worker = undefined
       try {
-        mix = createMix(ctx, ride.course, data ?? textures(), field)
+        mix = createMix(ctx, ride.course, data ?? textures(), field, mapSound(ride.course, departure))
         change()
       } catch {
         failed = true
@@ -120,6 +126,11 @@ export function rideSound(ride: Workout): () => void {
   }
 
   function change() {
+    if (session !== ride.session) {
+      session = ride.session
+      departure = session && ride.course.id === 'grafenberg' ? tramClock(ride.course.length) : undefined
+    }
+    departure?.(ride.distance, ride.worldSeconds)
     const levels = volumes(ride.profile)
     const muted =
       away || document.hidden || !ride.profile.sound || (!levels.ambientVolume && !levels.bikeVolume)

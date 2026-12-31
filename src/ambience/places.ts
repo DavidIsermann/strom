@@ -1,4 +1,5 @@
 import { surfaceAt } from '../grafenberg-course'
+import { bogies, citybound, cruise as tramCruise, tramClock } from '../grafenberg/tramMotion'
 import { overpasses } from '../paderborn-course'
 import { car, carAt, track, tramAt, tramSpeed } from '../bridges/tramMotion'
 import { createService, cruise } from '../havelverkehr/line218'
@@ -71,6 +72,40 @@ function tramSound(axis: Path) {
     }
     if (!power) return
     return { level: Math.sqrt(power / 6), side: stereo / power, rate: pitch / power }
+  }
+}
+
+// Four bogies on the citybound track. Both sides of the street are at
+// street level, so no terrain grid or bridge deck is needed for the sound.
+function streetTram(
+  track: Path,
+  trip: ReturnType<ReturnType<typeof tramClock>>,
+  p: Section,
+  mps: number,
+) {
+  if (!trip.observed || !trip.speed) return
+  let power = 0,
+    stereo = 0,
+    pitch = 0
+  for (const x of bogies) {
+    const source = track.at(trip.station + x)
+    const dx = source.x - p.x,
+      dz = source.z - p.z
+    const range = Math.hypot(dx, dz, 4)
+    if (range >= 150) continue
+    const level = fade((150 - range) / 95) / (1 + (range / 30) ** 2)
+    const listener = (mps * (p.dx * dx + p.dz * dz)) / range
+    const train = (trip.speed * (source.dx * dx + source.dz * dz)) / range
+    power += level * level
+    stereo += level * level * pan(p, source, 8)
+    pitch += (level * level * (343 + listener)) / (343 + train)
+  }
+  if (!power) return
+  const speed = trip.speed / tramCruise
+  return {
+    level: speed * Math.sqrt(power / 6),
+    side: stereo / power,
+    rate: ((0.6 + 0.4 * speed) * pitch) / power,
   }
 }
 
@@ -214,13 +249,15 @@ function havelSound(course: Circuit, banks: Path[]) {
   }
 }
 
-export function mapSound(course: Circuit) {
+export function mapSound(course: Circuit, departure?: ReturnType<typeof tramClock>) {
   const { eastBank, westBank, basins, bridges } = course.geography
   const ponds = basins.map((b) => new Path(b))
   if (course.id === 'grafenberg') {
+    const track = new Path(citybound(), false)
+    const clock = departure ?? tramClock(course.length)
     // The Düssel, Pillebach and park ponds have their own shores. On the ridge
     // use woodland ambience, with tyre noise matched to the actual road mesh.
-    return (distance: number) => {
+    return (distance: number, mps: number, seconds: number) => {
       const d = wrap(distance, course.length)
       const zone = (a: number, b: number, edge = 85) => fade(1 + Math.min(d - a, b - d) / edge)
       const p = course.at(d)
@@ -243,7 +280,7 @@ export function mapSound(course: Circuit) {
         deck: bridge ? 1 : 0,
         joint: null,
         ship: { level: 0, rate: 1, side: 0 },
-        tram: undefined,
+        tram: streetTram(track, clock(distance, seconds), p, mps),
         coach: undefined,
       }
     }
